@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OUT OF TIME: Medieval Hunt — Вне времени: Охота</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#dfbc80;--line:#d7b47666;--unit:min(1vw,1.8vh)}
+body{background:#05090b;color:#f7f3e6;margin:0;overflow:hidden;font:16px Arial,sans-serif;user-select:none}
+canvas,#menu,#hud,#dialog,#shade,#film{position:fixed;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}
+#menu{background:linear-gradient(90deg,#01050980,transparent 57%),linear-gradient(0deg,#020507aa,transparent 20%),url(cover.png) 57% 50%/cover}
+#menu main{position:absolute;top:47%;left:6.6%;width:calc(37 * var(--unit));transform:translateY(-50%);text-align:center}
+h1,h2,h3,p{margin:0;font-weight:400}
+h1{font:calc(5.38 * var(--unit))/1.14 'Times New Roman',serif;white-space:nowrap;letter-spacing:-.04em;background:linear-gradient(#fff,#f6f3e9 49%,#bdb6a4);background-clip:text;color:transparent;filter:drop-shadow(0 4px 6px #000)}
+h1 small{font-size:.65em;vertical-align:10%;margin:0 .13em}
+h3,.label,footer,.hint{font:12px Arial;letter-spacing:.17em;text-transform:uppercase;color:var(--gold)}
+h3{font:calc(1.35 * var(--unit)) Georgia,serif;letter-spacing:.35em;display:flex;align-items:center;gap:5%;white-space:nowrap;margin:1% 4%}
+h3:before,h3:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+h3:after{transform:rotate(180deg)}
+#crest{height:calc(5.5 * var(--unit));color:var(--gold);filter:drop-shadow(0 1px 5px #000)}
+nav{width:66%;margin:calc(4.6 * var(--unit)) auto 0;display:grid;gap:calc(.65 * var(--unit))}
+button{cursor:pointer;background:#0810169c;border:1px solid #c6b79c66;color:#eee9dd;font:14px Arial;letter-spacing:.12em;text-transform:uppercase;padding:14px 18px;transition:.18s}
+nav button{font-size:max(11px,calc(1 * var(--unit)));display:flex;align-items:center;gap:9%;padding:0 8%;height:calc(4 * var(--unit));min-height:34px;font-weight:500}
+svg{height:1.45em;fill:none;stroke:currentColor;stroke-width:1.5;flex:none}
+nav svg{color:var(--gold)}
+button:hover,button:focus-visible{border-color:var(--gold);color:#ffe0a9;background:#302b1fdd}
+button.primary{background:linear-gradient(110deg,#e9ce97,#c19a60);color:#17130e;border-color:#ffe1a3;outline:1px solid #654e32;outline-offset:-5px;font-weight:bold}
+.primary svg{color:inherit}
+.primary:hover{filter:brightness(1.18)}
+button:disabled{opacity:.44;cursor:default;background:#080d10;color:white;border-color:#ffffff55}
+nav span{margin-left:auto;font:24px Georgia}
+footer{position:absolute;bottom:4.7%;left:4%;right:4%;display:flex;justify-content:space-between;align-items:center;color:#c3c1b6;font-size:11px}
+footer button{display:flex;align-items:center;gap:12px;background:none;border:none;font-size:11px;padding:8px}
+footer svg{height:20px;color:var(--gold)}
+#dialog{display:grid;place-items:center;background:#03080caa;backdrop-filter:blur(6px);z-index:5}
+article{width:min(540px,94vw);padding:32px;background:linear-gradient(130deg,#142026fa,#070e12fa);border:1px solid var(--line);max-height:94vh;overflow:auto;box-shadow:0 25px 100px #0009}
+h2{font:34px Georgia;margin:10px 0 20px}
+article button{width:100%;margin-top:9px;font-size:13px}
+p{color:#d9d9d1;line-height:1.55;margin:12px 0}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #fff2;align-items:center}
+input{accent-color:var(--gold)}
+#shade{pointer-events:none;background:radial-gradient(ellipse,transparent 46%,#02060877)}
+#hud,#film{pointer-events:none;text-shadow:0 2px 5px #000,0 1px 3px #000}
+#film{border-block:10vh solid black;display:grid;align-items:end;text-align:center;padding:5vh;font:clamp(18px,2vw,32px) Georgia}
+#film small{position:absolute;right:3%;bottom:-7vh}
+#hud>div{position:absolute}
+#quest{left:3%;top:5%;font:20px Georgia}
+#quest .label{margin-bottom:8px}
+#compass{left:50%;transform:translateX(-50%);top:4%;width:24%;text-align:center;border-bottom:1px solid #fff7;height:26px}
+#pin{position:absolute;color:#ffda8e;top:17px;transform:translateX(-50%);font-size:14px;white-space:nowrap}
+#hunt{right:3%;top:5%;text-align:right}
+#vitals{bottom:6%;left:3%;width:clamp(245px,20%,380px);white-space:nowrap;font-size:14px}#vitals small{font-size:11px;color:#efe8ce}
+.bar{height:6px;background:#0009;box-shadow:0 0 5px #0006;margin:7px 0}
+.bar i{display:block;background:#d46650;height:100%}
+#st{background:#ddc798;height:65%}
+#ammo{bottom:6%;right:3%;text-align:right}
+#ammo b{font:34px Georgia}
+#prompt,#msg,#eye{left:50%;transform:translateX(-50%);text-align:center}
+#prompt{bottom:16%;background:#040909ad;padding:12px 20px;border:1px solid var(--line)}
+#msg{top:21%;font:20px Georgia;color:#ffe4ab}
+#eye{top:32%;color:#ffbd82}
+#cross{top:50%;left:50%;transform:translate(-50%,-50%);font:24px monospace}
+kbd{font:13px Arial;border:1px solid #fff7;border-radius:3px;padding:2px 5px;color:#ffe2ab}
+#map{position:static;width:min(100%,51vh);height:auto;display:block;margin:auto}article:has(#map){padding:2.5vh}article:has(#map) h2{font-size:clamp(20px,4vh,32px);margin:1vh 0}article:has(#map) p{font-size:14px}
+@media(max-aspect-ratio:1/1){:root{--unit:2.2vw}#menu{background-position:65%;box-shadow:inset 0 0 0 100vh #0006}#menu main{left:9%}nav button{height:52px}#quest{top:14%}}
+</style>
+<body>
+<canvas id="view"></canvas>
+<div id="shade" hidden></div>
+<div id="hud" hidden>
+<div id="quest"></div><div id="compass"><span id="dir"></span><div id="pin"></div></div><div id="hunt"></div>
+<div id="eye"></div><div id="cross">·</div><div id="msg"></div><div id="prompt"></div>
+<div id="vitals"><span id="med"></span><div class="bar"><i id="hp"></i></div><div class="bar"><i id="st"></i></div><small>M　Карта　 I　Рюкзак　 Esc　Меню</small></div>
+<div id="ammo"></div></div>
+<div id="film" hidden><span id="sub"></span><small class="label">Пробел　 Пропустить</small></div>
+<div id="menu">
+<main>
+<svg id="crest" viewBox="0 0 160 90"><path d="M0 45H51M109 45H160M80 1L111 45 80 89 49 45Z M60 19H100M60 71H100M64 23H96C96 38 81 39 81 45S96 54 96 67H64C64 54 79 51 79 45S64 38 64 23Z"/><path fill="currentColor" d="M71 30H89L80 40Z M69 64L80 56 91 64Z M39 42L42 45 39 48 36 45Z M121 42L124 45 121 48 118 45Z"/></svg>
+<h1>OUT <small>OF</small> TIME</h1><h3>Medieval Hunt</h3>
+<nav>
+<button id="start" class="primary"><svg viewBox="0 0 24 24"><path d="M4 2L7 3 19 16 16 19 3 7Z M14 20L21 13M18 18L22 22 M14 8L18 3 22 2 21 6 17 10 M10 14L7 18 5 16 8 12 M3 13L11 21M2 22L6 18"/></svg>Новая игра<span>›</span></button>
+<button id="continue"><svg viewBox="0 0 24 24"><path d="M4 9a9 9 0 1 1 0 7M4 3V9H10M12 6V12L16 15"/></svg>Продолжить</button>
+<button id="settings"><svg viewBox="0 0 24 24"><path d="M10 2H14L15 5 18 6 21 6 23 10 20 12 21 16 18 19 15 19 14 22H10L9 19 6 18 3 18 1 14 4 12 3 8 6 5 9 5Z"/><circle cx="12" cy="12" r="4"/></svg>Настройки</button>
+<button id="help"><svg viewBox="0 0 24 24"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21"/></svg>Управление</button>
+</nav></main>
+<footer><button id="sound"></button><span>V 1.0.0</span></footer>
+</div>
+<div id="dialog" hidden><article id="panel"></article></div>
+<script type="module" src="game.js"></script>
+</body></html>
