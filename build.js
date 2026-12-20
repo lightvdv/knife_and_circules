@@ -5,15 +5,15 @@ const img = (name) =>
 const js = await build({
   entryPoints: ["game.js"],
   bundle: true,
+  tsconfigRaw: { compilerOptions: { alwaysStrict: true } },
   minify: true,
   write: false,
   define: { TREE: JSON.stringify(img("tree")) },
 });
-fs.mkdirSync("dist", { recursive: true });
 fs.writeFileSync(
-  "dist/index.html",
+  "index.html",
   fs
-    .readFileSync("index.html", "utf8")
+    .readFileSync("template.html", "utf8")
     .replace("cover.png", img("cover"))
     .replace(
       '<script type="module" src="game.js"></script>',
