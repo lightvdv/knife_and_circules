@@ -1,3 +1,14 @@
+import {
+  timber,
+  plaster,
+  tiles,
+  straw,
+  bark,
+  boulder,
+  paving,
+  riverMat,
+  photo,
+} from "./materials.js";
 import * as T from "three";
 export const { sin, cos, PI, abs, max, min, hypot } = Math,
   clamp = (x, a, b) => max(a, min(b, x)),
@@ -10,7 +21,6 @@ export const scene = new T.Scene(),
   lights = [],
   trees = [],
   marks = [],
-  water = [],
   wind = { value: 0 };
 export const ground = (x, z) =>
   x > 180
@@ -93,7 +103,13 @@ export function part(parent, type, c, x, y, z, w, h, d, rot = 0) {
     o.castShadow = true;
     o.receiveShadow = true;
   } else {
-    let chunk = m.userData.soft ? (m.userData.grass ? 12 : 32) : 0;
+    let chunk = m.userData.soft
+      ? m.userData.grass
+        ? 12
+        : 32
+      : m === boulder || m === bark
+        ? 28
+        : 0;
     let k =
       g.id +
       "_" +
@@ -138,41 +154,13 @@ function texture(fn, size = 512) {
   t.anisotropy = 4;
   return t;
 }
-const dust = (ctx, n, count) => {
-  for (let i = 0; i < count; i++) {
-    ctx.fillStyle = rand() > 0.5 ? "#ffffff16" : "#00000022";
-    ctx.fillRect(rand() * n, rand() * n, rand() * 4, rand() * 2);
-  }
-};
-const brick = texture((c, n) => {
-  c.fillStyle = "#42413c";
-  c.fillRect(0, 0, n, n);
-  for (let i = 0; i < 16; i++)
-    for (let j = -1; j < 8; j++) {
-      let v = 90 + rand() * 60,
-        x = j * 64 + (i % 2) * 32;
-      c.fillStyle = "rgb(" + v + "," + v + "," + v * 0.94 + ")";
-      c.fillRect(x, i * 32, 62, 30);
-      c.fillStyle = "#fff3";
-      c.fillRect(x, i * 32, 62, 2);
-    }
-  dust(c, n, 95000);
-});
-const soil = texture((c, n) => {
-  c.fillStyle = "#b2a899";
-  c.fillRect(0, 0, n, n);
-  dust(c, n, 150000);
-  for (let i = 0; i < 800; i++) {
-    let x = rand() * n,
-      y = rand() * n;
-    c.fillStyle = "#291d1770";
-    c.fillRect(x, y, rand() * 7, 4);
-    c.fillStyle = "#ddd7";
-    c.fillRect(x, y, 5, 1);
-  }
-});
+const brick = photo("mossy_stone_wall_Diffuse");
 function masonry(map, scale) {
-  let m = new T.MeshStandardMaterial({ map });
+  let m = new T.MeshStandardMaterial({
+    map,
+    normalMap: photo("mossy_stone_wall_nor_gl", true),
+    roughness: 0.8,
+  });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace(
       "#include <uv_vertex>",
@@ -180,15 +168,16 @@ function masonry(map, scale) {
 #ifdef USE_INSTANCING
 vec3 q=(instanceMatrix*vec4(position,1.)).xyz;
 vMapUv=vec2(abs(normal.y)>.7?q.x:(abs(normal.x)>.6?q.z:q.x),abs(normal.y)>.7?q.z:q.y)*${scale.toFixed(3)};
+vNormalMapUv=vMapUv;
 #endif`,
     );
   };
   m.customProgramCacheKey = () => "" + scale;
   return m;
 }
-const stone = masonry(brick, 0.19),
-  wood = "#503222",
-  slate = "#253340",
+const stone = masonry(brick, 0.32),
+  wood = timber,
+  slate = tiles,
   gold = "#dbaa55",
   lit = "!#ffc26a",
   dark = "#151619",
@@ -208,6 +197,7 @@ export function glow(x, y, z, color, size) {
       map: halo,
       color,
       transparent: true,
+      fog: false,
       depthWrite: false,
       blending: T.AdditiveBlending,
     }),
@@ -217,10 +207,55 @@ export function glow(x, y, z, color, size) {
   scene.add(s);
   return s;
 }
+const fireMat = new T.SpriteMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: T.AdditiveBlending,
+  fog: false,
+});
+fireMat.onBeforeCompile = (s) => {
+  s.uniforms.wind = wind;
+  s.vertexShader =
+    "varying vec2 flameUV;\n" +
+    s.vertexShader.replace(
+      "#include <uv_vertex>",
+      "#include <uv_vertex>\nflameUV=uv;",
+    );
+  s.fragmentShader =
+    "varying vec2 flameUV;uniform float wind;\n" +
+    s.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+ float h=flameUV.y;
+ float f=sin(23.*h-wind*17.)*.05+sin(h*8.-wind*7.)*.105;
+ float x=abs(flameUV.x-.5+f*h-.13*h*h);
+ float k=1.-smoothstep(.0,.29+.04*sin(h*29.+wind*17.),x+pow(h,1.6)*.28);
+ k*=smoothstep(0.,.13,h);
+ outgoingLight=mix(vec3(2.,.33,.015),vec3(2.,1.7,.83),smoothstep(.2,.63,k));
+ diffuseColor.a=k;
+ #include <opaque_fragment>`,
+    );
+};
 function torch(x, y, z) {
-  post(wood, x, y + 0.8, z, 0.14, 1.6, 0.14);
-  post(dark, x, y + 1.55, z, 0.32, 0.28, 0.32);
-  obj("ball", lit, x, y + 1.85, z, 0.25, 0.62, 0.25);
+  post(bark, x, y + 0.8, z, 0.11, 1.6, 0.11);
+  for (let h of [0.45, 1.17, 1.29, 1.34, 1.4])
+    post(dark, x, y + h, z, 0.136, 0.032, 0.136);
+  for (let j = 0; j < 6; j++)
+    post(
+      dark,
+      x + 0.12 * sin((j * PI) / 3),
+      y + 1.68,
+      z + 0.12 * cos((j * PI) / 3),
+      0.022,
+      0.24,
+      0.022,
+    );
+  post(dark, x, y + 1.75, z, 0.32, 0.02, 0.32);
+  post(dark, x, y + 1.55, z, 0.24, 0.19, 0.24);
+  const blaze = new T.Sprite(fireMat);
+  blaze.position.set(x, y + 1.925, z);
+  blaze.scale.set(0.46, 0.87, 1);
+  scene.add(blaze);
   lights.push(glow(x, y + 1.9, z, "#ff7722", 5));
 }
 function banner(x, y, z) {
@@ -260,6 +295,14 @@ function tower(x, z, r, h, roof = true) {
       );
   }
   if (roof) {
+    for (let j = 0; j < 6; j++) {
+      let a = (j * PI) / 3;
+      let u = x + r * 0.885 * sin(a),
+        v = z + r * 0.885 * cos(a);
+      post(stone, u, y + h * 0.51, v, 0.62, h, 0.62);
+      post(stone, u, y + h + 1.1, v, 0.89, 2.2, 0.89);
+      obj("cone", slate, u, y + h + 3.5, v, 1.25, 3.5, 1.25);
+    }
     obj("cone", slate, x, y + h + r * 1.32, z, 2.38 * r, r * 2.65, 2.38 * r);
     post(gold, x, y + h + r * 2.65, z, 0.13, 3, 0.13);
     box(red, x + 1, y + h + r * 2.65 + 1, z, 2, 0.8, 0.08);
@@ -283,7 +326,7 @@ function wall(x, z, w, d, h = 10) {
 }
 function bridge(x, w) {
   box(wood, x, -0.26, 38, w, 0.5, 12);
-  for (let z = 32; z <= 44; z += 0.5) box("#896844", x, 0, z, w, 0.09, 0.46);
+  for (let z = 32; z <= 44; z += 0.5) box(timber, x, 0, z, w, 0.09, 0.46);
   for (let s of [-1, 1]) {
     let a = x + (s * w) / 2;
     box(wood, a, 0.8, 38, 0.12, 0.14, 12);
@@ -294,8 +337,19 @@ function bridge(x, w) {
 }
 function house(x, z, w = 8, d = 7) {
   block(x, z, w, d);
-  box("#d0ae83", x, 2, z, w, 4, d);
-  obj("roof", "#5b392a", x, 5.55, z, w + 2, 3.6, d + 2);
+  box(plaster, x, 2, z, w, 4, d);
+  box(stone, x, 0.31, z, w + 0.18, 0.65, d + 0.18);
+  let rh = 3.4 + 0.7 * sin(z * 0.25 + x);
+  obj(
+    "roof",
+    z === 10 ? tiles : straw,
+    x,
+    3.81 + rh * 0.5,
+    z,
+    w + 1.6,
+    rh,
+    d + 1.6,
+  );
   for (let i of [-1, 1]) {
     for (let n of [0, 2, 3.9])
       box(wood, x, n, z + (i * d) / 2, w + 0.25, 0.2, 0.22);
@@ -307,6 +361,38 @@ function house(x, z, w = 8, d = 7) {
     }
     box(wood, x, 1.2, z + (i * d) / 2, 1.6, 2.4, 0.1);
     box(lit, x + (i * w) / 2, 1.9, z, 0.09, 1.2, 1.4);
+    const u = x + i * w * 0.5;
+    for (let a of [-1, 1]) {
+      box(wood, u, 1.9 + a * 0.64, z, 0.29, 0.109, 1.77);
+      box(wood, u, 1.9, z + a * 0.72, 0.21, 1.35, 0.14);
+      box(
+        wood,
+        u + i * 0.103,
+        1.9,
+        z + a * 1.01,
+        0.13,
+        1.25,
+        0.49,
+        a * i * 0.4,
+      );
+      box(wood, u, 1.9, z + a * 3.28, 0.22, 4, 0.18);
+      for (let y of [1.57, 2.22])
+        box(
+          wood,
+          u + i * 0.2,
+          y,
+          z + a * 1.01,
+          0.069,
+          0.065,
+          0.49,
+          a * i * 0.4,
+        );
+    }
+    for (let j = -2; j <= 2; j++)
+      box(wood, u, 1.9, z + j * 0.232, 0.145, 1.24, 0.039);
+    box(wood, u, 1.92, z, 0.144, 0.057, 1.4);
+    box(wood, u, 3.7, z, 0.32, 0.2, d + 0.71);
+    for (let j = -3; j <= 3; j++) box(wood, u, 3.67, z + j, 0.96, 0.187, 0.172);
     for (let k of [-1, 1])
       box(wood, x + (i * w) / 2, 2, z + k * 1.4, 0.2, 4.5, 0.18).rotation.x =
         k * 0.62;
@@ -318,8 +404,7 @@ function house(x, z, w = 8, d = 7) {
 }
 function terrain() {
   const g = new T.PlaneGeometry(360, 360, 222, 222).rotateX(-PI / 2),
-    p = g.attributes.position,
-    colors = [];
+    p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i),
       z = p.getZ(i),
@@ -332,62 +417,13 @@ function terrain() {
         rand() * 0.08 -
         0.06,
     );
-    let path =
-      abs(x - 1.6 * sin(z * 0.14)) < 2.35 + rand() * 0.8 ||
-      abs(z - 10) < 2.4 ||
-      (z < -42 && abs(x) < 35 && z > -104);
-    colors.push(
-      ...new T.Color(path ? "#907861" : "#596b38")
-        .multiplyScalar(0.58 + rand() * 0.47 + 0.13 * sin(x + z))
-        .toArray(),
-    );
   }
-  g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   g.computeVertexNormals();
-  soil.repeat.set(64, 64);
-  let land = new T.Mesh(
-    g,
-    new T.MeshStandardMaterial({
-      map: soil,
-      vertexColors: true,
-      bumpMap: soil,
-      bumpScale: 0.18,
-    }),
-  );
+  let land = new T.Mesh(g, paving);
   land.receiveShadow = true;
   scene.add(land);
-  let river = part(
-    scene,
-    "plane",
-    new T.MeshStandardMaterial({
-      color: "#477687",
-      roughness: 0.25,
-      metalness: 0.25,
-    }),
-    0,
-    -0.34,
-    38,
-    190,
-    11,
-    1,
-  );
+  let river = part(scene, "plane", riverMat, 0, -0.34, 38, 190, 11, 1);
   river.rotation.x = -PI / 2;
-  for (let i = 0; i < 48; i++)
-    water.push(
-      part(
-        scene,
-        "box",
-        "!#819ba1",
-        rand() * 150 - 75,
-        -0.32,
-        34 + rand() * 8,
-        rand() * 2,
-        0.02,
-        0.045,
-      ),
-    );
-  bridge(0, 6);
-  bridge(-52, 4);
 }
 const treeTex = new T.TextureLoader().load(
   typeof TREE === "string" ? TREE : "tree.png",
@@ -413,37 +449,117 @@ transformed.x+=sin(wind*1.7+instanceMatrix[3].x+instanceMatrix[3].z)*uv.y*uv.y*$
     new T.MeshBasicMaterial({
       color: 0x8b999e,
       map: treeTex,
-      alphaTest: 0.43,
+      alphaTest: 0.33,
+      alphaToCoverage: true,
       side: T.DoubleSide,
     }),
     0.014,
   );
-  const tuft = texture((c, n) => {
-    for (let i = 0; i < 130; i++) {
-      let x = rand() * n;
-      c.fillStyle = ["#627332", "#9c9c50", "#475b27"][i % 3];
-      c.beginPath();
-      c.moveTo(x - 3, n);
-      c.quadraticCurveTo(x, n * 0.6, x + rand() * 46 - 23, rand() * n * 0.83);
-      c.lineTo(x + 4, n);
-      c.fill();
+  // Один пакет геометрии для пучка изогнутых травинок.
+  const tuft = new T.BufferGeometry(),
+    pts = [],
+    uvs = [],
+    grad = [],
+    ids = [];
+  for (let i = 0; i < 48; i++) {
+    let a = i * 2.39996,
+      r = 0.43 * Math.sqrt(i / 48),
+      h = 0.39 + 0.57 * (0.5 + 0.5 * cos(i * 81.143)),
+      w = 0.009 + 0.006 * sin(i * 52.63);
+    let x = r * cos(a),
+      z = r * sin(a),
+      bend = 0.082 + 0.29 * r;
+    let j = pts.length / 3;
+    for (let k = 0; k < 5; k++) {
+      let t = k === 4 ? 1 : k < 2 ? 0 : 0.59,
+        b = t * t * bend,
+        d = (k % 2 ? 1 : -1) * w * (1 - t * 0.82);
+      pts.push(
+        x + b * cos(a) + d * sin(a),
+        t * h - 0.06,
+        z + b * sin(a) - d * cos(a),
+      );
+      uvs.push(0, t);
+      let l = 0.07 + t * (0.43 + 0.19 * sin(i * 47.77));
+      grad.push(0.68 * l, l, 0.29 * l);
     }
-  }, 256);
+    ids.push(j, j + 1, j + 2, j + 2, j + 1, j + 3, j + 2, j + 3, j + 4);
+  }
+  tuft.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+  tuft.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+  tuft.setAttribute("color", new T.Float32BufferAttribute(grad, 3));
+  tuft.setIndex(ids);
+  tuft.computeVertexNormals();
   const grass = sway(
-    new T.MeshBasicMaterial({
-      color: 0x7e8a94,
-      map: tuft,
-      alphaTest: 0.45,
-      side: T.DoubleSide,
-    }),
-    0.095,
+    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+    0.053,
   );
   grass.userData.grass = true;
+  const fern = sway(
+    new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }),
+    0.025,
+  );
+  fern.userData.grass = true;
+  const leaves = new T.BufferGeometry(),
+    vertices = [],
+    tint = [],
+    uv = [];
+  function blade(x, y, z, a, length, w, dy) {
+    for (let k of [0, 1, 2, 0, 2, 3]) {
+      const r = [0, 0.4, 1, 0.4][k] * length,
+        dx = [0, w, 0, -w][k];
+      vertices.push(
+        x + r * cos(a) - dx * sin(a),
+        y + (dy * r) / length + (k % 2 ? 0.016 : 0),
+        z + r * sin(a) + dx * cos(a),
+      );
+      tint.push(0.24 + k * 0.027, 0.39 + k * 0.028, 0.115 + k * 0.037);
+      uv.push(0, y);
+    }
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = i * 2.4,
+      L = 0.34 + 0.16 * sin(11 * i);
+    for (let j = 1; j < 10; j++) {
+      const u = j / 10,
+        x = L * u * cos(a),
+        z = L * u * sin(a),
+        y = 0.63 * u - 0.4 * u * u + 0.058 * sin(i) * u;
+      for (let k of [-1, 1])
+        blade(
+          x,
+          y,
+          z,
+          a + k * 1.14,
+          0.11 * (1 - u) + 0.035,
+          0.014,
+          0.052 - 0.056 * u,
+        );
+      blade(x, y, z, a, L * 0.11, 0.005, 0.059 - 0.08 * u);
+    }
+  }
+  leaves.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  leaves.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
+  leaves.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  leaves.computeVertexNormals();
+  for (let i = 0; i < 1250; i++) {
+    let z = 47 + 76 * (0.5 + 0.5 * sin(i * 831.14)),
+      x =
+        1.6 * sin(z * 0.14) +
+        (i % 2 ? 1 : -1) * (2.05 + 1.9 * (1 + cos(i * 346.7)));
+    let y = ground(x, z);
+    let r = 0.046 + 0.11 * (1 + sin(1.67 * i));
+    obj("rock", boulder, x, y - 0.018, z, r * 1.38, r * 0.71, r, i);
+    if (i % 7 === 0) {
+      let size = 0.93 + 0.44 * sin(i * 0.572);
+      obj(leaves, fern, x, y - 0.03, z, size, size * 1.4, size, i);
+    }
+  }
   for (let i = 0; i < 1500; i++) {
     let x = rand() * 224 - 112,
       z = rand() * 270 - 135;
     if (
-      abs(x) < 6 ||
+      abs(x) < (z < 93 && z > 47 ? 10 : 6) ||
       (abs(x + 40) < 6 && abs(z + 25) < 6) ||
       (abs(x - 40) < 6 && abs(z + 54) < 6) ||
       (abs(x + 33) < 6 && abs(z - 73) < 6) ||
@@ -454,7 +570,7 @@ transformed.x+=sin(wind*1.7+instanceMatrix[3].x+instanceMatrix[3].z)*uv.y*uv.y*$
       (abs(x + 52) < 3 && z > 10 && z < 60)
     )
       continue;
-    let h = 9 + rand() * 14,
+    let h = 10 + rand() * 15,
       y = ground(x, z) - 0.27;
     for (let n = 0; n < 2; n++)
       obj(
@@ -468,7 +584,7 @@ transformed.x+=sin(wind*1.7+instanceMatrix[3].x+instanceMatrix[3].z)*uv.y*uv.y*$
         1,
         (n * PI) / 2 + sin(i) * 0.4,
       );
-    post("#42372d", x, y + h * 0.18, z, h * 0.018, h * 0.4, h * 0.018);
+    post(bark, x, y + h * 0.18, z, h * 0.019, h * 0.4, h * 0.019);
     trees.push([x, z]);
     for (let u = -1; u <= 1; u++)
       for (let v = -1; v <= 1; v++) {
@@ -477,7 +593,7 @@ transformed.x+=sin(wind*1.7+instanceMatrix[3].x+instanceMatrix[3].z)*uv.y*uv.y*$
         trunks.get(k).push([x, z]);
       }
   }
-  for (let i = 0; i < 10900; i++) {
+  for (let i = 0; i < 9800; i++) {
     let x = (rand() - 0.5) * (i % 2 ? 150 : 36),
       z = rand() * 175 - 52;
     if (
@@ -487,11 +603,11 @@ transformed.x+=sin(wind*1.7+instanceMatrix[3].x+instanceMatrix[3].z)*uv.y*uv.y*$
       (z < -41 && abs(x) < 36)
     )
       continue;
-    let h = 0.34 + rand() * 0.72;
-    obj("plane", grass, x, ground(x, z) + h * 0.43, z, 1.78, h, 1, rand() * PI);
-    if (i % 11 === 0) {
+    let h = 0.23 + rand() ** 2 * 0.64;
+    obj(tuft, grass, x, ground(x, z), z, 1.02, h, 1.02, rand() * PI);
+    if (i % 8 === 0) {
       let s = rand() ** 3 * 1.4 + 0.1;
-      obj("rock", "#64645b", x, ground(x, z), z, s, s * 0.8, s * 1.6, i);
+      obj("rock", boulder, x, ground(x, z), z, s, s * 0.8, s * 1.6, i);
     }
   }
 }
@@ -535,10 +651,29 @@ function castle() {
     banner(29 * s, 19, -40.8);
     torch(s * 2.7, 11.8, -41);
     torch(s * 3, 12, -51);
-    tower(s * 12, -90, 4.5, 25);
-    tower(s * 6, -97, 4, 31);
+    tower(s * 12, -90, 4.5, s > 0 ? 38 : 29);
+    tower(s * 6, -97, 4, s > 0 ? 43 : 50);
   }
   wall(0, -104, 70, 2);
+  box(stone, 0, 28, -102, 29, 31, 4);
+  obj("roof", slate, 0, 49, -102, 30, 12, 9);
+  for (let i = -3; i <= 3; i++) {
+    box(stone, i * 4, 40, -100, 1.1, 12, 1.1);
+    obj("cone", slate, i * 4, 49, -100, 2, 7, 2);
+  }
+  for (let n = 0; n < 7; n++) {
+    let x = (n - 3) * 5,
+      y = 33 + 9 * cos(x * 0.22) + 3 * sin(n),
+      z = -100;
+    post(stone, x, y, z, 4.3, 2 * (y - 12), 4.3);
+    let top = 2 * y - 12;
+    for (let j = 0; j < 4; j++) post(stone, x, top - j * 4, z, 4.7, 0.27, 4.7);
+    obj("cone", slate, x, top + 5, z, 5.4, 11, 5.4);
+    post(gold, x, top + 11, z, 0.12, 4, 0.12);
+    for (let i = -1; i < 2; i++)
+      for (let k = 0; k < 4; k++)
+        box(lit, x + i * 0.7, top - 2 - k * 4, z + 2, 0.24, 1.9, 0.16);
+  }
   box(stone, 0, 20, -42, 7, 5, 2);
   banner(0, 20, -40.8);
   for (let i = -3; i <= 3; i++) post(dark, i, 17.4, -42, 0.12, 1.6, 0.12);
@@ -698,7 +833,30 @@ export function createWorld() {
   site(5, 11, "Купец", "trade");
   site(5, 63, "Оседлать коня", "horse");
   site(-4, 55, "Раненый гонец", "courier");
-  torch(-4, ground(-4, 94), 94);
+  torch(-2.65, ground(-2.65, 100), 100);
+  torch(3.15, ground(3.15, 96), 96);
+  torch(-2.5, ground(-2.5, 87), 87);
+  torch(2.75, ground(2.75, 105), 105);
+  for (let i = 0; i < 18; i++) {
+    let z = 101 - i * 2.75,
+      x = (i % 2 ? 1 : -1) * (3.8 + sin(i) * 0.56),
+      y = ground(x, z);
+    post(bark, x, y + 0.48, z, 0.16, 1.25, 0.16).rotation.z = 0.22 * sin(i);
+    if (i % 5 !== 0) {
+      let X = (i % 2 ? 1 : -1) * (3.8 + sin(i + 2) * 0.56),
+        Y = ground(X, z - 5.5);
+      let rail = box(
+        "#463527",
+        (x + X) / 2,
+        (y + Y) / 2 + 0.68,
+        z - 2.75,
+        0.117,
+        0.13,
+        hypot(5.5, x - X, y - Y),
+      );
+      rail.rotation.set(Math.atan2(Y - y, 5.5), Math.atan2(x - X, 5.5), 0);
+    }
+  }
   torch(4, ground(4, 78), 78);
   vegetation();
   flush();

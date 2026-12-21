@@ -1,3 +1,7 @@
+import { soldier } from "./soldier.js";
+import { cinema } from "./cinema.js";
+import { feet, wetness, clock, daylight, skyImage } from "./materials.js";
+let filmPass;
 import * as T from "three";
 import {
   scene,
@@ -7,7 +11,6 @@ import {
   createWorld,
   lights,
   wind,
-  water,
   relic,
   ground,
   clear,
@@ -21,29 +24,35 @@ import {
 } from "./world.js";
 import { human, animal } from "./actors.js";
 export let renderer, hero, horse, mirra, trader;
+const rim = new T.DirectionalLight(0xb6d9ff, 1.42);
 const skyLight = new T.HemisphereLight(0xc0deff, 0x967966, 1),
   sun = new T.DirectionalLight(0xfff4da, 2),
   lamps = [],
-  aim = new T.Vector3(),
   sky = new T.Mesh(
     new T.SphereGeometry(360, 48, 24),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
-      uniforms: { day: { value: 0 }, time: { value: 0 }, flash: { value: 0 } },
+      uniforms: {
+        skyMap: { value: skyImage },
+        day: { value: 0 },
+        time: { value: 0 },
+        flash: { value: 0 },
+      },
       vertexShader:
         "varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader: `varying vec3 dir;uniform float day,time,flash;
-float hash(vec2 p){return fract(sin(dot(p,vec2(13.7,78.13)))*43758.545);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-void main(){vec3 d=normalize(dir);vec2 uv=d.xz/(max(.0,d.y)+.12)*2.+time*.009;
-float c=.0,a=.55;for(int i=0;i<6;i++){c+=noise(uv)*a;uv=uv*2.12+4.;a*=.49;}
-float m=length(d-normalize(vec3(.28,.28,-1.)));
-vec3 col=mix(vec3(.018,.048,.085),vec3(.18,.43,.64),day)*(1.35-d.y);
-col+=vec3(.46,.64,.81)*pow(max(0.,1.-m),6.)+.8*(1.-smoothstep(.031,.033,m));
-col=mix(col,vec3(.009,.014,.024)+day*.3,smoothstep(.28,.78,c)*.91);
-col=mix(vec3(.113,.188,.235)+day*.35,col,smoothstep(-.04,.2,d.y));
-gl_FragColor=vec4(col+flash*.46,1.);
+uniform sampler2D skyMap;
+void main(){
+ vec3 d=normalize(dir);
+ vec2 uv=vec2(fract(.577+atan(d.x,-d.z)/6.283+sin(time*.009)*.014),.522+asin(max(0.,d.y))*.35);
+ vec3 pic=texture2D(skyMap,uv).rgb;
+ float l=pow(dot(pic,vec3(.30,.57,.13)),5.);
+ float m=length(d-normalize(vec3(.17,.29,-1.)));
+ vec3 col=mix(vec3(.064,.133,.178)*l, pic*pic*.7,day);
+ col+=vec3(.47,.66,.74)*pow(max(0.,1.-m),5.)*(.2+1.25*l)+.85*((.3+.7*l)*(1.-smoothstep(.021,.023,m)));
+ col=mix(vec3(.105,.166,.195)+day*.31,col,smoothstep(-.04,.27,d.y));
+ gl_FragColor=vec4(col+flash*.46,1.);
 #include <colorspace_fragment>
 }`,
     }),
@@ -77,8 +86,9 @@ function particles() {
   embers = new T.Points(
     g,
     new T.PointsMaterial({
+      map: halo,
       color: 0xffb15a,
-      size: 0.048,
+      size: 0.094,
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
@@ -93,7 +103,9 @@ function atmosphere(t, inside) {
     if (inside) return;
     let age = (t * 0.18 + i * 0.293) % 1,
       r = age * 5;
-    o.material.opacity = chimney ? 0.43 * sin(age * PI) : 0.19;
+    o.material.opacity = chimney
+      ? 0.43 * sin(age * PI)
+      : 0.17 * clamp((o.position.distanceTo(camera.position) - 6) / 10, 0, 1);
     o.position.set(
       x + (chimney ? age * 2 : sin(i + t * 0.13) * 8),
       chimney ? 7 + r : ground(x, z) + 1.3,
@@ -122,9 +134,16 @@ export function resize(quality) {
   if (!renderer) return;
   detail = quality;
   renderer.setPixelRatio(
-    min(devicePixelRatio, quality === 0 ? 0.55 : quality === 1 ? 1 : 1.6),
+    min(
+      devicePixelRatio,
+      quality === 0 ? 0.84 : quality === 1 ? 1.45 : 2,
+      Math.sqrt(
+        [1600000, 3200000, 6500000][quality] / (innerWidth * innerHeight),
+      ),
+    ),
   );
   renderer.setSize(innerWidth, innerHeight, false);
+  filmPass.resize(quality);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.shadowMap.enabled = quality > 0;
@@ -135,9 +154,10 @@ export function resize(quality) {
 export function setup(canvas, quality) {
   renderer = new T.WebGLRenderer({
     canvas,
-    antialias: false,
+    antialias: true,
     powerPreference: "high-performance",
   });
+  filmPass = cinema(renderer, camera);
   scene.background = new T.Color("#15212b");
   scene.fog = new T.FogExp2(0x567183, 0.009);
   scene.add(skyLight, sun, sun.target, sky);
@@ -155,7 +175,7 @@ export function setup(canvas, quality) {
   sun.shadow.bias = -0.0004;
   renderer.shadowMap.type = T.PCFShadowMap;
   for (let i = 0; i < 4; i++) {
-    let l = new T.PointLight(0xff8e39, 35, 12);
+    let l = new T.PointLight(0xff791d, 35, 12);
     scene.add(l);
     lamps.push(l);
   }
@@ -163,7 +183,10 @@ export function setup(canvas, quality) {
   scene.add(flashLight);
   createWorld();
   particles();
-  hero = human("hero");
+  hero = soldier();
+
+  scene.add(rim, rim.target);
+  rim.position.set(-5, 4, 4);
   horse = animal();
   mirra = human("friend");
   trader = human("friend");
@@ -175,14 +198,14 @@ export function setup(canvas, quality) {
     let x = Math.random() * 32 - 16,
       z = Math.random() * 32 - 16,
       y = Math.random() * 18;
-    data.push(x, y, z, x + 0.055, y + 0.56, z);
+    data.push(x, y, z, x + 0.055, y + 0.36, z);
   }
   g.setAttribute("position", new T.Float32BufferAttribute(data, 3));
   rain = new T.LineSegments(
     g,
     new T.LineBasicMaterial({
       color: 0xb5c9de,
-      opacity: 0.26,
+      opacity: 0.17,
       transparent: true,
       depthWrite: false,
     }),
@@ -199,7 +222,9 @@ export function render(p, dt, film, aiming, fire, flash) {
     inside = x > 180,
     day = inside ? 0 : clamp(0.42 - 0.62 * cos(t * 0.019), 0, 1);
   if (absBridge(x, z)) y = p.jump;
-  wind.value = t;
+  wind.value = clock.value = t;
+  daylight.value = day;
+  wetness.value = weather(p) ? 1 : 0.28;
   relic.rotation.y = t;
   relic.position.y = 2.6 + 0.18 * sin(t * 2);
   sky.visible = !inside;
@@ -208,16 +233,27 @@ export function render(p, dt, film, aiming, fire, flash) {
   lightning = max(0, lightning - 3 * dt);
   if (flash) lightning = 1;
   sky.material.uniforms.flash.value = lightning;
-  scene.fog.color.set("#526e84").lerp(new T.Color("#b4c8d1"), day);
-  scene.fog.density = inside ? 0.003 : weather(p) ? 0.0066 : 0.005;
-  skyLight.intensity = inside ? 0.78 : 1.02 + day * 0.65 + lightning * 2;
-  sun.intensity = inside ? 0 : 1.48 + day * 1.4 + lightning * 4;
-  sun.color.set(day > 0.3 ? "#ffdeb0" : "#b3d7ff");
+  scene.fog.color.set("#536d79").lerp(new T.Color("#b4c8d1"), day);
+  scene.fog.density = inside ? 0.003 : weather(p) ? 0.0046 : 0.004;
+  skyLight.intensity = inside ? 0.78 : 0.74 + day * 0.89 + lightning * 2;
+  sun.intensity = inside ? 0 : 1.05 + day * 1.8 + lightning * 4;
+  sun.color.set(day > 0.3 ? "#ffdeb0" : "#9fcaff");
+  rim.intensity = inside ? 0.46 : 0.83;
   sun.position.set(x + 24, y + 31, z - 32);
   sun.target.position.set(x, y, z);
   hero.root.position.set(x, y + (ride ? 1 : 0), z);
   hero.root.rotation.y = -yaw;
-  hero.pose(p.walk, p.speed, p.crouch || film > 3, ride, p.w, p.mask, fire);
+  hero.pose(
+    p.walk,
+    p.speed,
+    p.crouch || film > 3,
+    ride,
+    p.w,
+    p.mask,
+    fire,
+    aiming,
+    pitch,
+  );
   horse.root.position.set(p.hx, ground(p.hx, p.hz), p.hz);
   horse.root.rotation.y = ride ? -yaw : 1.15;
   horse.pose(p.walk, ride ? p.speed : 0);
@@ -242,14 +278,14 @@ export function render(p, dt, film, aiming, fire, flash) {
     a.o.position.set(a.x, a.y + 2.35 + 0.1 * sin(2 * t), a.z);
     a.o.rotation.y = t * 1.7;
   }
-  let height = ride ? 2.75 : p.crouch ? 1.15 : 1.65;
-  let dist = aiming ? 1.65 : ride ? 6 : 4.35,
-    side = aiming ? 0.64 : 0.72;
+  let height = ride ? 2.75 : p.crouch ? 1.05 : 1.49;
+  let dist = aiming ? 1.65 : ride ? 5.7 : 3.68,
+    side = aiming ? 0.56 : 0.94;
   if (film > 0) {
-    dist = 4 + film * 0.29;
-    side = 0.7 + film * 0.09;
-    pitch = 0.045 - film * 0.003;
-    height = 1.56 + film * 0.023;
+    dist = 3.68 + film * 0.18;
+    side = 0.94 + film * 0.063;
+    pitch = 0.034 - film * 0.006;
+    height = 1.48 + film * 0.024;
   }
   let dx = -sin(yaw) * dist * cos(pitch) + side * cos(yaw),
     dz = cos(yaw) * dist * cos(pitch) + side * sin(yaw),
@@ -260,7 +296,7 @@ export function render(p, dt, film, aiming, fire, flash) {
   camera.position.set(
     cx,
     clamp(
-      y + height + sin(pitch) * dist * k + (aiming ? 0.04 : 0.38),
+      y + height + sin(pitch) * dist * k + (aiming ? 0.04 : 0.136),
       ground(cx, cz) + 0.35,
       inside ? 8.5 : 100,
     ),
@@ -268,21 +304,21 @@ export function render(p, dt, film, aiming, fire, flash) {
   );
   camera.rotation.order = "YXZ";
   camera.rotation.set(-pitch, -yaw, 0, "YXZ");
-  camera.fov = aiming ? 38 : film > 0 ? 52 : 65;
+  camera.fov = aiming ? 36 : ride ? 58 : 51;
   camera.updateProjectionMatrix();
-  hero.root.visible = k > 0.21;
+  hero.root.visible = k > 0.24;
   sky.position.copy(camera.position);
   flashLight.position.set(x + sin(yaw), y + height, z - cos(yaw));
   flashLight.intensity = fire && p.w < 2 ? fire * 20 : 0;
   lights.forEach((l) => {
     l.userData.d = (l.position.x - x) ** 2 + (l.position.z - z) ** 2;
-    l.scale.setScalar(5 + 0.38 * sin(t * 13 + l.position.x));
+    l.scale.setScalar(3.32 + 0.32 * sin(t * 13 + l.position.x));
   });
   lights.sort((a, b) => a.userData.d - b.userData.d);
   atmosphere(t, inside);
   lamps.forEach((l, i) => {
     l.position.copy(lights[i].position);
-    l.intensity = 54 + sin(t * 15 + i) * 6;
+    l.intensity = 27 + sin(t * 15 + i) * 6;
   });
   rain.visible = weather(p);
   rain.position.set(x, y - 3, z);
@@ -292,13 +328,10 @@ export function render(p, dt, film, aiming, fire, flash) {
       let h = a.getY(i) - dt * 16;
       if (h < 0) h += 18;
       a.setY(i, h);
-      a.setY(i + 1, h + 0.56);
+      a.setY(i + 1, h + 0.36);
     }
     a.needsUpdate = true;
   }
-  water.forEach(
-    (o) => (o.position.x = ((o.position.x + 76 + dt * 1.5) % 152) - 76),
-  );
   for (let mesh of patches) {
     const { center: b, radius: r } = mesh.boundingSphere,
       m = mesh.material;
@@ -314,10 +347,14 @@ export function render(p, dt, film, aiming, fire, flash) {
     mesh.visible =
       inside === b.x > 180 && Math.hypot(b.x - x, b.z - z) < range + r;
     if (m.userData.soft)
-      m.color.setScalar(0.26 + day * 0.56 + lightning * 0.17);
+      m.color.setScalar(
+        m.userData.grass
+          ? 0.34 + day * 0.29
+          : 0.145 + day * 0.68 + lightning * 0.17,
+      );
   }
-  for (let o of water) o.visible = !inside && Math.abs(z - 38) < 46;
-  renderer.render(scene, camera);
+  feet.value.set(x, z, p.jump);
+  filmPass.draw(scene, inside);
 }
 function absBridge(x, z) {
   return z > 32 && z < 44 && (Math.abs(x) < 3 || Math.abs(x + 52) < 2);

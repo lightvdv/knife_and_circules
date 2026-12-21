@@ -76,7 +76,7 @@ export function sync(p) {
       scene.remove(squad[i].root);
       if (squad[i].ride) scene.remove(squad[i].ride.root);
     }
-    let g = e.role === "dog" ? animal(true) : human(e.role);
+    let g = e.role === "dog" ? animal(true) : human(e.role, i);
     g.role = e.role;
     if (e.role === "rider") g.ride = animal();
     if (e.role === "archer") {

@@ -8,7 +8,21 @@ const js = await build({
   tsconfigRaw: { compilerOptions: { alwaysStrict: true } },
   minify: true,
   write: false,
-  define: { TREE: JSON.stringify(img("tree")) },
+  define: {
+    MAPS: JSON.stringify(
+      Object.fromEntries(
+        fs
+          .readdirSync("textures")
+          .filter((f) => f.endsWith(".webp"))
+          .map((f) => [
+            f.slice(0, -5),
+            "data:image/webp;base64," +
+              fs.readFileSync("textures/" + f).toString("base64"),
+          ]),
+      ),
+    ),
+    TREE: JSON.stringify(img("tree")),
+  },
 });
 fs.writeFileSync(
   "index.html",
