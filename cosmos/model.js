@@ -57,7 +57,7 @@ const upgrades=[
 ]
 const prices=[1,1,1,1,6,4,4,8]
 function fresh(){
- return {stage:0,base:0,stars:0,points:0,cash:0,fear:0,doubt:0,age:0,idle:0,levels:upgrades.map(()=>0),running:[],done:[],work:{},decisions:{},ended:false}
+ return {stage:0,base:0,stars:0,points:0,cash:0,fear:0,doubt:0,age:0,idle:0,levels:upgrades.map(()=>0),running:[],done:[],work:{},bonus:{},ended:false}
 }
 const job=id=>jobs[Math.floor(id/100)][id%100]
 const stageIds=()=>jobs[s.stage].map((_,i)=>s.stage*100+i)
@@ -69,7 +69,7 @@ const maxLevel=i=>i<4?3:1
 const ready=()=>s.stars-s.base>=goals[s.stage]
 const duration=id=>seconds[job(id)[2]]
 const fearDelta=id=>job(id)[4]>0?Math.ceil(job(id)[4]/(1+s.levels[6])):job(id)[4]
-const reward=id=>pay[job(id)[2]]+(s.decisions[id]==='study'?2:0)
+const reward=id=>pay[job(id)[2]]+(s.bonus[id]||0)
 const parallel=id=>s.running.includes(id)?s.running.length>1:s.running.length===1&&capacity()===2
 function rate(id){
  const category=job(id)[1]
@@ -83,18 +83,36 @@ function buy(i){
  if(!upgrades[i]||s.ended||s.levels[i]>=maxLevel(i)||price(i)>s.points)return false
  s.points-=price(i);s.levels[i]++;return true
 }
+// Keep a single slot for each category, including work in progress.
+function offers(){
+ const available=stageIds().filter(id=>eligible(id)&&!s.done.includes(id))
+ return branches.flatMap((_,type)=>{
+  const ids=available.filter(id=>job(id)[1]===type)
+  if(!ids.length)return []
+  return [ids.find(id=>s.running.includes(id))??ids.find(id=>s.work[id]>0)??ids[0]]
+ })
+}
+function restore(saved){
+ const state={...fresh(),...saved}
+ // Honour the research reward already selected in older saves.
+ for(const [id,path] of Object.entries(state.decisions||{})){
+  if(path==='study')state.bonus[id]=2
+ }
+ delete state.decisions
+ const seen=new Set()
+ state.running=state.running.filter(id=>{
+  const type=job(id)[1]
+  if(seen.has(type))return false
+  seen.add(type)
+  return true
+ })
+ return state
+}
 function start(id){
- if(!stageIds().includes(id)||!eligible(id)||s.done.includes(id)||s.running.includes(id)||s.running.length>=capacity()||s.ended)return false
+ if(!offers().includes(id)||s.running.includes(id)||s.running.length>=capacity()||s.ended)return false
  s.running.push(id);s.work[id]??=0;return true
 }
 function stop(id){s.running=s.running.filter(j=>j!==id)}
-function decide(id,option){
- if(!s.running.includes(id)||s.decisions[id]||s.work[id]<duration(id)*.4||job(id)[2]<2)return false
- if(option==='fast')s.work[id]+=duration(id)*.25
- else if(option==='study')s.work[id]-=duration(id)*.15
- else return false
- s.decisions[id]=option;return true
-}
 function advance(dt){
  if(s.ended)return []
  s.age+=dt
