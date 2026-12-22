@@ -1,20 +1,22 @@
-const hues=['#75eaff','#b795ff','#ffb4da','#ffb36d','#fff099','#67ffcb']
-let W,H,R,points=[],dust=[],ctx,burst=-10
-const orbit=(i,r=1)=>[W*.5+R*.87*r*Math.sin(i*Math.PI/3),H*.51-R*r*Math.cos(i*Math.PI/3)]
+let W,H,ctx,dust=[],particles=[],burst=-10
 function layout(){
- const box=$('space')
- W=box.clientWidth;H=box.clientHeight;R=Math.min(W*.435,H*.355)
+ const box=$('sky')
+ W=box.clientWidth;H=box.clientHeight
  const scale=Math.min(2,devicePixelRatio)
- for(const id of ['sky','lines']){
+ for(const id of ['dust','stars']){
   const el=$(id);el.width=W*scale;el.height=H*scale
   ctx=el.getContext('2d');ctx.scale(scale,scale)
  }
- points=nodes[0].map((_,i)=>orbit(i))
- points.forEach(([x,y],i)=>Object.assign($('n'+i).style,{left:x+'px',top:y+'px'}))
- galaxy($('sky').getContext('2d'),scale)
+ galaxy($('dust').getContext('2d'))
+ let seed=123
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ particles=Array.from({length:5400},(_,i)=>{
+  const r=.03+rand()**1.2
+  return [r,i%3*2.094+5*r+(rand()+rand()+rand()-1.5)*(.28+.45*r),rand()+rand()-1,rand(),rand()]
+ })
 }
 // Layered value noise creates a stationary band of interstellar dust.
-function galaxy(c,scale){
+function galaxy(c){
  let seed=7331
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  let table=Float32Array.from({length:65536},rand)
@@ -30,8 +32,8 @@ function galaxy(c,scale){
   let u=x/w,v=y/h,f=0
   for(let k=1;k<=64;k*=2)f+=(noise(u*k*4+24,v*k*4+4)-.5)/k**.7
   const d=v+.65*u-.8+f*.36
-  const a=Math.exp(-d*d*14)*(.58+f)**2
-  const b=Math.exp(-Math.abs(d)*10)*(.5+rand()*.45)
+  const a=.52*Math.exp(-d*d*14)*(.58+f)**2
+  const b=.42*Math.exp(-Math.abs(d)*10)*(.5+rand()*.45)
   const j=(x+w*y)*4,grain=rand()*4
   im.data[j]=5+grain+a*(20+80*u)+b*33
   im.data[j+1]=8+grain+a*(50-35*u)+b*42
@@ -56,72 +58,61 @@ function halo(x,y,r,color){
 function dot(x,y,r,color){
  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
 }
-function thread(a,b,color,t,active){
- const [x,y]=a,[u,v]=b
- ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v)
- ctx.strokeStyle=color+(active?'dd':'61')
- ctx.lineWidth=active?1.7:.95
- if(!active)ctx.setLineDash([3,6])
- ctx.stroke();ctx.setLineDash([])
- if(active){
-  const f=t%1,X=x+(u-x)*f,Y=y+(v-y)*f
-  halo(X,Y,12,color);dot(X,Y,2,'white')
- }
+function flare(x,y,z,c){
+ halo(x,y,z*6,c+'75')
+ ctx.fillStyle=c;ctx.fillRect(x-.45,y-z*4,.9,z*8);ctx.fillRect(x-z*3,y-.4,z*6,.8)
+ dot(x,y,z,'#fff')
 }
 function paint(t){
- const X=W*.5,Y=H*.51
- ctx.clearRect(0,0,W,H)
- ctx.globalCompositeOperation='lighter'
- for(let [x,y,z] of dust){
-  ctx.globalAlpha=.5+.45*Math.sin(t+z*5)
-  dot(x,y,1,'#b9dcff')
-  if(z<1){ctx.fillStyle='#a2caff';ctx.fillRect(x-3,y,6,.6);ctx.fillRect(x,y-4,.6,8)}
+ const x=W*.5,y=H*.5+2,size=Math.min(W*.47,H*.62)
+ const level=Math.min(1,s.stars/80),b=t-burst
+ ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter'
+ for(const [u,v,p] of dust){
+  ctx.globalAlpha=.45+.44*Math.sin(t+p*5)
+  dot(u,v,.95,'#bfdaff')
  }
  ctx.globalAlpha=1
- ctx.beginPath();ctx.ellipse(X,Y,R*.87,R,0,0,Math.PI*2);ctx.strokeStyle='#b7c1ff35';ctx.lineWidth=1;ctx.stroke()
- points.forEach((p,i)=>{
-  let on=s.edges.includes(i),near=s.edges.includes((i+5)%6)
-  thread([X,Y],p,hues[i],t*.35+i*.21,on||near||first===i)
-  thread(p,points[(i+1)%6],hues[i],t*.48+i*.3,on||edge===i)
-  if(on||near)halo(...p,52,hues[i]+'55')
- })
- // Completed connections survive as nested constellations.
- for(const [stage,i] of s.history){
-  if(stage===s.stage)continue
-  const r=.54+stage*.15
-  const a=orbit(i+.5,r),b=orbit(i+1.5,r)
-  thread(a,b,hues[i],t*.22+i/6,true)
-  for(const p of [a,b]){
-   halo(...p,8,hues[i]);dot(...p,2,'#fff')
+ ctx.save();ctx.translate(x,y);ctx.rotate(-.32)
+ ctx.save();ctx.scale(1,.53)
+ halo(0,0,size*1.22,'#3937b495')
+ halo(0,0,size*.7,'#9639d584')
+ halo(0,0,size*.33,'#ffafbe60')
+ ctx.restore()
+ const colors=['#75dfff','#b18cff','#e9b9ff','#ffdbb9']
+ const major=s.done.flatMap(id=>Array(growth[job(id)[2]]).fill(job(id)[1]))
+ for(let i=0;i<1850+level*3500;i++){
+  const [r,a,z,q,f]=particles[i]
+  const angle=a+t*.048/(r+.45)
+  const u=size*r*Math.cos(angle),v=size*(r*.49*Math.sin(angle)+z*.08)
+  const col=colors[Math.floor(f*4)]
+  if(i<major.length){
+   const color=hues[major[i]]
+   const d=.22+.74*((i*.61803+.31)%1)
+   const theta=i*2.094+5*d+t*.048/(d+.45)+z*.48
+   flare(size*d*Math.cos(theta),size*(d*.49*Math.sin(theta)+z*.055),(1.6+level*.45+q*.6)*(.90+.14*Math.sin(t*2+i)),color)
+   continue
+  }
+  ctx.globalAlpha=(.21+q*.48)*(.78+level*.15)*Math.min(1,r*6)
+  ctx.fillStyle=col
+  const d=.5+q*q*1.4
+  ctx.fillRect(u,v,d,d)
+  if(i%7===0&&r>.16)halo(u,v,3+q*7,col+'19')
+ }
+ ctx.globalAlpha=1
+ const radius=size*(.1+.035*level)
+ halo(0,0,radius*2.3,'#ff948d90')
+ halo(0,0,radius*1.3,'#ffdfcccc')
+ flare(0,0,3+level*2,'#fff4e0')
+ if(s.running.length){
+  for(const id of s.running){
+   const f=s.work[id]/duration(id)
+   const a=t*.75+id,r=size*(.83-f*.68)
+   flare(r*Math.cos(a),r*.49*Math.sin(a),3.1,hues[job(id)[1]])
   }
  }
- const color=['#8261ff','#2abfff','#ff7654'][s.stage],size=R*.185+1.6*Math.sin(t*2)+s.edges.length
- halo(X,Y,size*3.1,color+'bb')
- for(let j=0;j<4+s.genes.length;j++){
-  ctx.beginPath();ctx.ellipse(X,Y,size*(1.7+.18*Math.cos(j+t)),size*(.53+.12*Math.sin(t+j)),t*.18+j*1.4,0,Math.PI*2)
-  ctx.strokeStyle=['#dcacff99','#8bffff88','#ffffff66'][j%3];ctx.lineWidth=.85;ctx.stroke()
+ if(b<2){
+  ctx.globalAlpha=1-b/2
+  for(let i=0;i<66;i++)dot(Math.sin(i)*b*size*.6,Math.cos(i)*b*size*.38,2,hues[i%4])
  }
- for(let j=0;j<95;j++){
-  const a=j*2.4+t*(j%4+1)*.26,r=size*(1+(j%10)*.094)
-  dot(X+r*Math.cos(a),Y+r*Math.sin(a),j%3===1?1.05:.52,'#c7adff')
- }
- ctx.globalCompositeOperation='source-over'
- let g=ctx.createRadialGradient(X-4,Y-5,0,X,Y,size)
- g.addColorStop(0,'white');g.addColorStop(.22,'#fff9ff');g.addColorStop(.64,color);g.addColorStop(.92,'#201741');g.addColorStop(1,'#fbefff')
- dot(X,Y,size,g)
- ctx.globalCompositeOperation='lighter'
- halo(X,Y,size*1.35,'#dda4ff97')
- for(let j=0;j<210;j++){
-  const a=j*2.4+t*.7,r=size*Math.sqrt((j*73%211)/211)
-  dot(X+r*Math.cos(a),Y+r*Math.sin(a),.7,'#ffefff98')
- }
- if(t-burst<1.3){
-  ctx.globalAlpha=Math.max(0,1-(t-burst)/1.3)
-  for(let j=0;j<70;j++){
-   let r=(t-burst)*R*(.6+j%7*.12)
-   dot(X+r*Math.cos(j*2.4),Y+r*Math.sin(j*2.4),2,hues[j%6])
-  }
-  ctx.globalAlpha=1
- }
- ctx.globalCompositeOperation='source-over'
+ ctx.restore();ctx.globalCompositeOperation='source-over'
 }

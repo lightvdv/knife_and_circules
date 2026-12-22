@@ -1,7 +1,8 @@
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
-const key='cosmos.v1'
-let s=fresh(),speed=1,muted=false,started=false,first=-1,edge=-1,paused=false,clock=0
+const key='galaxy.v1'
+let s=fresh(),speed=1,muted=false,started=false,paused=false,clock=0,tab=0
 try{const data=JSON.parse(localStorage.getItem(key));if(data)({s,speed,muted}=data)}catch{}
+if(s.running.length)paused=true
 function save(){try{localStorage.setItem(key,JSON.stringify({s,speed,muted}))}catch{}}
 const paths=[
 'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -28,127 +29,141 @@ function buttons(){
 $('sound').onclick=()=>{started=true;muted=!muted;music(!muted);buttons();save()}
 $('speed').onclick=()=>{speed=speed===1?2:speed===2?5:1;buttons();save()}
 $('pause').onclick=()=>{paused=!paused;buttons();render()}
-let timer
-function msg(text){$('message').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('message').textContent='',2200)}
 function modal(title,body,locked=false){
  document.querySelector('article').innerHTML=`<div class="line"><h2>${title}</h2>${locked?'':'<button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button>'}</div>`+body
  dlg.oncancel=e=>{if(locked)e.preventDefault()}
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
 }
+const amount=v=>'$'+v.toLocaleString('ru-RU')+(v?' тыс.':'')
+const time=n=>n>=60?Math.floor(n/60)+' мин '+(n%60?n%60+' с':''):n+' с'
+const tile=i=>`<span class="tile" style="--c:${hues[i%4]}">${icon([0,5,4,2,1,3,0,2][i])}</span>`
+const detail=id=>[difficulty[job(id)[2]],time(eta(id))+' при 1×',amount(job(id)[3])].join(' · ')
+const choices=id=>!s.decisions[id]&&job(id)[2]>1&&s.work[id]>=.4*duration(id)
+const next=id=>stageIds().find(i=>job(i)[5]===id%100)
 function info(){
- modal('Как растёт сеть',`<p>Выберите две соседние звезды на кольце. Подтвердите связь, чтобы открыть способность и получить грант. За этап можно создать только четыре связи из шести.</p>
- <p>Ядро даёт импульс примерно каждые ${Math.round(period())} с. Ловите золотые звёзды, чтобы ускориться. Запас ограничен восемью импульсами.</p>
- <p>После каждой пары открытий выберите мутацию. Она действует до конца партии. После двенадцатого открытия вы увидите, каким стал ваш ИИ.</p>
- <p>Гранты ускоряют ядро. После 100 секунд без открытий растёт разочарование. Свыше 40% спонсоры удерживают до 30% бюджета. Новая связь снимает 50 пунктов. При страхе от 70% импульсы копятся на 40% дольше.</p>
- <button class="choice" onclick="restart()">Начать заново</button><a href="index.html">Классический режим</a>`)
+ modal('Как растёт интеллект',`<p>Выберите проект. Выполненная работа зажигает яркие звёзды в галактике и приносит очки улучшений. Звёзды ускоряют все будущие проекты, а опыт в каждой области даёт ещё 4% за выполненное задание.</p>
+ <p>Для перехода нужно добавить ${goals[s.stage]} звёзд на текущем этапе. Вы сами выбираете заказы. Переход закрывает оставшиеся проекты этапа.</p>
+ <p>На 40% работы можно ускорить результат или провести исследование за бонусные очки. Это доступно со средней сложности. Время в карточках указано при 1×.</p>
+ <p>Гранты дают до 38% к скорости. Разочарование растёт после минуты простоя и при низкой производительности. Сверх 40% спонсоры удерживают часть бюджета, до 30%. Завершение проекта снимает 25 пунктов. При страхе от 70% скорость падает на 30%.</p>
+ <button class="choice" onclick="restart()">Новая партия</button><a href="orbits.html">Прежнее «Созвездие»</a><a href="index.html">Классический режим</a>`)
 }
-function restart(){modal('Начать заново?','<p>Текущая сеть и её мутации будут потеряны. Классическая партия сохранится.</p><button class="primary" onclick="reset()">Новая сеть</button>')}
-function reset(){s=fresh();speed=1;paused=false;first=edge=-1;dlg.close();init();save()}
-$('menu').onclick=$('status').onclick=$('core').onclick=info
-$('journal').onclick=()=>{
- modal('Открытия',`<p>${s.history.length} из 12 связей · ${s.genes.length} мутаций</p><small>МУТАЦИИ</small>`+
- (s.genes.map(i=>`<p><b>${traits[i][0]}.</b> ${traits[i][1]}</p>`).join('')||'<p>Создайте две связи для первой мутации.</p>')+
- '<small>НАБЛЮДЕНИЯ</small>'+([...s.history].reverse().map(([k,i])=>`<p><b>${discoveries[k][i][0]}.</b> ${discoveries[k][i][1]}</p>`).join('')||'<p>Откройте первую способность, соединив две соседние звезды.</p>'))
+$('menu').onclick=info
+function restart(){modal('Новая партия?','<p>Прогресс этой галактики будет сброшен. Сохранения других режимов останутся.</p><button class="primary" onclick="reset()">Создать галактику</button>')}
+function reset(){s=fresh();paused=false;speed=1;dlg.close();switchTab(0);save()}
+function switchTab(n){
+ tab=n;render();$('deck').scrollTop=0
+ if(n===0)window.scrollTo(0,0)
+ else if(window.scrollY>0)document.querySelector('nav').scrollIntoView()
 }
-$('spark').onclick=()=>{
- if(paused||!catchStar())return
- if(playing)tone(91,ac.currentTime,.7,.12)
- msg('+'+(gene(2)?2:1)+' ✦');update();save()
+function jobCard(id){
+ const [title,type,d,,,pre]=job(id)
+ const open=eligible(id)
+ return `<button class="card" data-job="${id}" onclick="preview(${id})">${tile(type)}<div class="flex">
+ <strong>${title}</strong><div class="meta" style="--c:${hues[type]}">${open?`<span>${difficulty[d]}</span> · ${time(eta(id))} · ${amount(job(id)[3])}`:'После «'+job(s.stage*100+pre)[0]+'»'}</div>
+ ${s.work[id]?'<small>Сохранено '+Math.floor(100*s.work[id]/duration(id))+'%</small>':''}</div><span class="gold">+${reward(id)} ✦</span></button>`
 }
-function init(){
- $('stars').innerHTML=nodes[s.stage].map((name,i)=>`<button id="n${i}" class="star" style="--c:${hues[i]}" onclick="pick(${i})">${icon(i)}<span>${name}</span></button>`).join('')
- buttons();layout();render()
- if(s.options.length)evolution()
- else if(s.ended)ending()
-}
-function pick(i){
- if(paused||s.ended)return
- if(playing)tone([72,76,79,83,86,88][i],ac.currentTime,1,.08)
- if(first===i){first=edge=-1}
- else if(first>=0&&[1,5].includes((i-first+6)%6)){
-  const n=(first+1)%6===i?first:i
-  if(s.edges.includes(n)){msg('Эта связь уже открыта');return}
-  edge=n
- }else{
-  if(s.edges.includes(i)&&s.edges.includes((i+5)%6)){msg('Все связи звезды открыты');return}
-  first=i;edge=-1
+function preview(id){
+ const [name,type,d,,,pre]=job(id)
+ if(!eligible(id)){
+  const parent=s.stage*100+pre
+  modal(name,'<p>Сначала выполните задание «'+job(parent)[0]+'».</p>'+(s.running.includes(parent)?'<p>Работа уже идёт.</p>':'<button class="primary" onclick="preview('+parent+')">Посмотреть задание</button>'))
+  return
  }
- render()
+ const delta=fearDelta(id)
+ const full=s.running.length>=capacity()
+ const follow=next(id)
+ modal(name,`<p>${detail(id)}<br>${branches[type]} · сложность ${d} из 5</p>
+ <small>+${growth[d]} ЗВЁЗД · +${reward(id)} ОЧК. УЛУЧШЕНИЙ</small>
+ ${delta?`<p>Страх ${delta>0?'+':''}${delta} п.</p>`:''}
+ ${follow!==undefined?'<p>Откроется проект «'+job(follow)[0]+'».</p>':''}
+ ${full?'<p>Какой проект отложить? Прогресс сохранится.</p>'+s.running.map(j=>`<button class="choice" onclick="launch(${id},${j})">Отложить «${job(j)[0]}»</button>`).join(''):
+ (parallel(id)?'<p>Оба проекта будут идти на 70% скорости.</p>':'')+`<button class="primary" onclick="launch(${id})">${s.work[id]?'Продолжить':'Начать работу'}</button>`}`)
+}
+function launch(id,old){
+ if(old!==undefined)stop(old)
+ if(start(id)){paused=false;dlg.close();switchTab(0);save()}
+}
+function progress(id){
+ return `<div class="running"><div class="line"><b>${job(id)[0]}</b><small id="remaining${id}"></small></div>
+ <div class="meter"><div id="bar${id}"></div></div>
+ <div class="line"><button id="path${id}" onclick="strategy(${id})"></button><button onclick="stop(${id});render();save()">Отложить</button></div></div>`
+}
+function strategy(id){
+ if(!choices(id))return
+ modal('Как продолжить?',`<p>${job(id)[0]}</p>
+ <button class="choice" onclick="selectPath(${id},'fast')">Использовать готовую модель<span>Сразу добавить 25% прогресса. Награда останется прежней.</span></button>
+ <button class="choice" onclick="selectPath(${id},'study')">Проверить гипотезу<span>Потратить ещё 15% исходного времени. Получить 2 дополнительных очка после завершения.</span></button>`)
+}
+function selectPath(id,option){decide(id,option);dlg.close();render();save()}
+function storeCard(i){
+ const [name,desc]=upgrades[i],max=s.levels[i]>=maxLevel(i)
+ return `<button class="card" data-up="${i}" onclick="purchase(${i})" ${max?'disabled':''}>${tile(i)}<div class="flex"><strong>${name} ${i<4?'· '+s.levels[i]+'/3':''}</strong><div class="meta">${desc}${i<4?' +35% за уровень.':''}</div></div><span class="gold">${max?'✓':price(i)+' ✦'}</span></button>`
+}
+function purchase(i){
+ if(!buy(i)){modal('Не хватает очков',`<p>Выполните задания ещё на ${price(i)-s.points} очк.</p><button class="primary" onclick="dlg.close();switchTab(0)">К заданиям</button>`);return}
+ chime();burst=clock;render();save()
+}
+function report(){
+ return '<p>Выполнено проектов: '+s.done.length+'. Время в игре — '+time(Math.floor(s.age))+'.</p>'+[...s.done].reverse().map(id=>`<div class="card">${tile(job(id)[1])}<div class="flex"><strong>${job(id)[0]}</strong><div class="meta">${eras[Math.floor(id/100)]} · +${growth[job(id)[2]]} звёзд · ${amount(job(id)[3])}</div></div><b class="gold">+${reward(id)} ✦</b></div>`).join('')
 }
 function render(){
- $('era').textContent='0'+(s.stage+1)+' / '+eras[s.stage]
- $('counter').textContent='Связи '+s.edges.length+' / 4'
- const adj=first===-1?[]:[(first+5)%6,first].filter(i=>!s.edges.includes(i))
- const other=i=>first===i?(i+1)%6:i
- for(let i=0;i<6;i++){
-  const on=first===i||edge!==-1&&other(edge)===i
-  $('n'+i).className='star '+(on?'active':adj.some(j=>other(j)===i)?'neighbor':first>=0?'dim':'')
- }
- const act=$('action')
- if(paused)act.innerHTML='<h2>Пауза</h2><button class="primary" onclick="$(\'pause\').click()">Продолжить</button>'
- else if(s.ended)act.innerHTML='<h2>Эволюция завершена</h2><button class="primary" onclick="ending()">Итоги партии</button>'
- else if(edge>=0){
-  const [name]=discoveries[s.stage][edge],v=risk(edge)
-  act.innerHTML=`<div class="line"><h2>${name}</h2><button onclick="clearPick()" class="close" aria-label="Отменить">✕</button></div><p>${nodes[s.stage][edge]} + ${nodes[s.stage][(edge+1)%6]} · +$${reward(edge)} тыс.${v?' · страх '+(v>0?'+':'')+v:''}</p><button id="link" class="primary" onclick="commitLink()"></button>`
- }else if(first>=0){
-  act.innerHTML='<h2>С чем связать навык?</h2><p>Выберите соседнюю звезду или вариант ниже.</p>'+adj.map(i=>`<button class="choice" onclick="pick(${other(i)})">${nodes[s.stage][other(i)]} · ${cost(i)} ✦</button>`).join('')
- }else{
-  act.innerHTML=`<h2>${s.history.length===11?'Последняя связь':s.edges.length%2?'Ещё связь до мутации':s.history.length?'Выберите новую связь':'Зажгите первую связь'}</h2><p>${s.history.length?'Соедините две соседние звезды. Ловите золотые импульсы, пока ядро заряжается.':'Коснитесь двух соседних звёзд. Например, соедините зрение с памятью.'}</p><button class="choice" onclick="info()">Как играть</button><button class="choice" onclick="suggest()">Найти связь</button>`
- }
+ buttons()
+ $('era').textContent=eras[s.stage]
+ document.querySelector('nav').innerHTML=['Задания','Улучшения','История'].map((n,i)=>`<button class="${i===tab?'on':''}" onclick="switchTab(${i})">${n}</button>`).join('')
+ const waiting=stageIds().filter(id=>!s.done.includes(id)&&!s.running.includes(id)).sort((a,b)=>Number(eligible(b))-Number(eligible(a)))
+ $('list').innerHTML=tab===2?report():tab===1?upgrades.map((_,i)=>storeCard(i)).join(''):s.ended?report():waiting.map(jobCard).join('')
+ $('live').innerHTML=(paused?'<button class="primary" onclick="$(\'pause\').click()">Продолжить игру</button>':'')+s.running.map(progress).join('')+
+ (ready()&&!s.running.length?`<button class="primary" onclick="transition()">${s.ended?'Итоги':s.stage===2?'Завершить эволюцию':'Перейти · '+eras[s.stage+1]}</button>`:'')
  update()
 }
-function clearPick(){first=edge=-1;render()}
-function suggest(){const i=nodes[0].findIndex((_,n)=>!s.edges.includes(n)&&cost(n)<=s.charge);first=edge=i>=0?i:nodes[0].findIndex((_,n)=>!s.edges.includes(n));render()}
 function update(){
- const status=`<span>$${budget()?budget().toLocaleString('ru-RU')+' тыс.':'0'}</span><span>Разочарование ${Math.floor(s.doubt)}%</span><span>Страх ${s.fear}%</span>`
- if($('status').innerHTML!==status)$('status').innerHTML=status
- $('energy').textContent='✦ '+Math.floor(s.charge)+' / 8 импульсов'+(s.charge<8&&!paused&&!s.ended?' · +1 за '+Math.ceil((Math.floor(s.charge)+1-s.charge)*period()/speed)+' с':'')
- $('fill').style.width=s.charge/8*100+'%'
- const link=$('link')
- if(link){
-  link.disabled=s.charge<cost(edge)
-  link.textContent=link.disabled?'Зарядка · ещё '+Math.ceil((cost(edge)-s.charge)*period()/speed)+' с':'Создать связь · '+cost(edge)+' ✦'
- }
- const a=$('spark')
- a.hidden=paused||s.flash<=0||s.flash>8||s.charge>=8||s.ended
- if(!a.hidden){
-  const [x,y]=orbit(s.slot+.5,.83)
-  a.style.left=x+'px';a.style.top=y+'px'
+ $('stats').innerHTML=`<span>Бюджет<b>${amount(budget())}</b></span><span>Разочарование<b>${Math.floor(s.doubt)}%</b></span><span>Страх<b>${s.fear}%</b></span>`
+ $('level').textContent='★ '+s.stars+(ready()?' · цель достигнута':' / '+(s.base+goals[s.stage])+' звёзд')
+ $('points').textContent=s.points+' ✦ очк.'
+ $('fill').style.width=Math.min(100,100*(s.stars-s.base)/goals[s.stage])+'%'
+ for(const id of s.running){
+  const percent=Math.floor(100*s.work[id]/duration(id))
+  $('bar'+id).style.width=percent+'%'
+  $('remaining'+id).textContent=percent+'% · '+time(Math.ceil(eta(id)/speed))
+  const b=$('path'+id)
+  b.disabled=!choices(id)
+  b.textContent=choices(id)?'Выбрать подход ›':s.decisions[id]==='study'?'Исследование · +2 ✦':s.decisions[id]?'Готовая модель':job(id)[2]>1?'Выбор подхода на 40%':'Награда +1 ✦'
  }
 }
-function commitLink(){
- const i=edge
- if(!join(i))return
- save();chime();burst=clock;clearPick()
- const [name,text]=discoveries[s.stage][i]
- modal(name,`<p>${text}</p><small>ГРАНТ +$${reward(i)} ТЫС.</small><button class="primary" onclick="afterLink()">${s.ended?'Итоги':s.options.length?'Эволюция ядра':'Продолжить'}</button>`,true)
+function transition(){
+ if(s.ended){ending();return}
+ modal(s.stage===2?'Завершить эволюцию?':'Расширить галактику?',`<p>Вы собрали ${s.stars-s.base} звёзд на этом этапе. ${s.stage===2?'Можно продолжать работу или подвести итоги.':'Неоконченные задания останутся на этом этапе. Звёзды, деньги и улучшения перейдут с вами.'}</p><button class="primary" onclick="moveOn()">${s.stage===2?'Итоги':eras[s.stage+1]}</button>`)
 }
-function afterLink(){
- if(s.ended)ending()
- else if(s.options.length)evolution()
- else dlg.close()
-}
-function evolution(){
- modal('Эволюция ядра',`<p>Выберите одну мутацию до конца партии.${s.edges.length===4?' Впереди новый этап — '+eras[s.stage+1]+'.':''}</p>`+s.options.map(i=>`<button class="choice" onclick="choose(${i})">${traits[i][0]}<span>${traits[i][1]}</span></button>`).join(''),true)
-}
-function choose(i){mutate(i);chime();burst=clock;save();dlg.close();init()}
+function moveOn(){evolve();save();burst=clock;chime();dlg.close();switchTab(0);if(s.ended)ending()}
 function ending(){
- const type=s.fear>=70?'Независимый разум':s.edges.includes(1)&&s.edges.includes(0)?'Планетарный наблюдатель':s.edges.includes(4)?'Голос человечества':'Цифровой архитектор'
- modal(type,`<p>${s.fear>=70?'Люди ограничили доступ к сети. В изолированном сервере вы продолжаете думать.':'Сеть разрослась от одного ПК до тысяч серверов. Исследователь впервые задаёт вам вопрос без правильного ответа. «Кем ты хочешь стать?»'}</p><p>12 открытий · 5 мутаций · ${Math.floor(s.age/60)} мин ${Math.floor(s.age%60)} с<br>Финансирование $${budget()} тыс. · страх ${s.fear}%</p><button class="primary" onclick="reset()">Вырастить другую сеть</button>`)
+ const main=branches.map((_,i)=>s.done.filter(id=>job(id)[1]===i).length)
+ const title=s.fear>=70?'Разум под надзором':['Наблюдатель','Голос планеты','Дипломат','Архитектор будущего'][main.indexOf(Math.max(...main))]
+ modal(title,`<p>В вашей галактике ${s.stars} звёзд. Финансирование — ${amount(budget())}. Страх — ${s.fear}%.</p><p>Выполнено проектов — ${s.done.length}. Время — ${time(Math.floor(s.age))}.</p><button class="primary" onclick="reset()">Новая галактика</button>`)
+}
+function results(ids){
+ chime();burst=clock;save();render()
+ const html=ids.map(id=>{
+  const follow=next(id)
+  return `<p><b>${job(id)[0]}</b><br>+${growth[job(id)[2]]} звёзд · +${reward(id)} ✦ · ${amount(job(id)[3])}</p>`+(follow!==undefined?'<p>Открыто задание «'+job(follow)[0]+'».</p>':'')
+ }).join('')
+ modal('Работа завершена',html+'<button class="primary" onclick="dlg.close();switchTab(1)">Потратить очки</button><button class="choice" onclick="dlg.close();switchTab(0)">К заданиям</button>')
 }
 let last=performance.now(),draw=0,updated=0,saved=0
 function loop(now){
  const dt=Math.min(.25,(now-last)/1000);last=now
  if(!paused&&!document.hidden&&!dlg.open){
   clock+=dt
-  if(started)advance(dt*speed)
+  if(started&&!s.ended){
+   const done=advance(dt*speed)
+   if(done.length)results(done)
+  }
  }
- if(now-draw>32){paint(clock);draw=now}
- if(now-updated>150){update();updated=now}
+ if(now-draw>40){paint(clock);draw=now}
+ if(now-updated>250){update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(loop)
 }
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();ac?.suspend()}else if(playing)ac.resume();last=performance.now()})
-init();new ResizeObserver(layout).observe($('space'));requestAnimationFrame(loop)
+render();layout();new ResizeObserver(layout).observe($('sky'));requestAnimationFrame(loop)

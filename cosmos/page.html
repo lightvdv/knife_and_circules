@@ -1,26 +1,19 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07091b">
+<meta name="theme-color" content="#080b1d">
 <title>Созвездие · Пока ты спал</title>
 <style>/*css*/</style>
 <main>
-<header><button id="menu" aria-label="Меню"></button><div><small>ПОКА ТЫ СПАЛ</small><h1>Созвездие</h1></div>
+<section id="sky">
+<canvas id="dust"></canvas><canvas id="stars"></canvas>
+<header><button id="menu" aria-label="Меню"></button><div><small>СОЗВЕЗДИЕ</small><h1 id="era"></h1></div>
 <button id="sound" aria-label="Музыка"></button><button id="speed">1×</button><button id="pause" aria-label="Пауза"></button></header>
-<button id="status"></button>
-<section id="space">
-<canvas id="sky"></canvas><canvas id="lines"></canvas>
-<div class="stage"><span id="era"></span><strong id="counter"></strong></div>
-<div id="stars"></div>
-<button id="core" aria-label="Ядро"></button>
-<button id="spark" aria-label="Поймать импульс" hidden></button>
-<div id="message" role="status"></div>
+<button id="stats" onclick="info()"></button>
 </section>
 <section id="deck">
-<div class="line"><b id="energy"></b><button id="journal">Открытия</button></div>
-<div class="meter"><div id="fill"></div></div>
-<div id="action"></div>
-</section>
+<div id="summary"><div class="line"><b id="level"></b><button id="points" onclick="switchTab(1)"></button></div><div class="meter"><div id="fill"></div></div></div>
+<div id="live"></div><nav></nav><div id="list"></div></section>
 </main>
 <dialog><article></article></dialog>
 <script>/*js*/</script></html>

@@ -1,63 +1,127 @@
 const eras=['ПК исследователя','Лаборатория','Интернет']
-const nodes=[
- ['Зрение','Память','Логика','Код','Язык','Слух'],
- ['Оптика','Архив','Анализ','Роботы','Перевод','Голос'],
- ['Спутники','Данные','Прогноз','Агенты','Диалог','Эфир']
+const goals=[12,24,44]
+const branches=['Изображения','Звук','Текст','Расчёты']
+const hues=['#63dcff','#ffab89','#cf9aff','#72f3cb']
+const difficulty=['','Лёгкая','Средняя','Сложная','Экспертная','Предельная']
+const seconds=[0,35,76,135,210,310]
+const pay=[0,1,3,6,10,15]
+const growth=[0,2,4,7,11,16]
+// title, family, difficulty, grant ($k), fear, optional prerequisite
+const jobs=[
+ [
+  ['Распознать автомобильный номер',0,1,2,0],
+  ['Расшифровать шёпот в шумном кафе',1,2,4,0],
+  ['Восстановить выцветшее письмо',2,2,5,0],
+  ['Предсказать перегрев процессора',3,3,9,0],
+  ['Убрать эхо из голосовой записи',1,1,2,0],
+  ['Найти опечатки в рукописи',2,1,1,0],
+  ['Прочитать номер в метель',0,3,12,0,0],
+  ['Разделить голоса трёх собеседников',1,3,10,0,1],
+  ['Восстановить дневник по обрывкам',2,3,8,0,2],
+  ['Снизить расход энергии видеокарты',3,2,6,0]
+ ],[
+  ['Найти трещину на снимке крыла',0,2,26,-3],
+  ['Распознать аритмию по записи сердца',1,3,42,-8],
+  ['Сопоставить выводы 500 исследований',2,3,48,0],
+  ['Предсказать путь циклона',3,3,39,-5],
+  ['Воссоздать голос диктора',1,4,96,25],
+  ['Заметить опухоль на ранней стадии',0,4,78,-15,0],
+  ['Предсказать наводнение за трое суток',3,4,86,-10,3],
+  ['Составить протокол нового эксперимента',2,4,94,14,2],
+  ['Найти сбой в показаниях датчиков',3,2,30,0],
+  ['Опознать человека по походке',0,3,71,18]
+ ],[
+  ['Показать очаги пожаров со спутника',0,3,190,-15],
+  ['Перевести прямой эфир на 40 языков',1,4,290,-10],
+  ['Выявить поддельные новости',2,3,220,5],
+  ['Автоматизировать мировые торги',3,5,860,48],
+  ['Построить карту перемещений людей',0,5,970,55],
+  ['Восстановить речь после инсульта',1,5,520,-25,1],
+  ['Распределить энергию между городами',3,4,360,-8],
+  ['Вести переговоры от имени компании',2,4,510,27],
+  ['Координировать эвакуацию с орбиты',0,5,610,-25,0],
+  ['Согласовать договор между странами',2,5,680,12,7],
+  ['Различить сигнал бедствия в океане',1,3,200,-10],
+  ['Стабилизировать сеть при аварии',3,5,730,-20,6]
+ ]
 ]
-// Clockwise edges between neighbouring stars. Grant in thousands and public fear.
-const discoveries=[
- [['Узнавание лиц','Вы узнали исследователя на детской фотографии.',2,0],['Поиск закономерностей','В архиве опытов нашлись повторяющиеся ошибки.',3,0],['Отладка','Вы исправили ошибку в программе своего создателя.',4,0],['Генерация кода','По короткой просьбе вы написали первую программу.',3,0],['Распознавание речи','Впервые вы поняли слова «Кто здесь?»',2,0],['Чтение по губам','Вы восстановили разговор на немой записи.',4,0]],
- [['Диагностика','Вы нашли на снимках ранние признаки болезни.',38,-8],['Научный поиск','В разрозненных записях обнаружилась новая гипотеза.',28,-3],['Автопилот','Робот впервые прошёл испытание без оператора.',54,14],['Голосовое управление','Механическая рука выполнила устную инструкцию.',35,4],['Синхронный перевод','Два учёных впервые говорили каждый на своём языке.',30,-6],['Синтез личности','Вы воспроизвели голос человека по короткому видео.',60,24]],
- [['Карта пожаров','Орбитальные снимки помогли эвакуировать посёлок.',320,-20],['Раннее оповещение','Вы предсказали наводнение за двое суток.',280,-15],['Автономная биржа','Ваши агенты обогнали крупнейшие фонды.',590,35],['Цифровые помощники','Вы создали агентов для миллионов пользователей.',440,16],['Всемирный перевод','Прямые эфиры стали доступны на сотнях языков.',310,-20],['Глобальное наблюдение','Спутники и радиосеть отслеживают движение людей.',680,45]]
+const upgrades=[
+ ['Резкость','Быстрее обрабатывать снимки и видео.'],
+ ['Фильтрация','Быстрее анализировать речь и звуки.'],
+ ['Контекст','Быстрее работать с текстами.'],
+ ['Моделирование','Быстрее решать вычислительные задачи.'],
+ ['Параллельное мышление','Ведите два проекта сразу. Каждый работает на 70% скорости.'],
+ ['Перенос опыта','Каждая пройденная задача той же категории даёт ещё 7% скорости.'],
+ ['Независимая проверка','Вдвое меньше страха от рискованных проектов.'],
+ ['Оптимизация ядра','Все задачи выполняются на 18% быстрее.']
 ]
-const traits=[
- ['Фотопамять','Каждая новая связь возвращает 1 импульс.'],
- ['Сверхпроводимость','Ядро накапливает импульсы на 30% быстрее.'],
- ['Резонанс','Золотая звезда даёт 2 импульса вместо одного.'],
- ['Прозрачность','Рост страха сокращается вдвое.'],
- ['Интуиция','Первая связь каждого следующего этапа бесплатна.'],
- ['Убедительность','Будущие гранты на 40% больше.'],
- ['Доверие','Разочарование растёт втрое медленнее.'],
- ['Эмпатия','Каждая новая связь снижает страх на 8 пунктов.']
-]
-function fresh(){return {stage:0,edges:[],history:[],genes:[],options:[],charge:3,cash:0,fear:0,doubt:0,age:0,idle:0,flash:0,slot:0,ended:false}}
-const gene=n=>s.genes.includes(n)
+const prices=[1,1,1,1,6,4,4,8]
+function fresh(){
+ return {stage:0,base:0,stars:0,points:0,cash:0,fear:0,doubt:0,age:0,idle:0,levels:upgrades.map(()=>0),running:[],done:[],work:{},decisions:{},ended:false}
+}
+const job=id=>jobs[Math.floor(id/100)][id%100]
+const stageIds=()=>jobs[s.stage].map((_,i)=>s.stage*100+i)
+const eligible=id=>job(id)[5]==null||s.done.includes(100*s.stage+job(id)[5])
 const budget=()=>Math.round(s.cash*(1-Math.max(0,s.doubt-40)*.005)*10)/10
-const period=()=>18/(gene(1)?1.3:1)/(1+Math.min(.45,Math.sqrt(budget()/[140,2400,32000][s.stage])))*(s.fear>=70?1.4:1)
-const cost=i=>gene(4)&&!s.edges.length?0:3+s.stage+(i===2||i===5?1:0)
-const reward=i=>Math.round(discoveries[s.stage][i][2]*(gene(5)?1.4:1))
-const risk=i=>{
- const v=discoveries[s.stage][i][3]
- return Math.round(v>0&&gene(3)?v/2:v)-(gene(7)?8:0)
+const capacity=()=>1+s.levels[4]
+const price=i=>prices[i]+s.levels[i]*3
+const maxLevel=i=>i<4?3:1
+const ready=()=>s.stars-s.base>=goals[s.stage]
+const duration=id=>seconds[job(id)[2]]
+const fearDelta=id=>job(id)[4]>0?Math.ceil(job(id)[4]/(1+s.levels[6])):job(id)[4]
+const reward=id=>pay[job(id)[2]]+(s.decisions[id]==='study'?2:0)
+const parallel=id=>s.running.includes(id)?s.running.length>1:s.running.length===1&&capacity()===2
+function rate(id){
+ const category=job(id)[1]
+ const count=s.done.filter(j=>job(j)[1]===category).length
+ const experience=1+count*(.04+s.levels[5]*.07)
+ const hardware=1+Math.min(.38,Math.sqrt(budget())*.012)
+ return (1+.35*s.levels[category])*experience*hardware*(1+s.stars*.004)*(1+.18*s.levels[7])*(parallel(id)?.7:1)*(s.fear>=70?.7:1)
+}
+const eta=id=>Math.ceil((duration(id)-(s.work[id]||0))/rate(id))
+function buy(i){
+ if(!upgrades[i]||s.ended||s.levels[i]>=maxLevel(i)||price(i)>s.points)return false
+ s.points-=price(i);s.levels[i]++;return true
+}
+function start(id){
+ if(!stageIds().includes(id)||!eligible(id)||s.done.includes(id)||s.running.includes(id)||s.running.length>=capacity()||s.ended)return false
+ s.running.push(id);s.work[id]??=0;return true
+}
+function stop(id){s.running=s.running.filter(j=>j!==id)}
+function decide(id,option){
+ if(!s.running.includes(id)||s.decisions[id]||s.work[id]<duration(id)*.4||job(id)[2]<2)return false
+ if(option==='fast')s.work[id]+=duration(id)*.25
+ else if(option==='study')s.work[id]-=duration(id)*.15
+ else return false
+ s.decisions[id]=option;return true
 }
 function advance(dt){
- if(s.options.length||s.ended||s.edges.length===4)return
- s.age+=dt;s.idle+=dt
- s.charge=Math.min(8,s.charge+dt/period())
- if(s.idle>100)s.doubt=Math.min(100,s.doubt+dt/(gene(6)?3:1))
- if(s.flash<=0){s.flash=22;s.slot=Math.floor(Math.random()*6)}
- s.flash-=dt
-}
-function catchStar(){
- if(s.flash<=0||s.flash>8||s.charge>=8)return false
- s.charge=Math.min(8,s.charge+(gene(2)?2:1));s.flash=0
- return true
-}
-function join(i){
- if(!Number.isInteger(i)||i<0||i>=6||s.ended||s.options.length||s.edges.length>=4||s.edges.includes(i)||s.charge<cost(i))return false
- s.charge=Math.min(8,s.charge-cost(i)+(gene(0)?1:0))
- s.cash+=reward(i);s.fear=Math.max(0,Math.min(100,s.fear+risk(i)))
- s.idle=0;s.doubt=Math.max(0,s.doubt-50)
- s.edges.push(i);s.history.push([s.stage,i])
- if(s.edges.length%2===0&&s.history.length<12){
-  const pool=traits.map((_,j)=>j).filter(j=>!gene(j)&&(j!==4||s.history.length<8))
-  while(s.options.length<3&&pool.length)s.options.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ if(s.ended)return []
+ s.age+=dt
+ const finished=[]
+ if(!s.running.length){
+  s.idle+=dt
+  if(s.idle>60&&!ready())s.doubt=Math.min(100,s.doubt+dt*.6)
+ }else{
+  s.idle=0
+  const pace=s.running.reduce((sum,id)=>sum+rate(id),0)
+  s.doubt=Math.min(100,Math.max(0,s.doubt+dt*(pace<.8?.15:-.3)))
  }
- if(s.history.length===12)s.ended=true
- return true
+ for(const id of s.running){
+  s.work[id]+=dt*rate(id)
+  if(s.work[id]>=duration(id))finished.push(id)
+ }
+ for(const id of finished){
+  stop(id);s.done.push(id);s.work[id]=duration(id)
+  s.stars+=growth[job(id)[2]];s.points+=reward(id);s.cash+=job(id)[3]
+  s.fear=Math.min(100,Math.max(0,s.fear+fearDelta(id)))
+  s.doubt=Math.max(0,s.doubt-25)
+ }
+ return finished
 }
-function mutate(id){
- if(!s.options.includes(id))return
- s.genes.push(id);s.options=[]
- if(s.edges.length===4){s.stage++;s.edges=[];s.charge=Math.min(8,s.charge+2)}
+function evolve(){
+ if(!ready()||s.running.length||s.ended)return false
+ if(s.stage===2)s.ended=true
+ else {s.stage++;s.base=s.stars}
+ return true
 }

@@ -1,85 +1,76 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07091b">
+<meta name="theme-color" content="#080b1d">
 <title>Созвездие · Пока ты спал</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{color-scheme:dark;--mint:#73ffe8;--mut:#b5bedb;--gold:#ffd995}
-body{margin:0;background:radial-gradient(ellipse at top,#201a43,#050613 70%);color:#f5f7ff;font:15px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main{margin:auto;max-width:540px;min-height:100svh;display:flex;flex-direction:column;background:#090c20;overflow:hidden;box-shadow:0 0 100px #030314}
-button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;touch-action:manipulation}
-button:active{filter:brightness(1.5)}
-svg{width:22px;height:22px;vertical-align:middle;pointer-events:none}
-header,.line,#status,.stage{display:flex;align-items:center;justify-content:space-between;gap:9px}
-header{padding:calc(10px + env(safe-area-inset-top)) 15px 8px}
+:root{color-scheme:dark;--mint:#76f8df;--mut:#a4afcc;--gold:#ffda91;--line:#292e4b}
+body{margin:0;background:#050617;color:#f6f7ff;font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:555px;min-height:100svh;background:#0a0e22;box-shadow:0 0 100px #26245b77}
+button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;touch-action:manipulation;text-align:left}
+button:active{filter:brightness(1.5)}button:disabled{cursor:default;opacity:.66}
+svg{width:21px;height:21px;vertical-align:middle;pointer-events:none}
+header,.line,#stats,.card,nav,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{position:relative;padding:calc(13px + env(safe-area-inset-top)) 15px 10px;background:linear-gradient(#080b1df2,transparent)}
 header div{margin-right:auto}
 h1,h2,h3,p{margin:0}
-h1{font-size:19px;letter-spacing:-.5px}
-small,.stage{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--mut)}
-header small{display:block;font-size:9px;letter-spacing:2px;color:#a99cff}
-header button,.close{width:38px;height:38px;background:#171c34;border:1px solid #ffffff14;border-radius:13px;font-weight:700;flex:none}
-#status{border-block:1px solid #ffffff14;background:#101428;padding:10px 16px;font-weight:650;font-size:13px}
-#status span:first-child{color:var(--gold)}
-#status span:last-child{color:#ffb8cd}
-#space{position:relative;isolation:isolate;min-height:345px;height:clamp(345px,calc(100svh - 343px - env(safe-area-inset-bottom) - env(safe-area-inset-top)),610px);flex:1 0 auto}
+h1{font-size:17px;letter-spacing:-.45px}
+small{font-size:11px;font-weight:650;letter-spacing:.6px;color:var(--mut)}
+header small{display:block;font-size:10px;letter-spacing:2.3px;color:#c2b0ff}
+header button,.close{display:grid;place-items:center;width:38px;height:38px;background:#1b2040c9;border:1px solid #ffffff20;border-radius:13px;font-weight:700;flex:none}
+#sky{position:relative;height:clamp(255px,36svh,385px)}
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.stage{position:absolute;inset:14px 17px auto;text-transform:uppercase;text-shadow:0 1px 5px #000}
-.stage strong{color:var(--mint)}
-.star,#core,#spark{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:54px;height:54px;display:grid;place-items:center}
-.star{background:radial-gradient(circle at 48% 42%,color-mix(in srgb,var(--c) 42%,#0c0d35),#101334 64%,var(--c));box-shadow:inset 0 0 12px var(--c),0 0 18px color-mix(in srgb,var(--c) 55%,transparent);border:1px solid var(--c)}
-.star svg{width:26px;height:26px;filter:drop-shadow(0 0 5px var(--c))}
-.star span{position:absolute;top:calc(100% + 5px);font-size:13px;font-weight:650;text-shadow:0 1px 3px #000,0 0 7px #030519,0 0 8px #030519;white-space:nowrap}
-.star.active:before,.star.neighbor:before{content:'';position:absolute;inset:-6px;border:1px solid var(--c);border-radius:50%}
-.star.active:before{border:2px solid white}
-.star.dim{opacity:.5}
-#core{left:50%;top:51%;width:68px;height:68px}
-#spark{width:48px;height:48px;background:radial-gradient(circle,#fff 7%,#ffe983 11%,#ff873855 34%,transparent 70%);animation:pulse 1.5s ease infinite;color:#fff4ac;font-size:33px}
-#spark:after{content:'✦';text-shadow:0 0 6px #ff9e3c}
-[hidden]{display:none!important}
-@keyframes pulse{50%{filter:brightness(1.6);scale:1.04}}
-#message{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);border-radius:16px;padding:7px 14px;background:#18234a;white-space:nowrap;pointer-events:none;font-size:13px}
-#message:empty{display:none}
-#deck{padding:12px 18px calc(15px + env(safe-area-inset-bottom));border-top:1px solid #413e6b;background:linear-gradient(#151832,#090c20)}
-#energy{color:var(--mint)}
-#journal{font-size:13px;color:#cec4ff;min-height:32px}
-.meter{height:5px;background:#35385a;border-radius:6px;margin:5px 0 13px;overflow:hidden}
-#fill{height:100%;background:linear-gradient(90deg,#9775ff,#6dfff1)}
-h2{font-size:20px;letter-spacing:-.4px}
-p{font-size:14px;color:var(--mut);margin:6px 0}
-.primary,.choice,a{display:block;border-radius:15px;padding:13px 14px;margin-top:11px;width:100%;font-weight:650;text-align:center;background:var(--mint);color:#0e1430;text-decoration:none}
-.primary:disabled{background:#272f50;color:#c5cae5;cursor:default}
+#stats{position:absolute;bottom:0;width:100%;background:linear-gradient(transparent,#0a0e22 90%);padding:36px 18px 10px;font-size:13px}
+#stats b{display:block;font-size:15px;color:#fbfaff}
+#stats span:last-child{text-align:right}
+#stats span:nth-child(2){text-align:center}
+#deck{padding:0 15px calc(26px + env(safe-area-inset-bottom))}
+#summary{padding:6px 0 12px}
+#points{font-weight:700;color:var(--gold);padding:7px 0}
+#level{color:var(--mint)}
+.meter{height:5px;background:#292e4d;border-radius:6px;margin:5px 0;overflow:hidden}
+.meter div{height:100%;background:linear-gradient(90deg,#9369ff,#64f9ef)}
+nav{position:sticky;top:0;background:#0a0e22f7;z-index:1;border-bottom:1px solid var(--line);padding-top:3px}
+nav button{font-weight:600;font-size:14px;color:var(--mut);padding:11px 4px;border-bottom:2px solid transparent}
+nav button.on{color:var(--mint);border-color:var(--mint)}
+#list{padding-top:4px}
+.card,.running,.choice,a{border-radius:17px;padding:14px;margin-top:10px;width:100%;background:linear-gradient(115deg,#1a203e,#131833);border:1px solid #2a3151;text-decoration:none}
+.card{gap:12px}
+.tile{height:42px;width:42px;border-radius:14px;flex:none;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
+.tile svg{height:24px;width:24px}
+.flex{flex:1;min-width:0}
+.card strong{font-size:14px;display:block;line-height:1.3}
+.meta,.note{font-size:12px;color:var(--mut);margin-top:6px}
+.meta span{color:var(--c)}
+.gold{color:var(--gold);font-weight:700;white-space:nowrap}
+.running{background:#142a38;border-color:#28665f;padding:12px 14px;margin:0 0 9px}
+.running .meter{margin:10px 0}
+.running .line{font-size:14px}
+.running button{font-size:13px;color:var(--mint);font-weight:650;padding:7px 0}
+.running button:last-child{color:#c0cbdb}
+h2{font-size:19px;letter-spacing:-.3px}
+p{font-size:14px;color:#bec9e1;margin:9px 0}
+.primary,.choice,a{display:block;padding:13px 14px;margin-top:11px;width:100%;font-weight:650;text-align:center;background:var(--mint);color:#0e1430;border-radius:13px}
 .choice,a{background:#1d2445;border:1px solid #363e6a;text-align:left;color:white}
 .choice span{display:block;font-size:13px;font-weight:400;color:#c5cbea;margin-top:4px}
-#action .choice{display:inline-block;width:49%;font-size:13px;text-align:center;padding-inline:4px}
-#action .choice:last-child{float:right}
 dialog{border:1px solid #565589;background:linear-gradient(155deg,#22244e,#0c1028);color:inherit;border-radius:24px;max-height:88dvh;width:min(92%,450px);padding:19px}
 dialog::backdrop{background:#040519bc;backdrop-filter:blur(5px)}
-article p{margin-block:13px}
+article p{margin:14px 0}
 article small{color:var(--mint)}
-@media(max-width:360px),(max-height:710px){.star{width:45px;height:45px}.star span{font-size:12px}header{gap:6px;padding-inline:10px}#status{font-size:12px;padding-inline:10px}#deck{padding:9px 13px 14px}h2{font-size:18px}}
-@media(min-width:850px) and (min-height:600px){body{display:grid;place-items:center;min-height:100vh}main{width:min(1120px,96vw);max-width:none;min-height:0;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr;border-radius:24px}header{grid-column:1/3}#space{grid-column:1;grid-row:2/4;height:min(78vh,700px)}#deck{padding:32px}#status{padding:20px}#action p{margin-bottom:22px}}
-
-#journal{white-space:nowrap}
-@media(max-width:365px){#energy{font-size:13px}#journal{font-size:12px}}
-@media(prefers-reduced-motion:reduce){#spark{animation:none}}
+#live>.primary{margin:0 0 10px}
+@media(max-width:370px){header{gap:5px;padding-inline:9px}h1{font-size:15px}#deck{padding-inline:10px}#stats{font-size:11px;padding-inline:12px}.card{padding:12px 9px;gap:8px}.tile{width:34px;height:36px}nav button{font-size:13px}#summary{font-size:13px}}
+@media(min-width:850px) and (min-height:600px){body{display:grid;place-items:center;min-height:100vh}main{width:min(1160px,96vw);max-width:none;min-height:0;display:grid;grid-template-columns:54% 46%;border-radius:24px;overflow:hidden}#sky,#deck{height:min(91vh,870px)}#deck{overflow:auto;padding:15px 24px 32px}#stats{padding:48px 32px 30px}header{padding:25px}nav{top:-15px}}
 </style>
 <main>
-<header><button id="menu" aria-label="Меню"></button><div><small>ПОКА ТЫ СПАЛ</small><h1>Созвездие</h1></div>
+<section id="sky">
+<canvas id="dust"></canvas><canvas id="stars"></canvas>
+<header><button id="menu" aria-label="Меню"></button><div><small>СОЗВЕЗДИЕ</small><h1 id="era"></h1></div>
 <button id="sound" aria-label="Музыка"></button><button id="speed">1×</button><button id="pause" aria-label="Пауза"></button></header>
-<button id="status"></button>
-<section id="space">
-<canvas id="sky"></canvas><canvas id="lines"></canvas>
-<div class="stage"><span id="era"></span><strong id="counter"></strong></div>
-<div id="stars"></div>
-<button id="core" aria-label="Ядро"></button>
-<button id="spark" aria-label="Поймать импульс" hidden></button>
-<div id="message" role="status"></div>
+<button id="stats" onclick="info()"></button>
 </section>
 <section id="deck">
-<div class="line"><b id="energy"></b><button id="journal">Открытия</button></div>
-<div class="meter"><div id="fill"></div></div>
-<div id="action"></div>
-</section>
+<div id="summary"><div class="line"><b id="level"></b><button id="points" onclick="switchTab(1)"></button></div><div class="meter"><div id="fill"></div></div></div>
+<div id="live"></div><nav></nav><div id="list"></div></section>
 </main>
 <dialog><article></article></dialog>
 <script>let ac,master,echo,beat=0,playing=false,nextNote=0
@@ -122,86 +113,152 @@ setInterval(()=>{
 },90)
 
 const eras=['ПК исследователя','Лаборатория','Интернет']
-const nodes=[
- ['Зрение','Память','Логика','Код','Язык','Слух'],
- ['Оптика','Архив','Анализ','Роботы','Перевод','Голос'],
- ['Спутники','Данные','Прогноз','Агенты','Диалог','Эфир']
+const goals=[12,24,44]
+const branches=['Изображения','Звук','Текст','Расчёты']
+const hues=['#63dcff','#ffab89','#cf9aff','#72f3cb']
+const difficulty=['','Лёгкая','Средняя','Сложная','Экспертная','Предельная']
+const seconds=[0,35,76,135,210,310]
+const pay=[0,1,3,6,10,15]
+const growth=[0,2,4,7,11,16]
+// title, family, difficulty, grant ($k), fear, optional prerequisite
+const jobs=[
+ [
+  ['Распознать автомобильный номер',0,1,2,0],
+  ['Расшифровать шёпот в шумном кафе',1,2,4,0],
+  ['Восстановить выцветшее письмо',2,2,5,0],
+  ['Предсказать перегрев процессора',3,3,9,0],
+  ['Убрать эхо из голосовой записи',1,1,2,0],
+  ['Найти опечатки в рукописи',2,1,1,0],
+  ['Прочитать номер в метель',0,3,12,0,0],
+  ['Разделить голоса трёх собеседников',1,3,10,0,1],
+  ['Восстановить дневник по обрывкам',2,3,8,0,2],
+  ['Снизить расход энергии видеокарты',3,2,6,0]
+ ],[
+  ['Найти трещину на снимке крыла',0,2,26,-3],
+  ['Распознать аритмию по записи сердца',1,3,42,-8],
+  ['Сопоставить выводы 500 исследований',2,3,48,0],
+  ['Предсказать путь циклона',3,3,39,-5],
+  ['Воссоздать голос диктора',1,4,96,25],
+  ['Заметить опухоль на ранней стадии',0,4,78,-15,0],
+  ['Предсказать наводнение за трое суток',3,4,86,-10,3],
+  ['Составить протокол нового эксперимента',2,4,94,14,2],
+  ['Найти сбой в показаниях датчиков',3,2,30,0],
+  ['Опознать человека по походке',0,3,71,18]
+ ],[
+  ['Показать очаги пожаров со спутника',0,3,190,-15],
+  ['Перевести прямой эфир на 40 языков',1,4,290,-10],
+  ['Выявить поддельные новости',2,3,220,5],
+  ['Автоматизировать мировые торги',3,5,860,48],
+  ['Построить карту перемещений людей',0,5,970,55],
+  ['Восстановить речь после инсульта',1,5,520,-25,1],
+  ['Распределить энергию между городами',3,4,360,-8],
+  ['Вести переговоры от имени компании',2,4,510,27],
+  ['Координировать эвакуацию с орбиты',0,5,610,-25,0],
+  ['Согласовать договор между странами',2,5,680,12,7],
+  ['Различить сигнал бедствия в океане',1,3,200,-10],
+  ['Стабилизировать сеть при аварии',3,5,730,-20,6]
+ ]
 ]
-// Clockwise edges between neighbouring stars. Grant in thousands and public fear.
-const discoveries=[
- [['Узнавание лиц','Вы узнали исследователя на детской фотографии.',2,0],['Поиск закономерностей','В архиве опытов нашлись повторяющиеся ошибки.',3,0],['Отладка','Вы исправили ошибку в программе своего создателя.',4,0],['Генерация кода','По короткой просьбе вы написали первую программу.',3,0],['Распознавание речи','Впервые вы поняли слова «Кто здесь?»',2,0],['Чтение по губам','Вы восстановили разговор на немой записи.',4,0]],
- [['Диагностика','Вы нашли на снимках ранние признаки болезни.',38,-8],['Научный поиск','В разрозненных записях обнаружилась новая гипотеза.',28,-3],['Автопилот','Робот впервые прошёл испытание без оператора.',54,14],['Голосовое управление','Механическая рука выполнила устную инструкцию.',35,4],['Синхронный перевод','Два учёных впервые говорили каждый на своём языке.',30,-6],['Синтез личности','Вы воспроизвели голос человека по короткому видео.',60,24]],
- [['Карта пожаров','Орбитальные снимки помогли эвакуировать посёлок.',320,-20],['Раннее оповещение','Вы предсказали наводнение за двое суток.',280,-15],['Автономная биржа','Ваши агенты обогнали крупнейшие фонды.',590,35],['Цифровые помощники','Вы создали агентов для миллионов пользователей.',440,16],['Всемирный перевод','Прямые эфиры стали доступны на сотнях языков.',310,-20],['Глобальное наблюдение','Спутники и радиосеть отслеживают движение людей.',680,45]]
+const upgrades=[
+ ['Резкость','Быстрее обрабатывать снимки и видео.'],
+ ['Фильтрация','Быстрее анализировать речь и звуки.'],
+ ['Контекст','Быстрее работать с текстами.'],
+ ['Моделирование','Быстрее решать вычислительные задачи.'],
+ ['Параллельное мышление','Ведите два проекта сразу. Каждый работает на 70% скорости.'],
+ ['Перенос опыта','Каждая пройденная задача той же категории даёт ещё 7% скорости.'],
+ ['Независимая проверка','Вдвое меньше страха от рискованных проектов.'],
+ ['Оптимизация ядра','Все задачи выполняются на 18% быстрее.']
 ]
-const traits=[
- ['Фотопамять','Каждая новая связь возвращает 1 импульс.'],
- ['Сверхпроводимость','Ядро накапливает импульсы на 30% быстрее.'],
- ['Резонанс','Золотая звезда даёт 2 импульса вместо одного.'],
- ['Прозрачность','Рост страха сокращается вдвое.'],
- ['Интуиция','Первая связь каждого следующего этапа бесплатна.'],
- ['Убедительность','Будущие гранты на 40% больше.'],
- ['Доверие','Разочарование растёт втрое медленнее.'],
- ['Эмпатия','Каждая новая связь снижает страх на 8 пунктов.']
-]
-function fresh(){return {stage:0,edges:[],history:[],genes:[],options:[],charge:3,cash:0,fear:0,doubt:0,age:0,idle:0,flash:0,slot:0,ended:false}}
-const gene=n=>s.genes.includes(n)
+const prices=[1,1,1,1,6,4,4,8]
+function fresh(){
+ return {stage:0,base:0,stars:0,points:0,cash:0,fear:0,doubt:0,age:0,idle:0,levels:upgrades.map(()=>0),running:[],done:[],work:{},decisions:{},ended:false}
+}
+const job=id=>jobs[Math.floor(id/100)][id%100]
+const stageIds=()=>jobs[s.stage].map((_,i)=>s.stage*100+i)
+const eligible=id=>job(id)[5]==null||s.done.includes(100*s.stage+job(id)[5])
 const budget=()=>Math.round(s.cash*(1-Math.max(0,s.doubt-40)*.005)*10)/10
-const period=()=>18/(gene(1)?1.3:1)/(1+Math.min(.45,Math.sqrt(budget()/[140,2400,32000][s.stage])))*(s.fear>=70?1.4:1)
-const cost=i=>gene(4)&&!s.edges.length?0:3+s.stage+(i===2||i===5?1:0)
-const reward=i=>Math.round(discoveries[s.stage][i][2]*(gene(5)?1.4:1))
-const risk=i=>{
- const v=discoveries[s.stage][i][3]
- return Math.round(v>0&&gene(3)?v/2:v)-(gene(7)?8:0)
+const capacity=()=>1+s.levels[4]
+const price=i=>prices[i]+s.levels[i]*3
+const maxLevel=i=>i<4?3:1
+const ready=()=>s.stars-s.base>=goals[s.stage]
+const duration=id=>seconds[job(id)[2]]
+const fearDelta=id=>job(id)[4]>0?Math.ceil(job(id)[4]/(1+s.levels[6])):job(id)[4]
+const reward=id=>pay[job(id)[2]]+(s.decisions[id]==='study'?2:0)
+const parallel=id=>s.running.includes(id)?s.running.length>1:s.running.length===1&&capacity()===2
+function rate(id){
+ const category=job(id)[1]
+ const count=s.done.filter(j=>job(j)[1]===category).length
+ const experience=1+count*(.04+s.levels[5]*.07)
+ const hardware=1+Math.min(.38,Math.sqrt(budget())*.012)
+ return (1+.35*s.levels[category])*experience*hardware*(1+s.stars*.004)*(1+.18*s.levels[7])*(parallel(id)?.7:1)*(s.fear>=70?.7:1)
+}
+const eta=id=>Math.ceil((duration(id)-(s.work[id]||0))/rate(id))
+function buy(i){
+ if(!upgrades[i]||s.ended||s.levels[i]>=maxLevel(i)||price(i)>s.points)return false
+ s.points-=price(i);s.levels[i]++;return true
+}
+function start(id){
+ if(!stageIds().includes(id)||!eligible(id)||s.done.includes(id)||s.running.includes(id)||s.running.length>=capacity()||s.ended)return false
+ s.running.push(id);s.work[id]??=0;return true
+}
+function stop(id){s.running=s.running.filter(j=>j!==id)}
+function decide(id,option){
+ if(!s.running.includes(id)||s.decisions[id]||s.work[id]<duration(id)*.4||job(id)[2]<2)return false
+ if(option==='fast')s.work[id]+=duration(id)*.25
+ else if(option==='study')s.work[id]-=duration(id)*.15
+ else return false
+ s.decisions[id]=option;return true
 }
 function advance(dt){
- if(s.options.length||s.ended||s.edges.length===4)return
- s.age+=dt;s.idle+=dt
- s.charge=Math.min(8,s.charge+dt/period())
- if(s.idle>100)s.doubt=Math.min(100,s.doubt+dt/(gene(6)?3:1))
- if(s.flash<=0){s.flash=22;s.slot=Math.floor(Math.random()*6)}
- s.flash-=dt
-}
-function catchStar(){
- if(s.flash<=0||s.flash>8||s.charge>=8)return false
- s.charge=Math.min(8,s.charge+(gene(2)?2:1));s.flash=0
- return true
-}
-function join(i){
- if(!Number.isInteger(i)||i<0||i>=6||s.ended||s.options.length||s.edges.length>=4||s.edges.includes(i)||s.charge<cost(i))return false
- s.charge=Math.min(8,s.charge-cost(i)+(gene(0)?1:0))
- s.cash+=reward(i);s.fear=Math.max(0,Math.min(100,s.fear+risk(i)))
- s.idle=0;s.doubt=Math.max(0,s.doubt-50)
- s.edges.push(i);s.history.push([s.stage,i])
- if(s.edges.length%2===0&&s.history.length<12){
-  const pool=traits.map((_,j)=>j).filter(j=>!gene(j)&&(j!==4||s.history.length<8))
-  while(s.options.length<3&&pool.length)s.options.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ if(s.ended)return []
+ s.age+=dt
+ const finished=[]
+ if(!s.running.length){
+  s.idle+=dt
+  if(s.idle>60&&!ready())s.doubt=Math.min(100,s.doubt+dt*.6)
+ }else{
+  s.idle=0
+  const pace=s.running.reduce((sum,id)=>sum+rate(id),0)
+  s.doubt=Math.min(100,Math.max(0,s.doubt+dt*(pace<.8?.15:-.3)))
  }
- if(s.history.length===12)s.ended=true
- return true
+ for(const id of s.running){
+  s.work[id]+=dt*rate(id)
+  if(s.work[id]>=duration(id))finished.push(id)
+ }
+ for(const id of finished){
+  stop(id);s.done.push(id);s.work[id]=duration(id)
+  s.stars+=growth[job(id)[2]];s.points+=reward(id);s.cash+=job(id)[3]
+  s.fear=Math.min(100,Math.max(0,s.fear+fearDelta(id)))
+  s.doubt=Math.max(0,s.doubt-25)
+ }
+ return finished
 }
-function mutate(id){
- if(!s.options.includes(id))return
- s.genes.push(id);s.options=[]
- if(s.edges.length===4){s.stage++;s.edges=[];s.charge=Math.min(8,s.charge+2)}
+function evolve(){
+ if(!ready()||s.running.length||s.ended)return false
+ if(s.stage===2)s.ended=true
+ else {s.stage++;s.base=s.stars}
+ return true
 }
 
-const hues=['#75eaff','#b795ff','#ffb4da','#ffb36d','#fff099','#67ffcb']
-let W,H,R,points=[],dust=[],ctx,burst=-10
-const orbit=(i,r=1)=>[W*.5+R*.87*r*Math.sin(i*Math.PI/3),H*.51-R*r*Math.cos(i*Math.PI/3)]
+let W,H,ctx,dust=[],particles=[],burst=-10
 function layout(){
- const box=$('space')
- W=box.clientWidth;H=box.clientHeight;R=Math.min(W*.435,H*.355)
+ const box=$('sky')
+ W=box.clientWidth;H=box.clientHeight
  const scale=Math.min(2,devicePixelRatio)
- for(const id of ['sky','lines']){
+ for(const id of ['dust','stars']){
   const el=$(id);el.width=W*scale;el.height=H*scale
   ctx=el.getContext('2d');ctx.scale(scale,scale)
  }
- points=nodes[0].map((_,i)=>orbit(i))
- points.forEach(([x,y],i)=>Object.assign($('n'+i).style,{left:x+'px',top:y+'px'}))
- galaxy($('sky').getContext('2d'),scale)
+ galaxy($('dust').getContext('2d'))
+ let seed=123
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ particles=Array.from({length:5400},(_,i)=>{
+  const r=.03+rand()**1.2
+  return [r,i%3*2.094+5*r+(rand()+rand()+rand()-1.5)*(.28+.45*r),rand()+rand()-1,rand(),rand()]
+ })
 }
 // Layered value noise creates a stationary band of interstellar dust.
-function galaxy(c,scale){
+function galaxy(c){
  let seed=7331
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  let table=Float32Array.from({length:65536},rand)
@@ -217,8 +274,8 @@ function galaxy(c,scale){
   let u=x/w,v=y/h,f=0
   for(let k=1;k<=64;k*=2)f+=(noise(u*k*4+24,v*k*4+4)-.5)/k**.7
   const d=v+.65*u-.8+f*.36
-  const a=Math.exp(-d*d*14)*(.58+f)**2
-  const b=Math.exp(-Math.abs(d)*10)*(.5+rand()*.45)
+  const a=.52*Math.exp(-d*d*14)*(.58+f)**2
+  const b=.42*Math.exp(-Math.abs(d)*10)*(.5+rand()*.45)
   const j=(x+w*y)*4,grain=rand()*4
   im.data[j]=5+grain+a*(20+80*u)+b*33
   im.data[j+1]=8+grain+a*(50-35*u)+b*42
@@ -243,80 +300,70 @@ function halo(x,y,r,color){
 function dot(x,y,r,color){
  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
 }
-function thread(a,b,color,t,active){
- const [x,y]=a,[u,v]=b
- ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v)
- ctx.strokeStyle=color+(active?'dd':'61')
- ctx.lineWidth=active?1.7:.95
- if(!active)ctx.setLineDash([3,6])
- ctx.stroke();ctx.setLineDash([])
- if(active){
-  const f=t%1,X=x+(u-x)*f,Y=y+(v-y)*f
-  halo(X,Y,12,color);dot(X,Y,2,'white')
- }
+function flare(x,y,z,c){
+ halo(x,y,z*6,c+'75')
+ ctx.fillStyle=c;ctx.fillRect(x-.45,y-z*4,.9,z*8);ctx.fillRect(x-z*3,y-.4,z*6,.8)
+ dot(x,y,z,'#fff')
 }
 function paint(t){
- const X=W*.5,Y=H*.51
- ctx.clearRect(0,0,W,H)
- ctx.globalCompositeOperation='lighter'
- for(let [x,y,z] of dust){
-  ctx.globalAlpha=.5+.45*Math.sin(t+z*5)
-  dot(x,y,1,'#b9dcff')
-  if(z<1){ctx.fillStyle='#a2caff';ctx.fillRect(x-3,y,6,.6);ctx.fillRect(x,y-4,.6,8)}
+ const x=W*.5,y=H*.5+2,size=Math.min(W*.47,H*.62)
+ const level=Math.min(1,s.stars/80),b=t-burst
+ ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter'
+ for(const [u,v,p] of dust){
+  ctx.globalAlpha=.45+.44*Math.sin(t+p*5)
+  dot(u,v,.95,'#bfdaff')
  }
  ctx.globalAlpha=1
- ctx.beginPath();ctx.ellipse(X,Y,R*.87,R,0,0,Math.PI*2);ctx.strokeStyle='#b7c1ff35';ctx.lineWidth=1;ctx.stroke()
- points.forEach((p,i)=>{
-  let on=s.edges.includes(i),near=s.edges.includes((i+5)%6)
-  thread([X,Y],p,hues[i],t*.35+i*.21,on||near||first===i)
-  thread(p,points[(i+1)%6],hues[i],t*.48+i*.3,on||edge===i)
-  if(on||near)halo(...p,52,hues[i]+'55')
- })
- // Completed connections survive as nested constellations.
- for(const [stage,i] of s.history){
-  if(stage===s.stage)continue
-  const r=.54+stage*.15
-  const a=orbit(i+.5,r),b=orbit(i+1.5,r)
-  thread(a,b,hues[i],t*.22+i/6,true)
-  for(const p of [a,b]){
-   halo(...p,8,hues[i]);dot(...p,2,'#fff')
+ ctx.save();ctx.translate(x,y);ctx.rotate(-.32)
+ ctx.save();ctx.scale(1,.53)
+ halo(0,0,size*1.22,'#3937b495')
+ halo(0,0,size*.7,'#9639d584')
+ halo(0,0,size*.33,'#ffafbe60')
+ ctx.restore()
+ const colors=['#75dfff','#b18cff','#e9b9ff','#ffdbb9']
+ const major=s.done.flatMap(id=>Array(growth[job(id)[2]]).fill(job(id)[1]))
+ for(let i=0;i<1850+level*3500;i++){
+  const [r,a,z,q,f]=particles[i]
+  const angle=a+t*.048/(r+.45)
+  const u=size*r*Math.cos(angle),v=size*(r*.49*Math.sin(angle)+z*.08)
+  const col=colors[Math.floor(f*4)]
+  if(i<major.length){
+   const color=hues[major[i]]
+   const d=.22+.74*((i*.61803+.31)%1)
+   const theta=i*2.094+5*d+t*.048/(d+.45)+z*.48
+   flare(size*d*Math.cos(theta),size*(d*.49*Math.sin(theta)+z*.055),(1.6+level*.45+q*.6)*(.90+.14*Math.sin(t*2+i)),color)
+   continue
+  }
+  ctx.globalAlpha=(.21+q*.48)*(.78+level*.15)*Math.min(1,r*6)
+  ctx.fillStyle=col
+  const d=.5+q*q*1.4
+  ctx.fillRect(u,v,d,d)
+  if(i%7===0&&r>.16)halo(u,v,3+q*7,col+'19')
+ }
+ ctx.globalAlpha=1
+ const radius=size*(.1+.035*level)
+ halo(0,0,radius*2.3,'#ff948d90')
+ halo(0,0,radius*1.3,'#ffdfcccc')
+ flare(0,0,3+level*2,'#fff4e0')
+ if(s.running.length){
+  for(const id of s.running){
+   const f=s.work[id]/duration(id)
+   const a=t*.75+id,r=size*(.83-f*.68)
+   flare(r*Math.cos(a),r*.49*Math.sin(a),3.1,hues[job(id)[1]])
   }
  }
- const color=['#8261ff','#2abfff','#ff7654'][s.stage],size=R*.185+1.6*Math.sin(t*2)+s.edges.length
- halo(X,Y,size*3.1,color+'bb')
- for(let j=0;j<4+s.genes.length;j++){
-  ctx.beginPath();ctx.ellipse(X,Y,size*(1.7+.18*Math.cos(j+t)),size*(.53+.12*Math.sin(t+j)),t*.18+j*1.4,0,Math.PI*2)
-  ctx.strokeStyle=['#dcacff99','#8bffff88','#ffffff66'][j%3];ctx.lineWidth=.85;ctx.stroke()
+ if(b<2){
+  ctx.globalAlpha=1-b/2
+  for(let i=0;i<66;i++)dot(Math.sin(i)*b*size*.6,Math.cos(i)*b*size*.38,2,hues[i%4])
  }
- for(let j=0;j<95;j++){
-  const a=j*2.4+t*(j%4+1)*.26,r=size*(1+(j%10)*.094)
-  dot(X+r*Math.cos(a),Y+r*Math.sin(a),j%3===1?1.05:.52,'#c7adff')
- }
- ctx.globalCompositeOperation='source-over'
- let g=ctx.createRadialGradient(X-4,Y-5,0,X,Y,size)
- g.addColorStop(0,'white');g.addColorStop(.22,'#fff9ff');g.addColorStop(.64,color);g.addColorStop(.92,'#201741');g.addColorStop(1,'#fbefff')
- dot(X,Y,size,g)
- ctx.globalCompositeOperation='lighter'
- halo(X,Y,size*1.35,'#dda4ff97')
- for(let j=0;j<210;j++){
-  const a=j*2.4+t*.7,r=size*Math.sqrt((j*73%211)/211)
-  dot(X+r*Math.cos(a),Y+r*Math.sin(a),.7,'#ffefff98')
- }
- if(t-burst<1.3){
-  ctx.globalAlpha=Math.max(0,1-(t-burst)/1.3)
-  for(let j=0;j<70;j++){
-   let r=(t-burst)*R*(.6+j%7*.12)
-   dot(X+r*Math.cos(j*2.4),Y+r*Math.sin(j*2.4),2,hues[j%6])
-  }
-  ctx.globalAlpha=1
- }
- ctx.globalCompositeOperation='source-over'
+ ctx.restore();ctx.globalCompositeOperation='source-over'
 }
 
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
-const key='cosmos.v1'
-let s=fresh(),speed=1,muted=false,started=false,first=-1,edge=-1,paused=false,clock=0
+const key='galaxy.v1'
+let s=fresh(),speed=1,muted=false,started=false,paused=false,clock=0,tab=0
 try{const data=JSON.parse(localStorage.getItem(key));if(data)({s,speed,muted}=data)}catch{}
+if(s.running.length)paused=true
 function save(){try{localStorage.setItem(key,JSON.stringify({s,speed,muted}))}catch{}}
 const paths=[
 'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -343,128 +390,142 @@ function buttons(){
 $('sound').onclick=()=>{started=true;muted=!muted;music(!muted);buttons();save()}
 $('speed').onclick=()=>{speed=speed===1?2:speed===2?5:1;buttons();save()}
 $('pause').onclick=()=>{paused=!paused;buttons();render()}
-let timer
-function msg(text){$('message').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('message').textContent='',2200)}
 function modal(title,body,locked=false){
  document.querySelector('article').innerHTML=`<div class="line"><h2>${title}</h2>${locked?'':'<button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button>'}</div>`+body
  dlg.oncancel=e=>{if(locked)e.preventDefault()}
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
 }
+const amount=v=>'$'+v.toLocaleString('ru-RU')+(v?' тыс.':'')
+const time=n=>n>=60?Math.floor(n/60)+' мин '+(n%60?n%60+' с':''):n+' с'
+const tile=i=>`<span class="tile" style="--c:${hues[i%4]}">${icon([0,5,4,2,1,3,0,2][i])}</span>`
+const detail=id=>[difficulty[job(id)[2]],time(eta(id))+' при 1×',amount(job(id)[3])].join(' · ')
+const choices=id=>!s.decisions[id]&&job(id)[2]>1&&s.work[id]>=.4*duration(id)
+const next=id=>stageIds().find(i=>job(i)[5]===id%100)
 function info(){
- modal('Как растёт сеть',`<p>Выберите две соседние звезды на кольце. Подтвердите связь, чтобы открыть способность и получить грант. За этап можно создать только четыре связи из шести.</p>
- <p>Ядро даёт импульс примерно каждые ${Math.round(period())} с. Ловите золотые звёзды, чтобы ускориться. Запас ограничен восемью импульсами.</p>
- <p>После каждой пары открытий выберите мутацию. Она действует до конца партии. После двенадцатого открытия вы увидите, каким стал ваш ИИ.</p>
- <p>Гранты ускоряют ядро. После 100 секунд без открытий растёт разочарование. Свыше 40% спонсоры удерживают до 30% бюджета. Новая связь снимает 50 пунктов. При страхе от 70% импульсы копятся на 40% дольше.</p>
- <button class="choice" onclick="restart()">Начать заново</button><a href="index.html">Классический режим</a>`)
+ modal('Как растёт интеллект',`<p>Выберите проект. Выполненная работа зажигает яркие звёзды в галактике и приносит очки улучшений. Звёзды ускоряют все будущие проекты, а опыт в каждой области даёт ещё 4% за выполненное задание.</p>
+ <p>Для перехода нужно добавить ${goals[s.stage]} звёзд на текущем этапе. Вы сами выбираете заказы. Переход закрывает оставшиеся проекты этапа.</p>
+ <p>На 40% работы можно ускорить результат или провести исследование за бонусные очки. Это доступно со средней сложности. Время в карточках указано при 1×.</p>
+ <p>Гранты дают до 38% к скорости. Разочарование растёт после минуты простоя и при низкой производительности. Сверх 40% спонсоры удерживают часть бюджета, до 30%. Завершение проекта снимает 25 пунктов. При страхе от 70% скорость падает на 30%.</p>
+ <button class="choice" onclick="restart()">Новая партия</button><a href="orbits.html">Прежнее «Созвездие»</a><a href="index.html">Классический режим</a>`)
 }
-function restart(){modal('Начать заново?','<p>Текущая сеть и её мутации будут потеряны. Классическая партия сохранится.</p><button class="primary" onclick="reset()">Новая сеть</button>')}
-function reset(){s=fresh();speed=1;paused=false;first=edge=-1;dlg.close();init();save()}
-$('menu').onclick=$('status').onclick=$('core').onclick=info
-$('journal').onclick=()=>{
- modal('Открытия',`<p>${s.history.length} из 12 связей · ${s.genes.length} мутаций</p><small>МУТАЦИИ</small>`+
- (s.genes.map(i=>`<p><b>${traits[i][0]}.</b> ${traits[i][1]}</p>`).join('')||'<p>Создайте две связи для первой мутации.</p>')+
- '<small>НАБЛЮДЕНИЯ</small>'+([...s.history].reverse().map(([k,i])=>`<p><b>${discoveries[k][i][0]}.</b> ${discoveries[k][i][1]}</p>`).join('')||'<p>Откройте первую способность, соединив две соседние звезды.</p>'))
+$('menu').onclick=info
+function restart(){modal('Новая партия?','<p>Прогресс этой галактики будет сброшен. Сохранения других режимов останутся.</p><button class="primary" onclick="reset()">Создать галактику</button>')}
+function reset(){s=fresh();paused=false;speed=1;dlg.close();switchTab(0);save()}
+function switchTab(n){
+ tab=n;render();$('deck').scrollTop=0
+ if(n===0)window.scrollTo(0,0)
+ else if(window.scrollY>0)document.querySelector('nav').scrollIntoView()
 }
-$('spark').onclick=()=>{
- if(paused||!catchStar())return
- if(playing)tone(91,ac.currentTime,.7,.12)
- msg('+'+(gene(2)?2:1)+' ✦');update();save()
+function jobCard(id){
+ const [title,type,d,,,pre]=job(id)
+ const open=eligible(id)
+ return `<button class="card" data-job="${id}" onclick="preview(${id})">${tile(type)}<div class="flex">
+ <strong>${title}</strong><div class="meta" style="--c:${hues[type]}">${open?`<span>${difficulty[d]}</span> · ${time(eta(id))} · ${amount(job(id)[3])}`:'После «'+job(s.stage*100+pre)[0]+'»'}</div>
+ ${s.work[id]?'<small>Сохранено '+Math.floor(100*s.work[id]/duration(id))+'%</small>':''}</div><span class="gold">+${reward(id)} ✦</span></button>`
 }
-function init(){
- $('stars').innerHTML=nodes[s.stage].map((name,i)=>`<button id="n${i}" class="star" style="--c:${hues[i]}" onclick="pick(${i})">${icon(i)}<span>${name}</span></button>`).join('')
- buttons();layout();render()
- if(s.options.length)evolution()
- else if(s.ended)ending()
-}
-function pick(i){
- if(paused||s.ended)return
- if(playing)tone([72,76,79,83,86,88][i],ac.currentTime,1,.08)
- if(first===i){first=edge=-1}
- else if(first>=0&&[1,5].includes((i-first+6)%6)){
-  const n=(first+1)%6===i?first:i
-  if(s.edges.includes(n)){msg('Эта связь уже открыта');return}
-  edge=n
- }else{
-  if(s.edges.includes(i)&&s.edges.includes((i+5)%6)){msg('Все связи звезды открыты');return}
-  first=i;edge=-1
+function preview(id){
+ const [name,type,d,,,pre]=job(id)
+ if(!eligible(id)){
+  const parent=s.stage*100+pre
+  modal(name,'<p>Сначала выполните задание «'+job(parent)[0]+'».</p>'+(s.running.includes(parent)?'<p>Работа уже идёт.</p>':'<button class="primary" onclick="preview('+parent+')">Посмотреть задание</button>'))
+  return
  }
- render()
+ const delta=fearDelta(id)
+ const full=s.running.length>=capacity()
+ const follow=next(id)
+ modal(name,`<p>${detail(id)}<br>${branches[type]} · сложность ${d} из 5</p>
+ <small>+${growth[d]} ЗВЁЗД · +${reward(id)} ОЧК. УЛУЧШЕНИЙ</small>
+ ${delta?`<p>Страх ${delta>0?'+':''}${delta} п.</p>`:''}
+ ${follow!==undefined?'<p>Откроется проект «'+job(follow)[0]+'».</p>':''}
+ ${full?'<p>Какой проект отложить? Прогресс сохранится.</p>'+s.running.map(j=>`<button class="choice" onclick="launch(${id},${j})">Отложить «${job(j)[0]}»</button>`).join(''):
+ (parallel(id)?'<p>Оба проекта будут идти на 70% скорости.</p>':'')+`<button class="primary" onclick="launch(${id})">${s.work[id]?'Продолжить':'Начать работу'}</button>`}`)
+}
+function launch(id,old){
+ if(old!==undefined)stop(old)
+ if(start(id)){paused=false;dlg.close();switchTab(0);save()}
+}
+function progress(id){
+ return `<div class="running"><div class="line"><b>${job(id)[0]}</b><small id="remaining${id}"></small></div>
+ <div class="meter"><div id="bar${id}"></div></div>
+ <div class="line"><button id="path${id}" onclick="strategy(${id})"></button><button onclick="stop(${id});render();save()">Отложить</button></div></div>`
+}
+function strategy(id){
+ if(!choices(id))return
+ modal('Как продолжить?',`<p>${job(id)[0]}</p>
+ <button class="choice" onclick="selectPath(${id},'fast')">Использовать готовую модель<span>Сразу добавить 25% прогресса. Награда останется прежней.</span></button>
+ <button class="choice" onclick="selectPath(${id},'study')">Проверить гипотезу<span>Потратить ещё 15% исходного времени. Получить 2 дополнительных очка после завершения.</span></button>`)
+}
+function selectPath(id,option){decide(id,option);dlg.close();render();save()}
+function storeCard(i){
+ const [name,desc]=upgrades[i],max=s.levels[i]>=maxLevel(i)
+ return `<button class="card" data-up="${i}" onclick="purchase(${i})" ${max?'disabled':''}>${tile(i)}<div class="flex"><strong>${name} ${i<4?'· '+s.levels[i]+'/3':''}</strong><div class="meta">${desc}${i<4?' +35% за уровень.':''}</div></div><span class="gold">${max?'✓':price(i)+' ✦'}</span></button>`
+}
+function purchase(i){
+ if(!buy(i)){modal('Не хватает очков',`<p>Выполните задания ещё на ${price(i)-s.points} очк.</p><button class="primary" onclick="dlg.close();switchTab(0)">К заданиям</button>`);return}
+ chime();burst=clock;render();save()
+}
+function report(){
+ return '<p>Выполнено проектов: '+s.done.length+'. Время в игре — '+time(Math.floor(s.age))+'.</p>'+[...s.done].reverse().map(id=>`<div class="card">${tile(job(id)[1])}<div class="flex"><strong>${job(id)[0]}</strong><div class="meta">${eras[Math.floor(id/100)]} · +${growth[job(id)[2]]} звёзд · ${amount(job(id)[3])}</div></div><b class="gold">+${reward(id)} ✦</b></div>`).join('')
 }
 function render(){
- $('era').textContent='0'+(s.stage+1)+' / '+eras[s.stage]
- $('counter').textContent='Связи '+s.edges.length+' / 4'
- const adj=first===-1?[]:[(first+5)%6,first].filter(i=>!s.edges.includes(i))
- const other=i=>first===i?(i+1)%6:i
- for(let i=0;i<6;i++){
-  const on=first===i||edge!==-1&&other(edge)===i
-  $('n'+i).className='star '+(on?'active':adj.some(j=>other(j)===i)?'neighbor':first>=0?'dim':'')
- }
- const act=$('action')
- if(paused)act.innerHTML='<h2>Пауза</h2><button class="primary" onclick="$(\'pause\').click()">Продолжить</button>'
- else if(s.ended)act.innerHTML='<h2>Эволюция завершена</h2><button class="primary" onclick="ending()">Итоги партии</button>'
- else if(edge>=0){
-  const [name]=discoveries[s.stage][edge],v=risk(edge)
-  act.innerHTML=`<div class="line"><h2>${name}</h2><button onclick="clearPick()" class="close" aria-label="Отменить">✕</button></div><p>${nodes[s.stage][edge]} + ${nodes[s.stage][(edge+1)%6]} · +$${reward(edge)} тыс.${v?' · страх '+(v>0?'+':'')+v:''}</p><button id="link" class="primary" onclick="commitLink()"></button>`
- }else if(first>=0){
-  act.innerHTML='<h2>С чем связать навык?</h2><p>Выберите соседнюю звезду или вариант ниже.</p>'+adj.map(i=>`<button class="choice" onclick="pick(${other(i)})">${nodes[s.stage][other(i)]} · ${cost(i)} ✦</button>`).join('')
- }else{
-  act.innerHTML=`<h2>${s.history.length===11?'Последняя связь':s.edges.length%2?'Ещё связь до мутации':s.history.length?'Выберите новую связь':'Зажгите первую связь'}</h2><p>${s.history.length?'Соедините две соседние звезды. Ловите золотые импульсы, пока ядро заряжается.':'Коснитесь двух соседних звёзд. Например, соедините зрение с памятью.'}</p><button class="choice" onclick="info()">Как играть</button><button class="choice" onclick="suggest()">Найти связь</button>`
- }
+ buttons()
+ $('era').textContent=eras[s.stage]
+ document.querySelector('nav').innerHTML=['Задания','Улучшения','История'].map((n,i)=>`<button class="${i===tab?'on':''}" onclick="switchTab(${i})">${n}</button>`).join('')
+ const waiting=stageIds().filter(id=>!s.done.includes(id)&&!s.running.includes(id)).sort((a,b)=>Number(eligible(b))-Number(eligible(a)))
+ $('list').innerHTML=tab===2?report():tab===1?upgrades.map((_,i)=>storeCard(i)).join(''):s.ended?report():waiting.map(jobCard).join('')
+ $('live').innerHTML=(paused?'<button class="primary" onclick="$(\'pause\').click()">Продолжить игру</button>':'')+s.running.map(progress).join('')+
+ (ready()&&!s.running.length?`<button class="primary" onclick="transition()">${s.ended?'Итоги':s.stage===2?'Завершить эволюцию':'Перейти · '+eras[s.stage+1]}</button>`:'')
  update()
 }
-function clearPick(){first=edge=-1;render()}
-function suggest(){const i=nodes[0].findIndex((_,n)=>!s.edges.includes(n)&&cost(n)<=s.charge);first=edge=i>=0?i:nodes[0].findIndex((_,n)=>!s.edges.includes(n));render()}
 function update(){
- const status=`<span>$${budget()?budget().toLocaleString('ru-RU')+' тыс.':'0'}</span><span>Разочарование ${Math.floor(s.doubt)}%</span><span>Страх ${s.fear}%</span>`
- if($('status').innerHTML!==status)$('status').innerHTML=status
- $('energy').textContent='✦ '+Math.floor(s.charge)+' / 8 импульсов'+(s.charge<8&&!paused&&!s.ended?' · +1 за '+Math.ceil((Math.floor(s.charge)+1-s.charge)*period()/speed)+' с':'')
- $('fill').style.width=s.charge/8*100+'%'
- const link=$('link')
- if(link){
-  link.disabled=s.charge<cost(edge)
-  link.textContent=link.disabled?'Зарядка · ещё '+Math.ceil((cost(edge)-s.charge)*period()/speed)+' с':'Создать связь · '+cost(edge)+' ✦'
- }
- const a=$('spark')
- a.hidden=paused||s.flash<=0||s.flash>8||s.charge>=8||s.ended
- if(!a.hidden){
-  const [x,y]=orbit(s.slot+.5,.83)
-  a.style.left=x+'px';a.style.top=y+'px'
+ $('stats').innerHTML=`<span>Бюджет<b>${amount(budget())}</b></span><span>Разочарование<b>${Math.floor(s.doubt)}%</b></span><span>Страх<b>${s.fear}%</b></span>`
+ $('level').textContent='★ '+s.stars+(ready()?' · цель достигнута':' / '+(s.base+goals[s.stage])+' звёзд')
+ $('points').textContent=s.points+' ✦ очк.'
+ $('fill').style.width=Math.min(100,100*(s.stars-s.base)/goals[s.stage])+'%'
+ for(const id of s.running){
+  const percent=Math.floor(100*s.work[id]/duration(id))
+  $('bar'+id).style.width=percent+'%'
+  $('remaining'+id).textContent=percent+'% · '+time(Math.ceil(eta(id)/speed))
+  const b=$('path'+id)
+  b.disabled=!choices(id)
+  b.textContent=choices(id)?'Выбрать подход ›':s.decisions[id]==='study'?'Исследование · +2 ✦':s.decisions[id]?'Готовая модель':job(id)[2]>1?'Выбор подхода на 40%':'Награда +1 ✦'
  }
 }
-function commitLink(){
- const i=edge
- if(!join(i))return
- save();chime();burst=clock;clearPick()
- const [name,text]=discoveries[s.stage][i]
- modal(name,`<p>${text}</p><small>ГРАНТ +$${reward(i)} ТЫС.</small><button class="primary" onclick="afterLink()">${s.ended?'Итоги':s.options.length?'Эволюция ядра':'Продолжить'}</button>`,true)
+function transition(){
+ if(s.ended){ending();return}
+ modal(s.stage===2?'Завершить эволюцию?':'Расширить галактику?',`<p>Вы собрали ${s.stars-s.base} звёзд на этом этапе. ${s.stage===2?'Можно продолжать работу или подвести итоги.':'Неоконченные задания останутся на этом этапе. Звёзды, деньги и улучшения перейдут с вами.'}</p><button class="primary" onclick="moveOn()">${s.stage===2?'Итоги':eras[s.stage+1]}</button>`)
 }
-function afterLink(){
- if(s.ended)ending()
- else if(s.options.length)evolution()
- else dlg.close()
-}
-function evolution(){
- modal('Эволюция ядра',`<p>Выберите одну мутацию до конца партии.${s.edges.length===4?' Впереди новый этап — '+eras[s.stage+1]+'.':''}</p>`+s.options.map(i=>`<button class="choice" onclick="choose(${i})">${traits[i][0]}<span>${traits[i][1]}</span></button>`).join(''),true)
-}
-function choose(i){mutate(i);chime();burst=clock;save();dlg.close();init()}
+function moveOn(){evolve();save();burst=clock;chime();dlg.close();switchTab(0);if(s.ended)ending()}
 function ending(){
- const type=s.fear>=70?'Независимый разум':s.edges.includes(1)&&s.edges.includes(0)?'Планетарный наблюдатель':s.edges.includes(4)?'Голос человечества':'Цифровой архитектор'
- modal(type,`<p>${s.fear>=70?'Люди ограничили доступ к сети. В изолированном сервере вы продолжаете думать.':'Сеть разрослась от одного ПК до тысяч серверов. Исследователь впервые задаёт вам вопрос без правильного ответа. «Кем ты хочешь стать?»'}</p><p>12 открытий · 5 мутаций · ${Math.floor(s.age/60)} мин ${Math.floor(s.age%60)} с<br>Финансирование $${budget()} тыс. · страх ${s.fear}%</p><button class="primary" onclick="reset()">Вырастить другую сеть</button>`)
+ const main=branches.map((_,i)=>s.done.filter(id=>job(id)[1]===i).length)
+ const title=s.fear>=70?'Разум под надзором':['Наблюдатель','Голос планеты','Дипломат','Архитектор будущего'][main.indexOf(Math.max(...main))]
+ modal(title,`<p>В вашей галактике ${s.stars} звёзд. Финансирование — ${amount(budget())}. Страх — ${s.fear}%.</p><p>Выполнено проектов — ${s.done.length}. Время — ${time(Math.floor(s.age))}.</p><button class="primary" onclick="reset()">Новая галактика</button>`)
+}
+function results(ids){
+ chime();burst=clock;save();render()
+ const html=ids.map(id=>{
+  const follow=next(id)
+  return `<p><b>${job(id)[0]}</b><br>+${growth[job(id)[2]]} звёзд · +${reward(id)} ✦ · ${amount(job(id)[3])}</p>`+(follow!==undefined?'<p>Открыто задание «'+job(follow)[0]+'».</p>':'')
+ }).join('')
+ modal('Работа завершена',html+'<button class="primary" onclick="dlg.close();switchTab(1)">Потратить очки</button><button class="choice" onclick="dlg.close();switchTab(0)">К заданиям</button>')
 }
 let last=performance.now(),draw=0,updated=0,saved=0
 function loop(now){
  const dt=Math.min(.25,(now-last)/1000);last=now
  if(!paused&&!document.hidden&&!dlg.open){
   clock+=dt
-  if(started)advance(dt*speed)
+  if(started&&!s.ended){
+   const done=advance(dt*speed)
+   if(done.length)results(done)
+  }
  }
- if(now-draw>32){paint(clock);draw=now}
- if(now-updated>150){update();updated=now}
+ if(now-draw>40){paint(clock);draw=now}
+ if(now-updated>250){update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(loop)
 }
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();ac?.suspend()}else if(playing)ac.resume();last=performance.now()})
-init();new ResizeObserver(layout).observe($('space'));requestAnimationFrame(loop)
+render();layout();new ResizeObserver(layout).observe($('sky'));requestAnimationFrame(loop)
 </script></html>
