@@ -135,7 +135,7 @@ function network(){
  return `<div class="title"><h2>Сеть</h2><span class="small">Интеллект <b id="int"></b></span></div>
  <div class="grant" id="budget"><b>Финансирование</b>${progress(100*funding()/goals[s.stage])}<small>${money(funding())} из ${money(goals[s.stage])} · этап ${s.stage+1} из 3</small></div>
  ${stages.map((name,i)=>`<div class="card">${icon(['chip','tree','net'][i])}<div class="flex"><b class="${i===s.stage?'mint':''}">${name}</b><small>${['Камера, микрофон и архив текстов','Серверы университета · математика','Глобальные узлы · код и страх'][i]}${s.links[i]?' · '+s.links[i]:''}</small></div>${i<s.stage?'✓':i===s.stage?'●':money(goals[i-1])}</div>`).join('')}
- <button class="cta" onclick="jobs()">Все задания</button><button class="card" onclick="restart()">Начать заново</button>`
+ <button class="cta" onclick="jobs()">Все задания</button><a class="card mint" href="cosmos.html">✦ Играть в «Созвездие»</a><button class="card" onclick="restart()">Начать заново</button>`
 }
 function switchTab(i){tab=i;render();$('panel').scrollTop=0;window.scrollTo(0,0)}
 function render(){

@@ -68,3 +68,6 @@ nav button.notify:after{content:"";position:absolute;top:4px;left:calc(50% + 11p
 .title button.small{min-height:38px}
 @media(max-width:365px){.focus .tile{display:none}.row b{font-size:13px}#confidence{font-size:11px}.row{gap:3px}}
 @media(max-width:699px){.row{min-height:clamp(51px,6.4svh,64px)}#panel{padding-block:10px}.title button.small{min-height:34px}}
+
+#cosmos{position:absolute;top:11px;right:12px;background:#171638ed;border:1px solid #9378ed;border-radius:25px;text-decoration:none;font-size:13px;font-weight:650;color:#ede4ff;padding:6px 10px}
+@media(max-width:365px){#cosmos,#chapter{font-size:11px;padding-inline:7px}#chapter{gap:4px}}

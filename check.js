@@ -58,3 +58,37 @@ allocate(5,100)
 tick(100*pace)
 assert(complete())
 `,{assert,console})
+
+const cosmos=require('node:fs').readFileSync('cosmos/model.js','utf8')
+require('node:vm').runInNewContext(cosmos+`
+let s=fresh()
+advance(1000)
+assert.equal(s.history.length,0)
+assert.equal(s.charge,8)
+assert.equal(s.doubt,100)
+assert(!join(-1))
+assert(join(0))
+assert(!join(0))
+assert(budget()<s.cash)
+for(let run=0;run<100;run++){
+ s=fresh()
+ for(let k=0;k<12;k++){
+  const i=(run+k)%6
+  for(let sec=0;s.charge<cost(i)&&sec<200;sec++)advance(1)
+  assert(join(i))
+  if(k%2===1&&k<11){
+   assert.equal(s.options.length,3)
+   const age=s.age
+   advance(200)
+   assert.equal(s.age,age)
+   assert(!join((i+1)%6))
+   mutate(s.options[run%3])
+  }
+ }
+ assert(s.ended)
+ assert.equal(s.stage,2)
+ assert.equal(new Set(s.genes).size,5)
+ assert(!join(1))
+}
+console.log('Созвездие · 100 партий')
+`,{assert,console})
