@@ -10,17 +10,37 @@ for(let i of active())for(let n of [0,1,99,100,37]){
 }
 s=initial()
 allocate(5,100)
-tick(14)
+tick(14*pace)
 assert.equal(s.rp,2)
 assert.equal(s.xp[0],0)
 assert(!buy(10))
 assert(buy(0))
 assert(!buy(0))
+s=initial()
+s.money=2
+allocate(5,100)
+tick(49)
+assert.equal(funding(),2)
+tick(1)
+assert.equal(funding(),1.9)
+tick(55)
+assert.equal(funding(),1.4)
+assert.equal(power(),12)
+allocate(0,60)
+for(let i=0;i<50;i++)tick(1)
+assert.equal(s.doubt,0)
+assert.equal(funding(),2)
+assert(power()>12)
+s.xp[0]=24.99
+s.doubt=70
+tick(.1)
+assert(s.doubt<=45)
+assert.equal(funding(),4)
 for(let route of [0,1]){
  s=initial()
  for(let stage=0;stage<3;stage++){
   const start=s.elapsed
-  for(let n=0;n<10000&&!complete();n++){
+  for(let n=0;n<20000&&!complete();n++){
    tick(.1)
    if(pending())linkNode(route)
    for(let i of active().slice(0,-1))if(!has(i))buy(i)
@@ -35,6 +55,6 @@ for(let route of [0,1]){
 s.fear=90
 assert(!complete())
 allocate(5,100)
-tick(100)
+tick(100*pace)
 assert(complete())
 `,{assert,console})

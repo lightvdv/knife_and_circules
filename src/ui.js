@@ -22,7 +22,7 @@ const key='waking.v2'
 let s=initial(),started=false,paused=false,speed=1,tab=0,muted=false
 try{
  const data=JSON.parse(localStorage.getItem(key))
- if(data){s=data.state;muted=data.muted;speed=data.speed}
+ if(data){s={...s,...data.state};muted=data.muted;speed=data.state.doubt==null?1:data.speed}
 }catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify({state:s,muted,speed}))}catch{}}
 const money=x=>x===0?'$0':'$'+x.toLocaleString('ru-RU')+' тыс.'
@@ -54,12 +54,27 @@ $('pause').onclick=()=>{paused=!paused;buttons();toast(paused?'Обучение 
 $('chapter').onclick=()=>switchTab(2)
 $('job').onclick=()=>complete()?transition():funded()&&s.bought.length<needed()?switchTab(1):jobs()
 function reqText(req){return Object.entries(req).map(([i,v])=>`<span class="${s.xp[i]>=v?'mint':''}">${skills[i]} ${Math.floor(s.xp[i])}/${v}%</span>`).join(' · ')}
+function confidenceInfo(){
+ modal('Разочарование',`<p>Исследователи следят за ростом навыков, нужных для открытых заданий. Если прогресс слишком медленный, разочарование растёт на 1 пункт в секунду. При хорошем темпе оно снижается на 2 пункта в секунду. Каждый пройденный тест снимает ещё 25 пунктов.</p>
+ <p>При 50% спонсоры временно удерживают 5% средств. Каждые следующие 10 пунктов увеличивают удержание на 5%, до 30%. Когда доверие вернётся, деньги и мощность восстановятся.</p>
+ <p class="gold">Гранты — ${money(s.money)}. Доступно — ${money(funding())}.</p>
+ <p>Посмотрите, какого навыка не хватает для теста, и коснитесь его названия. Долгие исследования без результатов могут вызвать недовольство.</p>
+ <button class="cta" onclick="dlg.close()">Понятно</button>`)
+}
 function hud(){
+ const status=$('confidence')
+ status.className=s.slow||cut()?'warning':''
+ const info=cut()?'Бюджет −'+cut()+'%':s.slow?'Сокращение при 50%':s.doubt>0?'Доверие растёт':'Без удержаний'
+ status.textContent='Разочарование '+Math.floor(s.doubt)+'% '+(s.slow&&s.doubt<100?'↑':s.doubt&&!s.slow?'↓':'')
+ const detail=document.createElement('span')
+ detail.textContent=info+' ›'
+ status.append(detail)
+
  const ready=[...active().slice(0,-1).map(i=>has(i)?i+5:i),10,11,12,13].some(id=>!has(id)&&offer(id)[2]<=s.rp&&!offer(id)[3])
  document.querySelectorAll('nav button')[1].classList.toggle('notify',ready)
 
  const stat=(k,c,v,l)=>`<button class="stat" style="--c:${c}" aria-label="${l}" onclick="help()">${icon(k)}${v}</button>`
- $('hud').innerHTML=stat('chip',colors[0],Math.round(power())+' Тфлопс','Мощность')+stat('money','var(--gold)',money(s.money),'Финансирование')+stat('lab',colors[5],(Math.floor(s.rp*10)/10).toFixed(1),'Очки исследований')+(s.stage===2?stat('fear','#ff8686',Math.ceil(s.fear)+'%','Страх'):'')
+ $('hud').innerHTML=stat('chip',colors[0],Math.round(power())+' Тфлопс','Мощность')+stat('money','var(--gold)',money(funding()),'Финансирование')+stat('lab',colors[5],(Math.floor(s.rp*10)/10).toFixed(1),'Очки исследований')+(s.stage===2?stat('fear','#ff8686',Math.ceil(s.fear)+'%','Страх'):'')
  let j=tasks[s.stage][s.focus]
  if(funded()&&s.bought.length<needed()){
   $('job').innerHTML='<div class="line"><b class="purple">Изучите улучшения · '+s.bought.length+'/'+needed()+'</b>'+icon('right')+'</div><small>Направьте мощность на исследования и откройте «Развитие».</small>'
@@ -75,18 +90,20 @@ function hud(){
 }
 function training(){
  return `<div class="title"><h2>Мощность</h2><button class="small" onclick="balance()">Поровну</button><button class="small" onclick="help()">Как играть ${icon('help')}</button></div>`+
- active().map(i=>`<div class="row" style="--c:${colors[i]}">${tile(i)}<div class="flex"><div class="line"><b>${skills[i]}</b><small id="xp${i}"></small></div><input id="p${i}" aria-label="${skills[i]}" type="range" min="0" max="100" oninput="change(${i},this.value)"></div><output id="v${i}"></output></div>`).join('')+
+ active().map(i=>`<div class="row" style="--c:${colors[i]}">
+ <button class="focus" aria-label="${skills[i]} — выделить 70%" onclick="change(${i},70)">${tile(i)}<span class="flex"><b>${skills[i]}</b><small id="xp${i}"></small></span></button>
+ <button class="step" aria-label="Уменьшить · ${skills[i]}" onclick="change(${i},s.p[${i}]-10)">−</button>
+ <output id="v${i}"></output>
+ <button class="step" aria-label="Увеличить · ${skills[i]}" onclick="change(${i},s.p[${i}]+10)">+</button></div>`).join('')+
  `<p class="tip" id="hint"></p><div id="feed"><small>Журнал исследователя</small>${['«Оставлю обучение до утра. Посмотрим, сможет ли модель прочитать мой почерк».','«Серверы готовы. Для следующего гранта понадобятся два улучшения».','«Пять улучшений, миллион долларов и доверие людей. Сможем?»'][s.stage]}</div>`
 }
 function refresh(){
  if(tab===0){
   active().forEach(i=>{
    $('xp'+i).textContent=i===5?(Math.floor(s.rp*10)/10).toFixed(1)+' очк.':'Навык '+Math.floor(s.xp[i])+'%'
-   const el=$('p'+i)
-   el.value=s.p[i];el.style.setProperty('--v',s.p[i]+'%')
    $('v'+i).textContent=s.p[i]+'%'
   })
-  $('hint').textContent=paused?'Пауза · нажмите ▶ вверху для продолжения':!started?'Коснитесь экрана, чтобы начать обучение с музыкой.':s.stage===2?'Исследования снижают страх. При 70% мощность падает на 35%.':'Тяните ползунки. Приоритет даёт +35% к обучению нужных навыков.'
+  $('hint').textContent=paused?'Пауза · нажмите ▶ вверху для продолжения':!started?'Коснитесь навыка для старта с музыкой и 70% мощности.':s.stage===2?'Исследования снижают страх. При 70% мощность падает на 35%.':'Касание названия даёт 70% мощности. Кнопки − и + меняют долю на 10 п.'
  }else if(tab===1){
   document.querySelectorAll('[data-id]').forEach(el=>{
    let id=+el.dataset.id,[,,cost,lock]=offer(id)
@@ -94,10 +111,14 @@ function refresh(){
    el.querySelector('em').textContent=lock
   })
   $('points').textContent=(Math.floor(s.rp*10)/10).toFixed(1)+' очк.'
- }else $('int').textContent=level()+'%'
+ }else {
+  $('int').textContent=level()+'%'
+  $('budget').querySelector('i').style.width=Math.min(100,100*funding()/goals[s.stage])+'%'
+  $('budget').querySelector('small').textContent=money(funding())+' из '+money(goals[s.stage])+' · этап '+(s.stage+1)+' из 3'
+ }
 }
 function balance(){active().forEach((i,j)=>s.p[i]=Math.floor((100+j)/active().length));refresh();save()}
-function change(i,v){allocate(i,+v);refresh();save()}
+function change(i,v){allocate(i,Math.min(100,Math.max(0,v)));refresh();save()}
 function development(){
  function card(id){
   const [name,desc,cost]=offer(id)
@@ -112,7 +133,7 @@ function purchase(id){
 }
 function network(){
  return `<div class="title"><h2>Сеть</h2><span class="small">Интеллект <b id="int"></b></span></div>
- <div class="grant"><b>Финансирование</b>${progress(100*s.money/goals[s.stage])}<small>${money(s.money)} из ${money(goals[s.stage])} · этап ${s.stage+1} из 3</small></div>
+ <div class="grant" id="budget"><b>Финансирование</b>${progress(100*funding()/goals[s.stage])}<small>${money(funding())} из ${money(goals[s.stage])} · этап ${s.stage+1} из 3</small></div>
  ${stages.map((name,i)=>`<div class="card">${icon(['chip','tree','net'][i])}<div class="flex"><b class="${i===s.stage?'mint':''}">${name}</b><small>${['Камера, микрофон и архив текстов','Серверы университета · математика','Глобальные узлы · код и страх'][i]}${s.links[i]?' · '+s.links[i]:''}</small></div>${i<s.stage?'✓':i===s.stage?'●':money(goals[i-1])}</div>`).join('')}
  <button class="cta" onclick="jobs()">Все задания</button><button class="card" onclick="restart()">Начать заново</button>`
 }
@@ -130,14 +151,14 @@ function modal(title,body){
 }
 function help(){
  modal('Как играть',`<p>Вы — модель на ПК исследователя. Заработайте ${money(goals[s.stage])} на тестах, чтобы ${s.stage<2?'перейти на следующий этап':'завершить игру'}.</p>
- <p><b class="mint">Обучение.</b> Тяните ползунок вправо, чтобы отдать навыку больше мощности. Остальные доли меняются автоматически. Все тесты идут параллельно. У выбранного задания нужные навыки растут на 35% быстрее. Нажмите на задание, чтобы выбрать, за каким следить.</p>
+ <p><b class="mint">Обучение.</b> Касание названия выделяет 70% мощности. Кнопки − и + меняют долю на 10 процентных пунктов. Остальные доли меняются автоматически. Все тесты идут параллельно. У выбранного задания нужные навыки растут на 35% быстрее. Нажмите на задание, чтобы выбрать, за каким следить.</p>
  <p><b class="purple">Исследования.</b> Потратьте первые 2 очка в разделе «Развитие». Для общих улучшений тренируйте несколько навыков. Интеллект равен среднему по пяти навыкам.</p>
  <p><b class="gold">Сеть.</b> Гранты суммируются. Новые серверы автоматически ускоряют обучение. В интернете следите за страхом. Снизить его помогут исследования и полезные проекты.</p>
  <p>Кнопка × меняет скорость. Игра сохраняется на этом устройстве и останавливается в фоне.</p>
  <button class="cta" onclick="dlg.close()">Понятно</button>`)
 }
 function jobs(){
- modal('Задания',`<p>Для ${['лаборатории','интернета','финала'][s.stage]} нужно ${money(goals[s.stage])}. Сейчас ${money(s.money)}. Выберите приоритет. Нужные навыки будут расти на 35% быстрее.</p>`+
+ modal('Задания',`<p>Для ${['лаборатории','интернета','финала'][s.stage]} нужно ${money(goals[s.stage])}. Сейчас ${money(funding())}. Выберите приоритет. Нужные навыки будут расти на 35% быстрее.</p>`+
  tasks[s.stage].map(([name,req,grant,risk],j)=>`<button class="grant ${j===s.focus?'ready':''}" onclick="focusJob(${j})"><div class="line"><b>${name}</b><b class="gold">${s.done.includes(j)?'✓':'+'+money(grant)}</b></div><small>${reqText(req)}</small>${risk?'<small>Страх '+(risk>0?'+':'')+(risk>0&&has(13)?risk/2:risk)+' п.</small>':''}</button>`).join(''))
 }
 function focusJob(j){if(!s.done.includes(j))s.focus=j;dlg.close();hud();save()}
@@ -148,10 +169,10 @@ function transition(){
   nextStage();save()
   modal('Вы в глобальной сети',`<p class="mint">${s.fear<30?'Люди доверяют модели. Её используют в школах и больницах.':'Исследователи договорились о независимых проверках. Модель остаётся в сети.'}</p>
   <p>«Я хотел распознать цифры в старой тетради. Теперь моя модель отвечает людям на другом конце Земли».</p>
-  <div class="grant"><b>${money(s.money)} · интеллект ${level()}%</b><small>Страх ${Math.ceil(s.fear)}% · улучшений ${s.bought.length} · время ${Math.floor(s.elapsed/60)} мин ${Math.floor(s.elapsed%60)} с</small></div><button class="cta" onclick="restart()">Новая партия</button>`)
+  <div class="grant"><b>${money(funding())} · интеллект ${level()}%</b><small>Страх ${Math.ceil(s.fear)}% · улучшений ${s.bought.length} · время ${Math.floor(s.elapsed/60)} мин ${Math.floor(s.elapsed%60)} с</small></div><button class="cta" onclick="restart()">Новая партия</button>`)
   return
  }
- modal(stages[i+1],`<p class="mint">Вы получили ${money(s.money)}. Выберите направление проекта.</p><p>${i?'Первые пользователи подключаются к модели. Появятся программирование и страх. Для финала соберите $1 млн и изучите пять улучшений при страхе ниже 70%.':'Исследователь показывает вашу работу университету. Для перехода в интернет соберите $80 тыс. и изучите два улучшения.'}</p>
+ modal(stages[i+1],`<p class="mint">Вы получили ${money(funding())}. Выберите направление проекта.</p><p>${i?'Первые пользователи подключаются к модели. Появятся программирование и страх. Для финала соберите $1 млн и изучите пять улучшений при страхе ниже 70%.':'Исследователь показывает вашу работу университету. Для перехода в интернет соберите $80 тыс. и изучите два улучшения.'}</p>
  <button class="grant" onclick="advance(0)"><b>${i?'Открытый аудит':'Научная группа'}</b><small>${i?'Начальный страх 0% вместо 20%':'Получить 4 очка исследований'}</small></button>
  <button class="grant" onclick="advance(1)"><b>${i?'Коммерческий запуск':'Индустриальный партнёр'}</b><small>${i?'+$120 тыс. · начальный страх 40%':'+$12 тыс. финансирования'}</small></button>`)
 }
@@ -179,7 +200,11 @@ function frame(now){
  const anim=Math.floor(now/100)
  if(anim!==drawn&&!paused){scene(s.stage,anim,Math.floor(level()/10));drawn=anim}
  if(started&&!paused&&!document.hidden&&!dlg.open&&!s.ended&&!complete()){
+  const previous=s.doubt
   let wins=tick(dt*speed)
+  if(previous<25&&s.doubt>=25)toast('Медленный прогресс. Ускорьте нужный для теста навык.')
+  if(previous<50&&s.doubt>=50)toast('Спонсоры удержали 5% финансирования')
+  if(previous>=50&&s.doubt<50)toast('Финансирование восстановлено')
   if(pending()&&!complete()){connection();save()}
   if(wins.length||complete()){
    chime();save()

@@ -19,12 +19,15 @@ const common=[
  ['Объяснимый ИИ','Снижает страх на 30 п. и вдвое замедляет его рост',4,60,8]
 ]
 function initial(){
- return {stage:0,p:[40,25,15,0,0,20],xp:[0,0,0,0,0],rp:0,money:0,fear:0,done:[],focus:0,bought:[],elapsed:0,ended:false,decisions:[],links:[]}
+ return {stage:0,p:[40,25,15,0,0,20],xp:[0,0,0,0,0],rp:0,money:0,doubt:0,slow:false,fear:0,done:[],focus:0,bought:[],elapsed:0,ended:false,decisions:[],links:[]}
 }
 const has=id=>s.bought.includes(id)
 const active=()=>[...Array(3+s.stage).keys(),5]
-const power=()=>[12,24,48][s.stage]*(1+[2,35,500].filter(x=>s.money>=x).length*.18)*(has(11)?1.3:1)*(s.fear>=70?.65:1)
-const funded=()=>s.money>=goals[s.stage]
+// Grants remain on the books. Sponsors release withheld funds as confidence recovers.
+const cut=()=>Math.max(0,Math.floor((s.doubt-40)/10)*5)
+const funding=()=>Math.round(s.money*(100-cut())*10)/1000
+const power=()=>[12,24,48][s.stage]*(1+[2,35,500].filter(x=>funding()>=x).length*.18)*(has(11)?1.3:1)*(s.fear>=70?.65:1)
+const funded=()=>funding()>=goals[s.stage]
 const needed=()=>[0,2,5][s.stage]
 const complete=()=>funded()&&s.bought.length>=needed()&&(s.stage!==2||s.fear<70)
 function allocate(i,value){
@@ -56,13 +59,26 @@ function buy(id){
 function nextStage(){
  if(!complete())return
  if(s.stage===2){s.ended=true;return}
+ s.doubt=0;s.slow=false
  s.stage++;s.focus=0;s.done=[]
  allocate(s.stage+2,25)
  if(s.stage===2)s.fear=20
 }
+const pace=2.2
+function assess(dt,before,wins){
+ // Each skill counts once even when several contracts need it.
+ let gain=0
+ for(let i=0;i<5;i++){
+  const goal=Math.max(...tasks[s.stage].map(task=>task[1][i]||0))
+  gain+=Math.min(goal,s.xp[i])-Math.min(goal,before[i])
+ }
+ s.slow=!wins.length&&!funded()&&gain<dt*[.045,.035,.018][s.stage]
+ s.doubt=Math.max(0,Math.min(100,s.doubt+(s.slow?dt:-2*dt)-25*wins.length))
+}
 function tick(dt){
  s.elapsed+=dt
- const work=dt*power()/12
+ const before=s.xp.slice()
+ const work=dt*power()/12/pace
  s.rp+=work*s.p[5]/100/7*(has(12)?2:1)
  for(const i of active().slice(0,-1)){
   const share=s.p[i]+(has(10)?.15*(100-s.p[5]-s.p[i]):0)
@@ -70,13 +86,14 @@ function tick(dt){
   const rate=share/100*focusBonus*1.05*(has(i)?1.4:1)*(has(i+5)?1.6:1)
   s.xp[i]=Math.min(100,s.xp[i]+work*rate*Math.pow(1-s.xp[i]/105,1.8))
  }
- if(s.stage===2)s.fear=Math.max(0,s.fear-dt*s.p[5]*.003)
+ if(s.stage===2)s.fear=Math.max(0,s.fear-dt*s.p[5]*.003/pace)
  const wins=[]
  tasks[s.stage].forEach(([name,req,reward,risk=0],j)=>{
   if(s.done.includes(j)||!Object.entries(req).every(([i,x])=>s.xp[i]>=x))return
   s.done.push(j);s.money+=reward;wins.push(name)
   s.fear=Math.min(100,Math.max(0,s.fear+risk*(risk>0&&has(13)?.5:1)))
  })
+ assess(dt,before,wins)
  if(s.done.includes(s.focus))s.focus=tasks[s.stage].findIndex((_,j)=>!s.done.includes(j))
  return wins
 }
