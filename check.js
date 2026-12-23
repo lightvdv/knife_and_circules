@@ -117,8 +117,42 @@ assert(start(1)&&start(2)&&!start(3))
 advance(50)
 assert.equal(s.running.length,2)
 advance(100)
+assert.equal(s.stage,1)
 assert.equal(s.running.length,0)
-assert(ready())
+assert(!ready())
+assert(!evolve())
+// A save made at the threshold before automatic transitions were introduced.
+s=restore({...fresh(),stars:12,points:9,cash:12})
+assert(evolve())
+assert.equal(s.stage,1)
+assert.equal(s.base,12)
+assert.equal(s.points,9)
+assert.equal(s.cash,12)
+assert(!evolve())
+// A parallel task and its incident survive the change of stage.
+s=fresh();s.levels[4]=1;s.stars=10
+start(3);start(0)
+s.work[3]=45;s.work[0]=34
+incident('heat')
+advance(2)
+assert.equal(s.stage,1)
+assert.equal(s.event.target,3)
+assert(offers().includes(3)&&s.running.includes(3))
+assert(offers().includes(100))
+stop(3)
+assert(start(3))
+assert.equal(offers().length,4)
+// Star taps can finish a stage as well, including the finale.
+s=fresh();s.stage=1;s.base=12;s.stars=35
+start(100);s.work[100]=duration(100)-1
+s.star={kind:'blue'}
+catchStar()
+assert.equal(s.stage,2)
+assert.equal(s.base,s.stars)
+s.stars+=43
+start(200);s.work[200]=duration(200)-1
+advance(1)
+assert(s.ended&&!s.loss&&!evolve())
 const legacy={...fresh(),running:[4,1],work:{4:5,1:20},decisions:{1:'study'}}
 s=restore(legacy)
 s.untilEvent=Infinity
@@ -239,7 +273,7 @@ for(let route=0;route<100;route++){
  for(let k=0;k<3&&!s.ended;k++){
   assert(!evolve())
   let n=0
-  while(!ready()&&!s.ended){
+  while(s.stage===k&&!s.ended){
    let pool=offers()
    assert.equal(new Set(pool.map(id=>job(id)[1])).size,pool.length)
    assert(pool.length<=4&&pool.length>0)
@@ -258,7 +292,7 @@ for(let route=0;route<100;route++){
    assert(s.done.includes(id)||s.loss)
    assert(n++<jobs[k].length)
   }
-  if(!s.ended)assert(evolve())
+  if(!s.ended)assert.equal(s.stage,k+1)
  }
  assert(s.ended)
  if(!s.loss)wins++

@@ -3,6 +3,8 @@ const key='galaxy.v1'
 let s=fresh(),speed=1,muted=false,started=false,paused=false,clock=0,tab=0
 try{const data=JSON.parse(localStorage.getItem(key));if(data)({s,speed,muted}=data)}catch{}
 s=restore(s)
+const restoredStage=s.stage
+const promotedOnLoad=evolve()
 if(!s.ended&&(s.running.length||s.event||s.doubt))paused=true
 function save(){try{localStorage.setItem(key,JSON.stringify({s,speed,muted}))}catch{}}
 const paths=[
@@ -74,17 +76,19 @@ $('core').onclick=()=>{
 }
 $('pulse').onclick=()=>{
  if(paused)return
+ const stage=s.stage
  const hit=catchStar()
  if(!hit)return
  if(playing)tone(hit.kind==='red'?55:88,ac.currentTime,.7,.14)
- if(hit.done.length)results(hit.done)
+ if(stage!==s.stage||s.ended)showPromotion(stage)
+ else if(hit.done.length)results(hit.done)
  else{save();render()}
 }
 function info(){
  modal('Как растёт интеллект',`<p>Выберите проект. Выполненная работа зажигает яркие звёзды в галактике и приносит очки улучшений. Звёзды ускоряют все будущие проекты, а опыт в каждой области даёт ещё 4% за выполненное задание.</p>
  <p>Коснитесь ядра во время работы. Разгон даёт ×4 на 15 игровых секунд, затем 90 секунд уходит на восстановление. Риск перегрева — 25%.</p>
  <p>Ловите вспышки на рукавах галактики. Голубая добавляет 5% работы, красная — 20% с риском перегрева 40%. Золотая даёт 1 очко. Фиолетовая удваивает скорость на 10 секунд, вместе с разгоном получается ×8. Бонусы к работе действуют на оба активных задания.</p>
- <p>Для перехода нужно добавить ${goals[s.stage]} звёзд на текущем этапе. Вы сами выбираете заказы. Переход закрывает оставшиеся проекты этапа.</p>
+ <p>Для перехода нужно добавить ${goals[s.stage]} звёзд на текущем этапе. Переход происходит автоматически. Начатую работу можно закончить на следующем этапе.</p>
  <p>Каждая строка — одно направление. Коснитесь задания, чтобы начать. Повторное касание откладывает работу с сохранением прогресса. После завершения появится следующее задание этого типа, если оно есть. Время учитывает выбранную скорость.</p>
  <p>Гранты дают до 38% к скорости. Через 60 игровых секунд без готового результата разочарование растёт даже во время работы. При 100% спонсоры закрывают проект. Смена заданий не сбрасывает срок. Сверх 40% спонсоры удерживают часть бюджета, до 30%. Завершение проекта снимает 20 пунктов. При страхе от 70% скорость падает на 30%.</p>
  <p>При угрозе можно успеть закончить работу, охладить оборудование или проверить данные. При проверке спонсора сдайте любое задание в срок. На время предупреждения игра автоматически замедлится до 1×.</p>
@@ -136,7 +140,7 @@ function render(){
  document.querySelector('nav').innerHTML=['Задания','Улучшения','История'].map((n,i)=>`<button class="${i===tab?'on':''}" onclick="switchTab(${i})">${n}</button>`).join('')
  $('list').innerHTML=tab===2?report():tab===1?upgradeTree():s.ended?'':offers().map(jobCard).join('')
  $('live').innerHTML=(paused?'<button class="primary" onclick="$(\'pause\').click()">Продолжить игру</button>':'')+
- (s.ended||ready()&&!s.running.length&&!s.event?`<button class="primary" onclick="transition()">${s.ended?'Итоги':s.stage===2?'Завершить эволюцию':'Перейти · '+eras[s.stage+1]}</button>`:'')
+ (s.ended?'<button class="primary" onclick="ending()">Итоги</button>':'')
  update()
 }
 function warn(){
@@ -189,11 +193,12 @@ function update(){
 
  }
 }
-function transition(){
+function showPromotion(previous){
+ save();burst=clock;chime();switchTab(0)
  if(s.ended){ending();return}
- modal(s.stage===2?'Завершить эволюцию?':'Расширить галактику?',`<p>Вы собрали ${s.stars-s.base} звёзд на этом этапе. ${s.stage===2?'Можно продолжать работу или подвести итоги.':'Неоконченные задания останутся на этом этапе. Звёзды, деньги и улучшения перейдут с вами.'}</p><button class="primary" onclick="moveOn()">${s.stage===2?'Итоги':eras[s.stage+1]}</button>`)
+ const note=s.running.length&&!paused?' Работа продолжается.':''
+ notify(eras[previous]+' → '+eras[s.stage]+note)
 }
-function moveOn(){evolve();save();burst=clock;chime();dlg.close();switchTab(0);if(s.ended)ending()}
 function ending(){
  if(s.loss){
   modal('Проект закрыт',`<p>Разочарование достигло 100%. Спонсоры остановили финансирование.</p><p>Причина — ${s.loss.toLowerCase()}. Выполнено заданий — ${s.done.length}. Звёзд — ${s.stars}.</p><button class="primary" onclick="reset()">Новая галактика</button><button class="choice" onclick="dlg.close();switchTab(2)">История партии</button>`)
@@ -222,8 +227,10 @@ function loop(now){
   if(s.boost)spin+=dt*.52
   if(started&&!s.ended){
    const event=s.event,critical=s.doubt>=75,boost=multiplier(),star=s.star
+   const stage=s.stage
    const done=advance(dt*currentSpeed())
    if(s.loss){save();render();ending()}
+   else if(stage!==s.stage||s.ended)showPromotion(stage)
    else if(done.length)results(done)
    else if(event&&!s.event)resolved()
    else if(!event&&s.event){
@@ -243,4 +250,6 @@ function loop(now){
 }
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();ac?.suspend()}else if(playing)ac.resume();last=performance.now()})
-render();if(s.loss)ending();layout();new ResizeObserver(layout).observe($('sky'));requestAnimationFrame(loop)
+if(promotedOnLoad)showPromotion(restoredStage)
+else{render();if(s.loss)ending()}
+layout();new ResizeObserver(layout).observe($('sky'));requestAnimationFrame(loop)

@@ -135,6 +135,7 @@ function catchStar(){
  const done=s.running.filter(id=>s.work[id]>=duration(id))
  finishJobs(done)
  if(s.event&&done.length)handleEvent(0,done)
+ evolve()
  return {kind,done}
 }
 
@@ -144,7 +145,9 @@ function buy(i){
 }
 // Keep a single slot for each category, including work in progress.
 function offers(){
- const available=stageIds().filter(id=>eligible(id)&&!s.done.includes(id))
+ // Retain started work from the previous stage in its original category.
+ const previous=Object.keys(s.work).map(Number).filter(id=>id<s.stage*100&&!s.done.includes(id)&&(s.work[id]>0||s.running.includes(id)))
+ const available=[...previous,...stageIds().filter(id=>eligible(id)&&!s.done.includes(id))]
  return branches.flatMap((_,type)=>{
   const ids=available.filter(id=>job(id)[1]===type)
   if(!ids.length)return []
@@ -272,6 +275,7 @@ function advance(dt){
    s.untilEvent-=step
    if(s.untilEvent<=0)incident()
   }
+  if(evolve())break
   if(s.doubt>=100){
    s.loss=cause&&s.doubt>previousDoubt?incidentNames[cause]:'Долго не было результатов'
    s.doubt=100;s.ended=true;s.event=null;s.running=[]
@@ -280,9 +284,12 @@ function advance(dt){
  return finished
 }
 function evolve(){
- if(!ready()||s.running.length||s.ended||s.event)return false
- s.waiting=0;s.untilEvent=27-5*s.stage
- if(s.stage===2)s.ended=true
- else {s.stage++;s.base=s.stars}
+ if(s.ended||!ready())return false
+ if(s.stage===eras.length-1){
+  s.ended=true;s.running=[];s.event=null;s.star=null
+ }else{
+  s.waiting=0;s.untilEvent=27-5*s.stage
+  s.stage++;s.base=s.stars
+ }
  return true
 }
