@@ -57,7 +57,7 @@ const upgrades=[
 ]
 const prices=[1,1,1,1,6,4,4,8]
 function fresh(){
- return {stage:0,base:0,stars:0,points:0,cash:0,fear:0,doubt:0,age:0,idle:0,levels:upgrades.map(()=>0),running:[],done:[],work:{},bonus:{},ended:false}
+ return {stage:0,base:0,stars:0,points:0,cash:0,fear:0,doubt:0,age:0,waiting:0,untilEvent:45,event:null,previous:null,incidents:[],loss:null,levels:upgrades.map(()=>0),running:[],done:[],work:{},bonus:{},ended:false}
 }
 const job=id=>jobs[Math.floor(id/100)][id%100]
 const stageIds=()=>jobs[s.stage].map((_,i)=>s.stage*100+i)
@@ -99,6 +99,7 @@ function restore(saved){
   if(path==='study')state.bonus[id]=2
  }
  delete state.decisions
+ if(saved.waiting===undefined&&!state.ended)state.doubt=Math.min(75,state.doubt)
  const seen=new Set()
  state.running=state.running.filter(id=>{
   const type=job(id)[1]
@@ -113,32 +114,107 @@ function start(id){
  s.running.push(id);s.work[id]??=0;return true
 }
 function stop(id){s.running=s.running.filter(j=>j!==id)}
-function advance(dt){
- if(s.ended)return []
- s.age+=dt
- const finished=[]
- if(!s.running.length){
-  s.idle+=dt
-  if(s.idle>60&&!ready())s.doubt=Math.min(100,s.doubt+dt*.6)
+const incidentNames={heat:'Перегрев',data:'Ошибка в данных',audit:'Проверка спонсора'}
+function incident(kind){
+ const target=s.running.reduce((a,b)=>s.work[a]>=s.work[b]?a:b)
+ if(!kind){
+  const pool=Object.keys(incidentNames).filter(k=>k!==s.previous&&
+   (k!=='audit'||s.cash>0)&&(k!=='data'||s.points>0||s.previous==='heat'))
+  kind=pool[Math.floor(Math.random()*pool.length)]
+ }
+ s.event={kind,target,left:kind==='audit'?55:30,cooling:0}
+ s.previous=kind
+}
+function resolveEvent(result){
+ s.incidents.unshift({age:Math.floor(s.age),name:incidentNames[s.event.kind],result})
+ s.event=null
+ s.untilEvent=34-8*s.stage+Math.floor(Math.random()*15)
+}
+function cool(){
+ if(s.event?.kind!=='heat'||s.event.left<10||!s.running.includes(s.event.target))return
+ s.event.resume=true
+ stop(s.event.target)
+}
+function repair(){
+ if(s.ended||s.event?.kind!=='data')return false
+ if(s.points){
+  s.points--
+  resolveEvent('Данные проверены · −1 ✦')
  }else{
-  s.idle=0
-  const pace=s.running.reduce((sum,id)=>sum+rate(id),0)
-  s.doubt=Math.min(100,Math.max(0,s.doubt+dt*(pace<.8?.15:-.3)))
+  s.work[s.event.target]*=.9
+  resolveEvent('Данные очищены · потеряно 10% работы')
  }
- for(const id of s.running){
-  s.work[id]+=dt*rate(id)
-  if(s.work[id]>=duration(id))finished.push(id)
+ return true
+}
+function handleEvent(dt,finished){
+ const e=s.event
+ if(!e)return
+ if(finished.includes(e.target)||(e.kind==='audit'&&finished.length)){
+  resolveEvent('Результат получен в срок')
+  return
  }
- for(const id of finished){
-  stop(id);s.done.push(id);s.work[id]=duration(id)
-  s.stars+=growth[job(id)[2]];s.points+=reward(id);s.cash+=job(id)[3]
-  s.fear=Math.min(100,Math.max(0,s.fear+fearDelta(id)))
-  s.doubt=Math.max(0,s.doubt-25)
+ if(e.kind==='heat'){
+  e.cooling=s.running.includes(e.target)?0:e.cooling+dt
+  if(e.cooling>=10){
+   const resumed=e.resume&&start(e.target)
+   resolveEvent(resumed?'Оборудование остыло · работа продолжена':'Оборудование остыло')
+   return
+  }
+ }
+ e.left-=dt
+ if(e.left>0)return
+ if(e.kind==='audit'){
+  s.cash=Math.round(s.cash*8)/10
+  s.doubt+=30
+  resolveEvent('Гранты −20% · разочарование +30')
+ }else{
+  const hot=e.kind==='heat',penalty=hot?30:25
+  s.work[e.target]*=hot?.5:.7
+  s.doubt+=penalty
+  resolveEvent('Потеряно '+(hot?50:30)+'% работы · разочарование +'+penalty)
+ }
+}
+function advance(dt){
+ const finished=[]
+ // Bound each step so deadlines and completions resolve in the same order at all speeds.
+ while(dt>0&&!s.ended){
+  const step=Math.min(.25,dt)
+  dt-=step
+  const active=s.running.length>0
+  s.age+=step
+  if(active||!ready()){
+   const late=Math.min(step,Math.max(0,s.waiting+step-60))
+   s.waiting+=step
+   s.doubt+=late*(active?.42:.6)
+  }
+  const done=[]
+  for(const id of s.running){
+   s.work[id]+=step*rate(id)
+   if(s.work[id]>=duration(id))done.push(id)
+  }
+  for(const id of done){
+   stop(id);s.done.push(id);s.work[id]=duration(id)
+   s.stars+=growth[job(id)[2]];s.points+=reward(id);s.cash+=job(id)[3]
+   s.fear=Math.min(100,Math.max(0,s.fear+fearDelta(id)))
+   s.doubt=Math.max(0,s.doubt-20);s.waiting=0
+   finished.push(id)
+  }
+  const cause=s.event?.kind,previousDoubt=s.doubt
+  if(s.event)handleEvent(step,done)
+  else if(s.running.length){
+   s.untilEvent-=step
+   if(s.untilEvent<=0)incident()
+  }
+  if(s.doubt>=100){
+   s.loss=cause&&s.doubt>previousDoubt?incidentNames[cause]:'Долго не было результатов'
+   s.doubt=100;s.ended=true;s.event=null;s.running=[]
+  }
  }
  return finished
 }
 function evolve(){
- if(!ready()||s.running.length||s.ended)return false
+ if(!ready()||s.running.length||s.ended||s.event)return false
+ s.waiting=0;s.untilEvent=27-5*s.stage
  if(s.stage===2)s.ended=true
  else {s.stage++;s.base=s.stars}
  return true

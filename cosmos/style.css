@@ -80,3 +80,15 @@ article small{color:var(--mint)}
  .task .meta{margin-top:2px}
  header{padding-top:6px}
 }
+#alert{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(93%,440px);background:#261c32f5;color:#ffdbca;border:1px solid #91565d;border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:6px}
+#alert .line{margin-bottom:4px}
+#alert button{background:#ffc59d;color:#36172c;font-weight:700;padding:10px;border-radius:10px;flex:none}
+#alert:not([hidden])+#notice{display:none}
+#alert strong{display:block;color:#ffad92}
+#stats.danger span:nth-child(2),#stats.danger span:nth-child(2) b{color:#ffa18c}
+#notice{max-width:95%;white-space:normal;text-align:center;width:max-content}
+
+@media(max-height:680px) and (max-width:849px){
+ #sky:has(#alert:not([hidden])){height:275px}
+ #alert{font-size:12px;width:96%;padding:8px}
+}

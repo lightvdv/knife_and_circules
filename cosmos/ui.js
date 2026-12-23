@@ -3,7 +3,7 @@ const key='galaxy.v1'
 let s=fresh(),speed=1,muted=false,started=false,paused=false,clock=0,tab=0
 try{const data=JSON.parse(localStorage.getItem(key));if(data)({s,speed,muted}=data)}catch{}
 s=restore(s)
-if(s.running.length)paused=true
+if(!s.ended&&(s.running.length||s.event||s.doubt))paused=true
 function save(){try{localStorage.setItem(key,JSON.stringify({s,speed,muted}))}catch{}}
 const paths=[
 'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
@@ -24,7 +24,7 @@ document.addEventListener('pointerdown',begin)
 document.addEventListener('keydown',begin)
 function buttons(){
  $('menu').innerHTML=icon(6);$('sound').innerHTML=icon(muted?10:9)
- $('pause').innerHTML=icon(paused?8:7);$('speed').textContent=speed+'×'
+ $('pause').innerHTML=icon(paused?8:7);$('speed').textContent=currentSpeed()+'×';$('speed').disabled=!!s.event
  $('pause').setAttribute('aria-label',paused?'Продолжить':'Пауза')
 }
 $('sound').onclick=()=>{started=true;muted=!muted;music(!muted);buttons();save()}
@@ -36,6 +36,7 @@ function modal(title,body,locked=false){
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
 }
+const currentSpeed=()=>s.event?1:speed
 const amount=v=>'$'+v.toLocaleString('ru-RU')+(v?' тыс.':'')
 const time=n=>n>=60?Math.floor(n/60)+' мин '+(n%60?n%60+' с':''):n+' с'
 const tile=i=>`<span class="tile" style="--c:${hues[i%4]}">${icon([0,5,4,2,1,3,0,2][i])}</span>`
@@ -43,7 +44,8 @@ function info(){
  modal('Как растёт интеллект',`<p>Выберите проект. Выполненная работа зажигает яркие звёзды в галактике и приносит очки улучшений. Звёзды ускоряют все будущие проекты, а опыт в каждой области даёт ещё 4% за выполненное задание.</p>
  <p>Для перехода нужно добавить ${goals[s.stage]} звёзд на текущем этапе. Вы сами выбираете заказы. Переход закрывает оставшиеся проекты этапа.</p>
  <p>Каждая строка — одно направление. Коснитесь задания, чтобы начать. Повторное касание откладывает работу с сохранением прогресса. После завершения появится следующее задание этого типа, если оно есть. Время учитывает выбранную скорость.</p>
- <p>Гранты дают до 38% к скорости. Разочарование растёт после минуты простоя и при низкой производительности. Сверх 40% спонсоры удерживают часть бюджета, до 30%. Завершение проекта снимает 25 пунктов. При страхе от 70% скорость падает на 30%.</p>
+ <p>Гранты дают до 38% к скорости. Через 60 игровых секунд без готового результата разочарование растёт даже во время работы. При 100% спонсоры закрывают проект. Смена заданий не сбрасывает срок. Сверх 40% спонсоры удерживают часть бюджета, до 30%. Завершение проекта снимает 20 пунктов. При страхе от 70% скорость падает на 30%.</p>
+ <p>При угрозе можно успеть закончить работу, охладить оборудование или проверить данные. При проверке спонсора сдайте любое задание в срок. На время предупреждения игра автоматически замедлится до 1×.</p>
  <button class="choice" onclick="restart()">Новая партия</button><a href="orbits.html">Прежнее «Созвездие»</a><a href="index.html">Классический режим</a>`)
 }
 $('menu').onclick=info
@@ -62,7 +64,7 @@ function jobCard(id){
  const label=risk?' · страх '+(risk>0?'+':'')+risk:''
  return `<button class="task ${active?'active':''}" data-job="${id}" aria-pressed="${active}" style="--c:${hues[type]}" onclick="pick(${id})">
  ${tile(type)}<span class="flex"><strong>${title}</strong>
- <span class="meta">${active?'<span id="remaining'+id+'"></span>':`<span>${difficulty[d]}</span> · ${time(Math.ceil(eta(id)/speed))}${percent?' · '+percent+'%':''}${label}`}</span>
+ <span class="meta">${active?'<span id="remaining'+id+'"></span>':`<span>${difficulty[d]}</span> · ${time(Math.ceil(eta(id)/currentSpeed()))}${percent?' · '+percent+'%':''}${label}`}</span>
  ${active?'<span class="meter"><span id="bar'+id+'"></span></span>':''}</span>
  <span class="gold">+${reward(id)} ✦</span></button>`
 }
@@ -89,7 +91,8 @@ function purchase(i){
  chime();burst=clock;render();save()
 }
 function report(){
- return '<p>Выполнено проектов: '+s.done.length+'. Время в игре — '+time(Math.floor(s.age))+'.</p>'+[...s.done].reverse().map(id=>`<div class="card">${tile(job(id)[1])}<div class="flex"><strong>${job(id)[0]}</strong><div class="meta">${eras[Math.floor(id/100)]} · +${growth[job(id)[2]]} звёзд · ${amount(job(id)[3])}</div></div><b class="gold">+${reward(id)} ✦</b></div>`).join('')
+ const log=s.incidents.map(e=>`<div class="meta">${time(e.age)} · ${e.name}. ${e.result}</div>`).join('')
+ return log+'<p>Выполнено проектов: '+s.done.length+'. Время в игре — '+time(Math.floor(s.age))+'.</p>'+[...s.done].reverse().map(id=>`<div class="card">${tile(job(id)[1])}<div class="flex"><strong>${job(id)[0]}</strong><div class="meta">${eras[Math.floor(id/100)]} · +${growth[job(id)[2]]} звёзд · ${amount(job(id)[3])}</div></div><b class="gold">+${reward(id)} ✦</b></div>`).join('')
 }
 function render(){
  buttons()
@@ -97,10 +100,45 @@ function render(){
  document.querySelector('nav').innerHTML=['Задания','Улучшения','История'].map((n,i)=>`<button class="${i===tab?'on':''}" onclick="switchTab(${i})">${n}</button>`).join('')
  $('list').innerHTML=tab===2?report():tab===1?upgrades.map((_,i)=>storeCard(i)).join(''):s.ended?'':offers().map(jobCard).join('')
  $('live').innerHTML=(paused?'<button class="primary" onclick="$(\'pause\').click()">Продолжить игру</button>':'')+
- (ready()&&!s.running.length?`<button class="primary" onclick="transition()">${s.ended?'Итоги':s.stage===2?'Завершить эволюцию':'Перейти · '+eras[s.stage+1]}</button>`:'')
+ (s.ended||ready()&&!s.running.length&&!s.event?`<button class="primary" onclick="transition()">${s.ended?'Итоги':s.stage===2?'Завершить эволюцию':'Перейти · '+eras[s.stage+1]}</button>`:'')
  update()
 }
+function warn(){
+ const el=$('alert'),e=s.event
+ const critical=s.doubt>=75&&!s.ended
+ el.hidden=!e&&!critical
+ $('stats').classList.toggle('danger',critical||!!s.loss)
+ if(el.hidden){el.replaceChildren();return}
+ const title=critical?'До закрытия '+Math.ceil(100-s.doubt)+' п.':''
+ const key=[e?.kind,e?.target,e&&s.running.includes(e.target),e?.left>=10,s.points>0,critical].join('/')
+ if(!el.firstChild||el.dataset.mode!==key){
+  el.dataset.mode=key
+  let hint='Завершите задание, чтобы снять 20 пунктов разочарования.',action=''
+  if(e){
+   if(e.kind==='heat'){
+    hint='Остановите на 10 с или завершите в срок. Иначе −50% работы и +30 п. разочарования.'
+    action=s.running.includes(e.target)&&e.left>=10?'Охладить':''
+    if(e.cooling+e.left<10)hint='Охладить уже не успеть. Завершите задачу, иначе потеряете половину работы и получите +30 п. разочарования.'
+   }else if(e.kind==='data'){
+    hint='Без проверки −30% работы и +25 п. разочарования.'
+    action=s.points?'Проверить · 1 ✦':'Очистить · −10% работы'
+   }else hint='Сдайте любое задание в срок. Иначе −20% бюджета и +30 п. разочарования.'
+  }
+  el.innerHTML=`<div class="line"><b id="countdown"></b>${action?`<button onclick="intervene()">${action}</button>`:''}</div>${e&&e.kind!=='audit'?job(e.target)[0]+'. ':''}${hint}<strong id="dangerText"></strong>`
+ }
+ $('countdown').textContent=e?incidentNames[e.kind]+' · '+Math.ceil(e.left)+' с':title
+ $('dangerText').textContent=e?.kind==='heat'&&e.cooling+e.left>=10&&!s.running.includes(e.target)?'Остывание · '+Math.ceil(10-e.cooling)+' с':e?title:''
+}
+function intervene(){
+ if(s.event?.kind==='heat'){cool();render();save()}
+ else if(repair()){resolved()}
+}
+function resolved(){
+ render();save()
+ notify(s.incidents[0].result)
+}
 function update(){
+ warn()
  $('stats').innerHTML=`<span>Бюджет<b>${amount(budget())}</b></span><span>Разочарование<b>${Math.floor(s.doubt)}%</b></span><span>Страх<b>${s.fear}%</b></span>`
  $('level').textContent='★ '+s.stars+(ready()?' · цель достигнута':' / '+(s.base+goals[s.stage])+' звёзд')
  $('points').textContent=s.points+' ✦'
@@ -109,7 +147,7 @@ function update(){
  for(const id of s.running){
   const percent=Math.floor(100*s.work[id]/duration(id))
   $('bar'+id).style.width=percent+'%'
-  $('remaining'+id).textContent=percent+'% · '+time(Math.ceil(eta(id)/speed))
+  $('remaining'+id).textContent=percent+'% · '+time(Math.ceil(eta(id)/currentSpeed()))
 
  }
 }
@@ -119,6 +157,10 @@ function transition(){
 }
 function moveOn(){evolve();save();burst=clock;chime();dlg.close();switchTab(0);if(s.ended)ending()}
 function ending(){
+ if(s.loss){
+  modal('Проект закрыт',`<p>Разочарование достигло 100%. Спонсоры остановили финансирование.</p><p>Причина — ${s.loss.toLowerCase()}. Выполнено заданий — ${s.done.length}. Звёзд — ${s.stars}.</p><button class="primary" onclick="reset()">Новая галактика</button><button class="choice" onclick="dlg.close();switchTab(2)">История партии</button>`)
+  return
+ }
  const main=branches.map((_,i)=>s.done.filter(id=>job(id)[1]===i).length)
  const title=s.fear>=70?'Разум под надзором':['Наблюдатель','Голос планеты','Дипломат','Архитектор будущего'][main.indexOf(Math.max(...main))]
  modal(title,`<p>В вашей галактике ${s.stars} звёзд. Финансирование — ${amount(budget())}. Страх — ${s.fear}%.</p><p>Выполнено проектов — ${s.done.length}. Время — ${time(Math.floor(s.age))}.</p><button class="primary" onclick="reset()">Новая галактика</button>`)
@@ -127,7 +169,10 @@ let notice
 function results(ids){
  chime();burst=clock;save();render()
  const sum=f=>ids.reduce((total,id)=>total+f(id),0)
- $('notice').textContent='Готово · +'+sum(id=>growth[job(id)[2]])+' ★ · +'+sum(reward)+' ✦ · +'+amount(sum(id=>job(id)[3]))
+ notify('Готово · +'+sum(id=>growth[job(id)[2]])+' ★ · +'+sum(reward)+' ✦ · +'+amount(sum(id=>job(id)[3])))
+}
+function notify(text){
+ $('notice').textContent=text
  clearTimeout(notice)
  notice=setTimeout(()=>$('notice').textContent='',3200)
 }
@@ -137,8 +182,18 @@ function loop(now){
  if(!paused&&!document.hidden&&!dlg.open){
   clock+=dt
   if(started&&!s.ended){
-   const done=advance(dt*speed)
-   if(done.length)results(done)
+   const event=s.event,critical=s.doubt>=75
+   const done=advance(dt*currentSpeed())
+   if(s.loss){save();render();ending()}
+   else if(done.length)results(done)
+   else if(event&&!s.event)resolved()
+   else if(!event&&s.event){
+    if(playing)tone(48,ac.currentTime,.8,.12)
+    render();save()
+   }
+   if(!s.ended&&((!event&&s.event)||(!critical&&s.doubt>=75))){
+    $('deck').scrollTop=0;window.scrollTo(0,0)
+   }
   }
  }
  if(now-draw>40){paint(clock);draw=now}
@@ -148,4 +203,4 @@ function loop(now){
 }
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();ac?.suspend()}else if(playing)ac.resume();last=performance.now()})
-render();layout();new ResizeObserver(layout).observe($('sky'));requestAnimationFrame(loop)
+render();if(s.loss)ending();layout();new ResizeObserver(layout).observe($('sky'));requestAnimationFrame(loop)
