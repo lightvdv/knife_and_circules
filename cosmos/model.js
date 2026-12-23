@@ -55,6 +55,11 @@ const upgrades=[
  ['Независимая проверка','Вдвое меньше страха от рискованных проектов.'],
  ['Оптимизация ядра','Все задачи выполняются на 18% быстрее.']
 ]
+// One of the linked specialisations unlocks a shared skill. The core needs two.
+const parents=[[],[],[],[],[0,1],[1,2],[2,3],[4,5,6]]
+const requirement=i=>i===7?2:parents[i].length?1:0
+const learnedParents=i=>parents[i].filter(j=>s.levels[j]>0)
+const unlocked=i=>s.levels[i]>0||learnedParents(i).length>=requirement(i)
 const prices=[1,1,1,1,6,4,4,8]
 function fresh(){
  return {boost:0,cooldown:0,double:0,heatPending:false,nextStar:4,star:null,stage:0,base:0,stars:0,points:0,cash:0,fear:0,doubt:0,age:0,waiting:0,untilEvent:45,event:null,previous:null,incidents:[],loss:null,levels:upgrades.map(()=>0),running:[],done:[],work:{},bonus:{},ended:false}
@@ -134,7 +139,7 @@ function catchStar(){
 }
 
 function buy(i){
- if(!upgrades[i]||s.ended||s.levels[i]>=maxLevel(i)||price(i)>s.points)return false
+ if(!upgrades[i]||s.ended||!unlocked(i)||s.levels[i]>=maxLevel(i)||price(i)>s.points)return false
  s.points-=price(i);s.levels[i]++;return true
 }
 // Keep a single slot for each category, including work in progress.

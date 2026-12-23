@@ -108,3 +108,56 @@ article small{color:var(--mint)}
  #sky:has(#core:not([hidden])){height:235px}
  #notice{top:30%;font-size:12px;padding:4px 8px}
 }
+
+/* Skill constellation */
+.tree{position:relative;height:clamp(390px,49svh,455px);margin:0 -8px;isolation:isolate;
+ background:radial-gradient(ellipse at 50% 76%,#8e58ed1a,transparent 54%),radial-gradient(ellipse at 19% 5%,#3782f918,transparent 45%)}
+.tree:before{content:"";position:absolute;inset:0;background:
+ radial-gradient(circle at 13px 20px,#b9e6ff91 .7px,transparent 1px) 0 0/73px 91px,
+ radial-gradient(circle at 24px 42px,#decaff60 .85px,transparent 1px) 0 0/113px 67px,
+ radial-gradient(circle at 37px 12px,#d2faff48 .7px,transparent 1px) 0 0/49px 47px;
+ mask-image:linear-gradient(transparent,#000 19%,#000 84%,transparent)}
+.wires{position:absolute;inset:0;width:100%;height:100%;stroke-width:1.5}
+.unlit{stroke-dasharray:3 4}
+.lit path:first-child{filter:blur(3px);stroke-width:4;opacity:.62}
+.lit path+path{stroke-width:2}
+.skill{position:absolute;transform:translate(-50%,-50%);width:24%;height:64px;display:grid;place-items:center;text-align:center}
+.medal{position:relative;width:56px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;
+ color:var(--c);background:radial-gradient(circle at 50% 20%,color-mix(in srgb,var(--c) 22%,#10132c),#0d122a 72%);
+ border:1.5px solid var(--c);box-shadow:0 0 0 4px #0b0e24,0 0 0 5px color-mix(in srgb,var(--c) 33%,#111631),inset 0 0 12px color-mix(in srgb,var(--c) 19%,transparent)}
+.medal>svg{width:28px;height:28px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 48%,transparent))}
+.skill.available .medal,.skill.learned .medal{box-shadow:0 0 0 4px #10142c,0 0 0 5px var(--c),0 0 26px color-mix(in srgb,var(--c) 46%,transparent),inset 0 0 15px color-mix(in srgb,var(--c) 33%,transparent)}
+.skill.locked .medal{color:#949fbd;border-color:#515e85;background:#141b36;box-shadow:0 0 0 4px #0c1128,0 0 0 5px #273251}
+.skill.locked .medal svg{filter:none}
+.skill.locked .skill-text{color:#a3aecc}
+.skill-text{position:absolute;top:calc(50% + 35px);display:grid;justify-items:center;gap:4px;white-space:nowrap;line-height:1.18;font-size:12px}
+.skill-text b,.skill-text .cost,.pips{background:#0c1127;border-radius:6px;padding:1px 4px}
+.skill-text .cost{font-size:11px;color:var(--gold);font-weight:700}
+.locked .cost{color:var(--mut)}
+.learned .cost{color:var(--mint)}
+.pips{display:flex;gap:3px}
+.pips i{width:9px;height:4px;border-radius:4px;background:#384362}
+.pips .filled{background:var(--c);box-shadow:0 0 5px var(--c)}
+.seal{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#303b5e;color:#e2e9ff;box-shadow:0 0 0 2px #0b1026;font-weight:bold}
+.seal svg{width:13px;height:13px}
+.learned .seal{color:#0c1025;background:var(--mint)}
+.skill[data-up="7"] .medal{width:64px}
+.skill[data-up="7"] .skill-text{top:calc(50% + 40px)}
+.skill-detail,.prereqs button{display:flex;align-items:center;gap:16px}
+.skill-detail{margin:22px 5px}
+.skill-detail small,.prereqs svg{color:var(--c)}
+.prereqs button{width:100%;padding:10px 12px;background:#111831;border-radius:12px;margin-top:6px;font-size:14px}
+.skill:focus-visible{outline:2px solid var(--c);border-radius:15px}
+@media(prefers-reduced-motion:no-preference){
+ .lit path+path{stroke-dasharray:9 3;animation:flow 2s linear infinite}
+ .ignition .medal{animation:ignite .55s ease-out}
+ @keyframes flow{to{stroke-dashoffset:-24}}
+ @keyframes ignite{40%{transform:scale(1.18);filter:brightness(1.8)}}
+}
+@media(max-width:849px){
+ .tree-view #sky{height:clamp(224px,30svh,295px)}
+ .tree-view #deck{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){
+ .medal{width:48px}.skill-text{font-size:11px}
+}

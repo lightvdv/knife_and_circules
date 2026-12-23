@@ -96,6 +96,7 @@ function reset(){$('notice').textContent='';s=fresh();paused=false;speed=1;dlg.c
 function switchTab(n){
  tab=n;render();$('deck').scrollTop=0
  if(n===0)window.scrollTo(0,0)
+ else if(n===1)document.querySelector('.tree').scrollIntoView({block:'nearest'})
  else if(window.scrollY>0)document.querySelector('nav').scrollIntoView()
 }
 function jobCard(id){
@@ -124,23 +125,16 @@ function launch(id,old){
  if(old!==undefined)stop(old)
  if(start(id)){paused=false;dlg.close();render();save()}
 }
-function storeCard(i){
- const [name,desc]=upgrades[i],max=s.levels[i]>=maxLevel(i)
- return `<button class="card" data-up="${i}" onclick="purchase(${i})" ${max?'disabled':''}>${tile(i)}<div class="flex"><strong>${name} ${i<4?'· '+s.levels[i]+'/3':''}</strong><div class="meta">${desc}${i<4?' +35% за уровень.':''}</div></div><span class="gold">${max?'✓':price(i)+' ✦'}</span></button>`
-}
-function purchase(i){
- if(!buy(i)){modal('Не хватает очков',`<p>Выполните задания ещё на ${price(i)-s.points} очк.</p><button class="primary" onclick="dlg.close();switchTab(0)">К заданиям</button>`);return}
- chime();burst=clock;render();save()
-}
 function report(){
  const log=s.incidents.map(e=>`<div class="meta">${time(e.age)} · ${e.name}. ${e.result}</div>`).join('')
  return log+'<p>Выполнено проектов: '+s.done.length+'. Время в игре — '+time(Math.floor(s.age))+'.</p>'+[...s.done].reverse().map(id=>`<div class="card">${tile(job(id)[1])}<div class="flex"><strong>${job(id)[0]}</strong><div class="meta">${eras[Math.floor(id/100)]} · +${growth[job(id)[2]]} звёзд · ${amount(job(id)[3])}</div></div><b class="gold">+${reward(id)} ✦</b></div>`).join('')
 }
 function render(){
+ document.querySelector('main').classList.toggle('tree-view',tab===1)
  buttons()
  $('era').textContent=eras[s.stage]
  document.querySelector('nav').innerHTML=['Задания','Улучшения','История'].map((n,i)=>`<button class="${i===tab?'on':''}" onclick="switchTab(${i})">${n}</button>`).join('')
- $('list').innerHTML=tab===2?report():tab===1?upgrades.map((_,i)=>storeCard(i)).join(''):s.ended?'':offers().map(jobCard).join('')
+ $('list').innerHTML=tab===2?report():tab===1?upgradeTree():s.ended?'':offers().map(jobCard).join('')
  $('live').innerHTML=(paused?'<button class="primary" onclick="$(\'pause\').click()">Продолжить игру</button>':'')+
  (s.ended||ready()&&!s.running.length&&!s.event?`<button class="primary" onclick="transition()">${s.ended?'Итоги':s.stage===2?'Завершить эволюцию':'Перейти · '+eras[s.stage+1]}</button>`:'')
  update()
