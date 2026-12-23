@@ -166,6 +166,56 @@ start(0)
 advance(35)
 assert(s.doubt>7&&s.doubt<8)
 assert.equal(s.waiting,0)
+// Sponsor review: 135 units of work in 55 seconds, including a violet flare.
+const originalRandom=Math.random
+Math.random=()=>.9
+s=fresh()
+assert(!overclock())
+start(3)
+incident('audit')
+assert(overclock()&&!overclock())
+assert.equal(eta(3),90)
+s.star={kind:'violet'}
+assert(catchStar()&&!catchStar())
+assert.equal(multiplier(),8)
+assert.equal(eta(3),50)
+advance(10)
+assert.equal(s.work[3],80)
+assert.equal(multiplier(),4)
+advance(5)
+assert.equal(s.cooldown,90)
+assert(!overclock())
+s=restore(JSON.parse(JSON.stringify(s)))
+advance(35)
+assert.deepEqual(s.done,[3])
+assert(!s.event)
+assert.equal(s.cooldown,55)
+advance(55)
+assert.equal(s.cooldown,0)
+assert(start(1)&&overclock())
+Math.random=()=>0
+s=fresh()
+start(3);overclock();advance(15)
+assert.equal(s.event.kind,'heat')
+s=fresh();s.levels[4]=1
+start(3);start(0)
+s.star={kind:'blue'}
+catchStar()
+assert.equal(s.work[3],6.75)
+assert.equal(s.work[0],1.75)
+s.star={kind:'gold'}
+catchStar()
+assert.equal(s.points,1)
+incident('audit')
+s.work[0]=30
+s.star={kind:'red'}
+assert.deepEqual(catchStar().done,[0])
+assert.equal(s.work[3],33.75)
+assert.equal(s.points,2)
+assert(!s.event&&s.heatPending)
+advance(.1)
+assert.equal(s.event.kind,'heat')
+Math.random=originalRandom
 // Replay 100 routes with deterministic event rolls and proactive cooling.
 let seed=73
 Math.random=()=> (seed=seed*16807%2147483647)/2147483647

@@ -40,8 +40,50 @@ const currentSpeed=()=>s.event?1:speed
 const amount=v=>'$'+v.toLocaleString('ru-RU')+(v?' тыс.':'')
 const time=n=>n>=60?Math.floor(n/60)+' мин '+(n%60?n%60+' с':''):n+' с'
 const tile=i=>`<span class="tile" style="--c:${hues[i%4]}">${icon([0,5,4,2,1,3,0,2][i])}</span>`
+let spin=0
+const sparks={
+ blue:['#66ddff','+5%','Голубая звезда · +5% работы'],
+ violet:['#d399ff','×2','Фиолетовая звезда · ×2 на 10 с'],
+ gold:['#ffdd74','+1 ✦','Золотая звезда · +1 очко'],
+ red:['#ff777e','+20% !','Красная звезда · +20% работы, риск перегрева 40%']
+}
+function powerUI(){
+ const core=$('core'),pulse=$('pulse')
+ core.hidden=!s.running.length||s.ended
+ core.disabled=paused||s.boost>0||s.cooldown>0||s.event?.kind==='heat'
+ core.classList.toggle('hot',multiplier()>1)
+ const label=s.cooldown?'↻ '+Math.ceil(s.cooldown)+' с':s.event?.kind==='heat'?'Перегрев':'Разгон ×4'
+ const activeTime=Math.ceil(Math.min(s.boost||Infinity,s.double||Infinity))
+ const active='×'+multiplier()+' · '+activeTime+' с'
+ core.firstElementChild.textContent=s.boost?active:s.double?active+' | '+label:label
+ core.setAttribute('aria-label','Ядро · '+core.firstElementChild.textContent)
+ pulse.hidden=core.hidden||!s.star||paused
+ if(pulse.hidden)return
+ const [color,text,title]=sparks[s.star.kind]
+ const slot=s.star.slot
+ pulse.style.left=(slot<3?19:81)+'%'
+ pulse.style.top=[43,49,55][slot%3]+'%'
+ pulse.style.setProperty('--color',color)
+ pulse.setAttribute('aria-label',title)
+ pulse.lastElementChild.textContent=text
+}
+$('core').onclick=()=>{
+ if(paused||!overclock())return
+ if(playing)tone(60,ac.currentTime,1,.12)
+ burst=clock;save();render()
+}
+$('pulse').onclick=()=>{
+ if(paused)return
+ const hit=catchStar()
+ if(!hit)return
+ if(playing)tone(hit.kind==='red'?55:88,ac.currentTime,.7,.14)
+ if(hit.done.length)results(hit.done)
+ else{save();render()}
+}
 function info(){
  modal('Как растёт интеллект',`<p>Выберите проект. Выполненная работа зажигает яркие звёзды в галактике и приносит очки улучшений. Звёзды ускоряют все будущие проекты, а опыт в каждой области даёт ещё 4% за выполненное задание.</p>
+ <p>Коснитесь ядра во время работы. Разгон даёт ×4 на 15 игровых секунд, затем 90 секунд уходит на восстановление. Риск перегрева — 25%.</p>
+ <p>Ловите вспышки на рукавах галактики. Голубая добавляет 5% работы, красная — 20% с риском перегрева 40%. Золотая даёт 1 очко. Фиолетовая удваивает скорость на 10 секунд, вместе с разгоном получается ×8. Бонусы к работе действуют на оба активных задания.</p>
  <p>Для перехода нужно добавить ${goals[s.stage]} звёзд на текущем этапе. Вы сами выбираете заказы. Переход закрывает оставшиеся проекты этапа.</p>
  <p>Каждая строка — одно направление. Коснитесь задания, чтобы начать. Повторное касание откладывает работу с сохранением прогресса. После завершения появится следующее задание этого типа, если оно есть. Время учитывает выбранную скорость.</p>
  <p>Гранты дают до 38% к скорости. Через 60 игровых секунд без готового результата разочарование растёт даже во время работы. При 100% спонсоры закрывают проект. Смена заданий не сбрасывает срок. Сверх 40% спонсоры удерживают часть бюджета, до 30%. Завершение проекта снимает 20 пунктов. При страхе от 70% скорость падает на 30%.</p>
@@ -64,7 +106,7 @@ function jobCard(id){
  const label=risk?' · страх '+(risk>0?'+':'')+risk:''
  return `<button class="task ${active?'active':''}" data-job="${id}" aria-pressed="${active}" style="--c:${hues[type]}" onclick="pick(${id})">
  ${tile(type)}<span class="flex"><strong>${title}</strong>
- <span class="meta">${active?'<span id="remaining'+id+'"></span>':`<span>${difficulty[d]}</span> · ${time(Math.ceil(eta(id)/currentSpeed()))}${percent?' · '+percent+'%':''}${label}`}</span>
+ <span class="meta">${active?'<span id="remaining'+id+'"></span>':`<span>${difficulty[d]}</span> · <span data-estimate="${id}">${time(Math.ceil(eta(id)/currentSpeed()))}</span>${percent?' · '+percent+'%':''}${label}`}</span>
  ${active?'<span class="meter"><span id="bar'+id+'"></span></span>':''}</span>
  <span class="gold">+${reward(id)} ✦</span></button>`
 }
@@ -138,12 +180,14 @@ function resolved(){
  notify(s.incidents[0].result)
 }
 function update(){
+ powerUI()
  warn()
  $('stats').innerHTML=`<span>Бюджет<b>${amount(budget())}</b></span><span>Разочарование<b>${Math.floor(s.doubt)}%</b></span><span>Страх<b>${s.fear}%</b></span>`
  $('level').textContent='★ '+s.stars+(ready()?' · цель достигнута':' / '+(s.base+goals[s.stage])+' звёзд')
  $('points').textContent=s.points+' ✦'
  $('fill').style.width=Math.min(100,100*(s.stars-s.base)/goals[s.stage])+'%'
  if(tab!==0)return
+ for(const el of document.querySelectorAll("[data-estimate]"))el.textContent=time(Math.ceil(eta(+el.dataset.estimate)/currentSpeed()))
  for(const id of s.running){
   const percent=Math.floor(100*s.work[id]/duration(id))
   $('bar'+id).style.width=percent+'%'
@@ -181,8 +225,9 @@ function loop(now){
  const dt=Math.min(.25,(now-last)/1000);last=now
  if(!paused&&!document.hidden&&!dlg.open){
   clock+=dt
+  if(s.boost)spin+=dt*.52
   if(started&&!s.ended){
-   const event=s.event,critical=s.doubt>=75
+   const event=s.event,critical=s.doubt>=75,boost=multiplier(),star=s.star
    const done=advance(dt*currentSpeed())
    if(s.loss){save();render();ending()}
    else if(done.length)results(done)
@@ -191,6 +236,7 @@ function loop(now){
     if(playing)tone(48,ac.currentTime,.8,.12)
     render();save()
    }
+   if(star!==s.star||boost!==multiplier())update()
    if(!s.ended&&((!event&&s.event)||(!critical&&s.doubt>=75))){
     $('deck').scrollTop=0;window.scrollTo(0,0)
    }

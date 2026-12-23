@@ -57,7 +57,7 @@ const upgrades=[
 ]
 const prices=[1,1,1,1,6,4,4,8]
 function fresh(){
- return {stage:0,base:0,stars:0,points:0,cash:0,fear:0,doubt:0,age:0,waiting:0,untilEvent:45,event:null,previous:null,incidents:[],loss:null,levels:upgrades.map(()=>0),running:[],done:[],work:{},bonus:{},ended:false}
+ return {boost:0,cooldown:0,double:0,heatPending:false,nextStar:4,star:null,stage:0,base:0,stars:0,points:0,cash:0,fear:0,doubt:0,age:0,waiting:0,untilEvent:45,event:null,previous:null,incidents:[],loss:null,levels:upgrades.map(()=>0),running:[],done:[],work:{},bonus:{},ended:false}
 }
 const job=id=>jobs[Math.floor(id/100)][id%100]
 const stageIds=()=>jobs[s.stage].map((_,i)=>s.stage*100+i)
@@ -78,7 +78,61 @@ function rate(id){
  const hardware=1+Math.min(.38,Math.sqrt(budget())*.012)
  return (1+.35*s.levels[category])*experience*hardware*(1+s.stars*.004)*(1+.18*s.levels[7])*(parallel(id)?.7:1)*(s.fear>=70?.7:1)
 }
-const eta=id=>Math.ceil((duration(id)-(s.work[id]||0))/rate(id))
+const multiplier=()=> (s.boost>0?4:1)*(s.double>0?2:1)
+// Account for each boost expiring before a long task ends.
+function eta(id){
+ let left=(duration(id)-(s.work[id]||0))/rate(id),elapsed=0
+ for(const end of [s.boost,s.double].sort((a,b)=>a-b)){
+  const factor=(s.boost>elapsed?4:1)*(s.double>elapsed?2:1)
+  if(left<=(end-elapsed)*factor)return Math.ceil(elapsed+left/factor)
+  left-=(end-elapsed)*factor
+  elapsed=end
+ }
+ return Math.ceil(elapsed+left)
+}
+function overclock(){
+ if(s.ended||!s.running.length||s.boost>0||s.cooldown>0||s.event?.kind==='heat')return false
+ s.boost=15
+ return true
+}
+function spawnStar(){
+ const roll=Math.random()
+ s.star={kind:roll<.45?'blue':roll<.7?'violet':roll<.85?'gold':'red',left:6,slot:Math.floor(Math.random()*6)}
+}
+function tickPower(step){
+ const boosted=s.boost>0
+ s.boost=Math.max(0,s.boost-step)
+ s.double=Math.max(0,s.double-step)
+ s.cooldown=Math.max(0,s.cooldown-step)
+ if(boosted&&!s.boost){
+  s.cooldown=90
+  if(Math.random()<.25)s.heatPending=true
+ }
+ if(!s.running.length)return
+ if(s.star){
+  s.star.left-=step
+  if(s.star.left<=0)s.star=null
+ }else{
+  s.nextStar-=step
+  if(s.nextStar<=0){spawnStar();s.nextStar=5+Math.random()*4}
+ }
+}
+function catchStar(){
+ if(!s.star||s.ended||!s.running.length)return null
+ const {kind}=s.star
+ s.star=null
+ if(kind==='gold')s.points++
+ else if(kind==='violet')s.double+=10
+ else{
+  for(const id of s.running)s.work[id]+=duration(id)*(kind==='red'?.2:.05)
+  if(kind==='red'&&Math.random()<.4)s.heatPending=true
+ }
+ const done=s.running.filter(id=>s.work[id]>=duration(id))
+ finishJobs(done)
+ if(s.event&&done.length)handleEvent(0,done)
+ return {kind,done}
+}
+
 function buy(i){
  if(!upgrades[i]||s.ended||s.levels[i]>=maxLevel(i)||price(i)>s.points)return false
  s.points-=price(i);s.levels[i]++;return true
@@ -174,11 +228,20 @@ function handleEvent(dt,finished){
   resolveEvent('Потеряно '+(hot?50:30)+'% работы · разочарование +'+penalty)
  }
 }
+function finishJobs(done){
+  for(const id of done){
+   stop(id);s.done.push(id);s.work[id]=duration(id)
+   s.stars+=growth[job(id)[2]];s.points+=reward(id);s.cash+=job(id)[3]
+   s.fear=Math.min(100,Math.max(0,s.fear+fearDelta(id)))
+   s.doubt=Math.max(0,s.doubt-20);s.waiting=0
+  }
+  if(!s.running.length)s.star=null
+}
 function advance(dt){
  const finished=[]
  // Bound each step so deadlines and completions resolve in the same order at all speeds.
  while(dt>0&&!s.ended){
-  const step=Math.min(.25,dt)
+  const step=Math.min(.25,dt,s.boost||Infinity,s.double||Infinity)
   dt-=step
   const active=s.running.length>0
   s.age+=step
@@ -189,19 +252,18 @@ function advance(dt){
   }
   const done=[]
   for(const id of s.running){
-   s.work[id]+=step*rate(id)
+   s.work[id]+=step*rate(id)*multiplier()
    if(s.work[id]>=duration(id))done.push(id)
   }
-  for(const id of done){
-   stop(id);s.done.push(id);s.work[id]=duration(id)
-   s.stars+=growth[job(id)[2]];s.points+=reward(id);s.cash+=job(id)[3]
-   s.fear=Math.min(100,Math.max(0,s.fear+fearDelta(id)))
-   s.doubt=Math.max(0,s.doubt-20);s.waiting=0
-   finished.push(id)
-  }
+  finishJobs(done)
+  finished.push(...done)
+  tickPower(step)
   const cause=s.event?.kind,previousDoubt=s.doubt
   if(s.event)handleEvent(step,done)
-  else if(s.running.length){
+  else if(s.running.length&&s.heatPending){
+   s.heatPending=false
+   incident('heat')
+  }else if(s.running.length){
    s.untilEvent-=step
    if(s.untilEvent<=0)incident()
   }

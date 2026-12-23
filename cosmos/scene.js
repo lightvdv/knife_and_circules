@@ -82,13 +82,13 @@ function paint(t){
  const major=s.done.flatMap(id=>Array(growth[job(id)[2]]).fill(job(id)[1]))
  for(let i=0;i<1850+level*3500;i++){
   const [r,a,z,q,f]=particles[i]
-  const angle=a+t*.048/(r+.45)
+  const angle=a+(t*.048+spin)/(r+.45)
   const u=size*r*Math.cos(angle),v=size*(r*.49*Math.sin(angle)+z*.08)
   const col=colors[Math.floor(f*4)]
   if(i<major.length){
    const color=hues[major[i]]
    const d=.22+.74*((i*.61803+.31)%1)
-   const theta=i*2.094+5*d+t*.048/(d+.45)+z*.48
+   const theta=i*2.094+5*d+(t*.048+spin)/(d+.45)+z*.48
    flare(size*d*Math.cos(theta),size*(d*.49*Math.sin(theta)+z*.055),(1.6+level*.45+q*.6)*(.90+.14*Math.sin(t*2+i)),color)
    continue
   }
@@ -100,6 +100,13 @@ function paint(t){
  }
  ctx.globalAlpha=1
  const radius=size*(.1+.035*level)
+ if(s.boost>0){
+  halo(0,0,radius*4.4,'#ffb464bc')
+  for(let j=0;j<36;j++){
+   const a=t*2.5+j*2.4,r=size*(.24+(j%8)*.078)
+   flare(Math.cos(a)*r,Math.sin(a)*r*.49,1+Math.sin(t*5+j)*.6,'#ffebae')
+  }
+ }
  halo(0,0,radius*2.3,'#ff948d90')
  halo(0,0,radius*1.3,'#ffdfcccc')
  flare(0,0,3+level*2,'#fff4e0')
