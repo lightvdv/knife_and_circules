@@ -228,7 +228,7 @@ if('serviceWorker' in navigator){
  window.addEventListener('online',checkUpdates)
  window.addEventListener('pageshow',event=>{if(event.persisted)checkUpdates()})
  setInterval(checkUpdates,300000)
- if(!sw.controller)checkUpdates()
+ checkUpdates()
 }
 $('menu').onclick=menu
 $('hint').onclick=()=>s.won?next():selected?inspect(selected):s.free?instructions():help()

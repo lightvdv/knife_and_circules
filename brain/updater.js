@@ -1,6 +1,6 @@
 // Never read the release pointer from the offline game cache.
 async function latestVersion(){
- const response=await fetch('./latest.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)})
+ const response=await fetch('./latest.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout?.(8000)})
  if(!response.ok)throw Error('Release unavailable')
  const {version}=await response.json()
  if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Invalid release')

@@ -1,0 +1,934 @@
+// Living brain v0.3.4
+const style = document.createElement('style')
+style.textContent = "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}\n:root{color-scheme:dark;--mint:#76ffe1;--gold:#ffda88;--dim:#abb7d3;--line:#2b3354}\nbody{margin:0;background:#050717;color:#f6f8ff;font:15px/1.35 system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}\nmain{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;max-width:630px;background:#0b1026;box-shadow:0 0 150px #25286566}\nbutton,a{font:inherit;color:inherit;background:none;cursor:pointer;padding:0;border:none;text-align:center;touch-action:manipulation}\nbutton:active{filter:brightness(1.5)}\nbutton:disabled{opacity:.5}\nheader,.row,nav,.choice{display:flex;align-items:center;justify-content:space-between;gap:10px}\nheader{padding:calc(9px + env(safe-area-inset-top)) 16px 6px}\nheader button,.close,#radial button{height:39px;min-width:39px;background:#1b2440;border-radius:13px;display:grid;place-items:center}\n#balance{color:var(--gold);font-weight:700;background:transparent}\nh1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.6px;margin-right:auto}h2{font-size:19px}\nsvg{width:22px;height:22px;vertical-align:middle;pointer-events:none}\n#mission{text-align:left;padding:6px 18px 10px;background:linear-gradient(#0b1026,#101631)}\nsmall,#links,#goal,#hint{font-size:12px;color:var(--dim);font-weight:650}\nsmall{color:var(--mint);text-transform:uppercase;letter-spacing:1.7px;font-size:10px}\n#title{font-size:16px;letter-spacing:-.35px;margin-top:4px}\n#goal{color:var(--mint);white-space:nowrap}\n.bar{display:block;background:#2c3556;height:5px;margin-top:10px;border-radius:5px;overflow:hidden}\n.bar i{display:block;height:100%;background:linear-gradient(90deg,#926fff,#65fff3)}\n#field{position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;touch-action:none;background:#080b1e}\ncanvas,#targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#targets button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none}\n#targets button:focus-visible{outline:2px solid #fff}\n#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}\n#version{display:block;color:var(--mint);font-size:14px;line-height:24px;margin-bottom:4px;font-variant-numeric:tabular-nums}\n#zoom{bottom:9px;right:13px}\n#toast{bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#20294aee;border:1px solid #6172a0;text-align:center;color:white;border-radius:16px;padding:8px 14px}\n#toast:empty{display:none}\n#radial{position:absolute;inset:0;pointer-events:none}\n#radial button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid var(--mint);background:#111a34;box-shadow:0 0 14px #0009;border-radius:50%;width:45px;height:45px}\n#report{padding:9px 18px 11px;border-top:1px solid var(--line);background:linear-gradient(130deg,#151e3a,#0d142b)}\n#result{font-weight:700;color:#f7fcff;font-size:14px}\n#hint{padding:8px 11px;background:#232e50;border-radius:12px;color:#cfd7ff}\n#tip{font-size:13px;color:var(--dim);min-height:2.7em;margin-top:5px}\nnav{background:#0d1227;border-top:1px solid #293252;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}\nnav button{flex:1;padding:3px 0;font-size:11px;color:#bcc9e5;font-weight:600}\nnav svg{display:block;margin:0 auto 4px;width:24px;height:24px}\nnav .active,#hint.active{color:var(--mint)}\ndialog{background:linear-gradient(140deg,#20294e,#0d132d);border:1px solid #4d5d86;color:inherit;padding:18px;border-radius:23px;max-height:90dvh;width:min(92%,440px);overscroll-behavior:contain}\ndialog::backdrop{background:#030517b0;backdrop-filter:blur(5px)}\narticle p{color:#ced9f3;margin:13px 0;font-size:14px}\n.choice,a,.cta{display:block;background:#1e2a4a;border:1px solid #334168;border-radius:14px;margin-top:10px;padding:13px;width:100%;font-weight:600;text-align:left;text-decoration:none}\n.cta{background:var(--mint);color:#10182f;text-align:center}\n.choice span{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:3px}\n@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}#version{line-height:21px}nav svg{width:21px;height:21px}#title{font-size:14px}}\n@media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr auto}#field{grid-column:1;grid-row:1/5}#tip{font-size:12px}header{padding-inline:9px}h1{font-size:16px}}\n#metrics{display:block;color:var(--mint);font-weight:650;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}\n#goal{color:var(--gold);letter-spacing:1px;font-size:16px}\n#preview{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#101933f5;border-radius:15px;border:1px solid #485675;font-size:13px;font-weight:700;width:max-content;max-width:95%;pointer-events:none;text-align:center}\n#result{background:var(--mint);color:#08162a;border-radius:12px;flex:1;min-height:38px;padding:4px;font-size:14px}\n#result.stop{background:#3c2640;color:#ffb7b7}\n#hint{min-height:38px}\n.bar{margin-top:6px}\n@media(max-width:360px){#result{font-size:12px}#title{font-size:14px}}\n"
+document.head.append(style)
+document.getElementById('launch').outerHTML = "<main>\n<header><button id=\"menu\" aria-label=\"Меню\"></button><h1>Живой мозг</h1><button id=\"balance\" aria-label=\"Искры\"></button><button id=\"pause\" aria-label=\"Пауза\"></button></header>\n<button id=\"mission\"><span class=\"row\"><small id=\"chapter\"></small><span id=\"links\"></span></span>\n<span class=\"row\"><strong id=\"title\"></strong><span id=\"goal\"></span></span><span id=\"metrics\"></span><span class=\"bar\"><i id=\"fill\"></i></span></button>\n<section id=\"field\" aria-label=\"Нейронная сеть\"><canvas id=\"bg\"></canvas><canvas id=\"net\"></canvas>\n<div id=\"targets\"></div><div id=\"radial\" hidden></div>\n<div id=\"preview\" hidden></div><div id=\"zoom\"></div><div id=\"toast\" role=\"status\"></div>\n</section>\n<section id=\"report\"><div class=\"row\"><button id=\"result\"></button><button id=\"hint\">Подсказка</button></div><div id=\"tip\"></div></section>\n<nav><button id=\"add\"></button><button id=\"evolve\"></button><button id=\"center\"></button><button id=\"release\"><strong id=\"version\"></strong>Версия</button></nav>\n</main>\n<dialog><article></article></dialog>\n"
+// Bump on every release. The game label and the offline cache share this version.
+const BRAIN_VERSION = '0.3.4'
+
+// A small directed network. Signals follow simple paths from a sensor to the core.
+const kinds=['Зрение','Слух','Память','Логика','Ядро','Новый','Свет','Движение','Лица']
+const colors=['#57dfff','#ff996e','#72f4b7','#c59aff','#ffdb85','#e5ebff','#ff87bf','#a6da63','#8aa6ff']
+const details=[
+ 'Получает изображение и посылает сигнал дальше.',
+ 'Передаёт звуки и речь.',
+ 'Сравнивает новый сигнал со знакомыми образцами.',
+ 'Находит закономерности и очищает сигнал от помех.',
+ 'Здесь несколько сигналов объединяются в ответ.',
+ 'Получит специализацию после первых импульсов. Её можно выбрать и вручную.',
+ 'Восстанавливает детали в темноте.',
+ 'Сравнивает положение объектов в соседних кадрах.',
+ 'Выделяет черты лица для сравнения с памятью.'
+]
+// Title, answer, base seconds, [sensor, skill, contribution], sample description.
+const tasks=[
+ ['Прочитать цифры','4 8 7',9,[[0,2,54]],'На снимке три рукописные цифры. Сравните их форму с примерами из памяти.'],
+ ['Прочитать номер авто','А 487 КХ',12,[[0,2,23],[0,3,23]],'Буквы похожи на цифры. Логика проверяет формат номера, память узнаёт символы.'],
+ ['Прочитать номер ночью','А 487 КХ',15,[[0,2,16],[0,3,12],[0,6,23]],'Блики фар скрывают буквы. Восстановите контраст до распознавания.'],
+ ['Отследить авто на видео','КАМЕРА 04',18,[[0,2,10],[0,3,9],[0,6,10],[0,7,24]],'Тёмная машина пропадает между кадрами. Сравните её траекторию на соседних кадрах.'],
+ ['Узнать голос водителя','АННА',19,[[1,2,27],[1,3,26]],'Запись заглушает шум дороги. Очистите звук и сравните голос со знакомыми образцами.'],
+ ['Сверить лицо и голос','СОВПАДЕНИЕ',24,[[0,2,9],[0,6,9],[0,8,21],[1,2,11],[1,3,9]],'Ночная запись и звонок. Сопоставьте черты лица и голос с образцами одного человека.']
+]
+function migrate(){
+ if(s.version===3)return
+ // Old undirected links have no intrinsic direction. Orient sources and sinks first.
+ for(const e of s.edges){
+  const a=node(e.a),b=node(e.b)
+  if(a.k===4||b.k<2)[e.a,e.b]=[e.b,e.a]
+ }
+ s.version=3;s.run=null
+ if(!s.won)s.accuracy=0
+ else s.reward=2
+}
+function fresh(){
+ const layout=[[0,92,48],[1,268,48],[2,53,160],[3,307,160],[4,180,207],[3,102,288],[2,262,288],[5,180,108],[5,183,372]]
+ return {version:3,nodes:layout.map(([k,x,y],id)=>({id,k,x,y,lv:1,xp:0})),edges:[],stage:0,points:2,age:0,accuracy:0,extra:0,serial:9,won:false,free:false}
+}
+const node=id=>s.nodes.find(n=>n.id===id)
+const edge=(a,b)=>s.edges.find(e=>e.a===a&&e.b===b||e.b===a&&e.a===b)
+const around=id=>s.edges.filter(e=>e.a===id||e.b===id).map(e=>e.a===id?e.b:e.a)
+const capacity=()=>100+20*s.extra+10*s.stage
+function connect(a,b){
+ if(a===b||!node(a)||!node(b))return 'Выберите другой нейрон'
+ if(node(a).k===4)return 'Ядро принимает сигнал. Проведите к нему.'
+ if(node(b).k<2)return 'Начните со зрения или слуха'
+ const old=edge(a,b)
+ if(old){
+  if(!old.sleep&&old.a===a)return 'Связь уже есть'
+  old.a=a;old.b=b
+  old.sleep=false;old.manual=true;old.idle=0;return ''
+ }
+ s.edges.push({a,b,w:.1,idle:0})
+ return ''
+}
+function disconnect(e){s.edges=s.edges.filter(l=>l!==e)}
+function strengthen(n){
+ if(n.lv>=3)return 'Достигнут третий уровень'
+ if(s.points<1)return 'Нужна 1 искра. Завершите задачу.'
+ s.points--;n.lv++;n.xp=0;return ''
+}
+function fuse(a,b){
+ if(a===b||a.k!==b.k||a.k===4)return 'Объединяйте нейроны одного цвета'
+ if(b.lv>=3)return 'Этот нейрон уже достиг предела'
+ if(a.k!==5&&s.nodes.filter(n=>n.k===a.k).length<=1)return 'Последний нейрон этого типа'
+ const ids=[...new Set([...around(a.id),...around(b.id)])].filter(i=>i!==a.id&&i!==b.id)
+ const links=ids.map(i=>{
+  const pair=[edge(i,a.id),edge(i,b.id)].filter(Boolean)
+  const best=pair.sort((x,y)=>y.w-x.w)[0]
+  return {...best,a:best.a===i?i:b.id,b:best.b===i?i:b.id,sleep:pair.every(e=>e.sleep)}
+ })
+ s.edges=s.edges.filter(e=>![e.a,e.b].some(i=>i===a.id||i===b.id)).concat(links)
+ s.nodes=s.nodes.filter(n=>n!==a);b.lv++;b.xp=0
+ return ''
+}
+function addNode(x,y){
+ if(s.nodes.filter(n=>n.k<6).length>=12)return 'Максимум 12 нейронов'
+ if(!s.points)return 'Нужна 1 искра'
+ s.nodes.push({id:s.serial++,x,y,k:5,xp:0,lv:1});s.points--;return ''
+}
+function vacant(){
+ let best=-1,spot
+ for(let x=40;x<=320;x+=12)for(let y=40;y<=372;y+=12){
+  const score=Math.min(...s.nodes.map(n=>Math.hypot(n.x-x,n.y-y)))
+  if(score>best){best=score;spot={x,y}}
+ }
+ return spot
+}
+function unlock(){
+ for(const k of [6,7,8]){
+  if(s.stage<[2,3,5][k-6]||s.nodes.some(n=>n.k===k))continue
+  s.nodes.push({id:s.serial++,k,...vacant(),lv:1,xp:0})
+ }
+}
+function advance(){
+ for(const e of s.edges){e.manual=false}
+ if(s.stage===tasks.length-1){s.free=true;s.points+=5}
+ else s.stage++
+ unlock()
+ s.accuracy=0;s.won=false;s.reward=0;s.run=null
+}
+function reinforce(e){
+ if(e.w>=.999)return 'Связь уже максимальной силы'
+ if(!s.points)return 'Нужна 1 искра'
+ s.points--;e.w=Math.min(1,e.w+.45);e.trained=true;e.idle=0
+ return ''
+}
+const bandwidth=n=>n.lv+1
+function signals(){
+ const goals=tasks[s.stage][3],best=goals.map(()=>null)
+ const sources=new Set(goals.map(g=>g[0])),reached=new Set()
+ const live=new Set(),active=new Set(),adj=new Map(s.nodes.map(n=>[n.id,[]]))
+ for(const e of s.edges)if(!e.sleep)adj.get(e.a).push([node(e.b),e])
+ // Pick one useful path per skill. Duplicate skills never multiply the score.
+ function visit(path,links,quality){
+  const last=path.at(-1)
+  if(last.k===4){
+   const source=path[0].k
+   reached.add(source)
+   const score=quality/links.length-.18*(links.length-2)
+   goals.forEach(([sensor,k],i)=>{
+    if(sensor===source&&path.some(n=>n.k===k)&&(!best[i]||best[i].score<score))
+     best[i]={score,links,path:path.map(n=>n.id)}
+   })
+   return
+  }
+  for(const [n,e] of adj.get(last.id)){
+   if(n.k<2||n.k===5||path.includes(n)||(links.length>=4&&n.k!==4))continue
+   visit([...path,n],[...links,e],quality+e.w+.1*(n.lv-1))
+  }
+ }
+ for(const n of s.nodes)if(sources.has(n.k))visit([n],[],0)
+ const found=best.filter(Boolean),used=new Set(found.flatMap(p=>p.links))
+ for(const e of s.edges){
+  if(e.sleep)continue
+  if(s.free||used.has(e)||e.manual||(!e.trained&&(e.idle||0)<10)||node(e.b).k===5)live.add(e)
+ }
+ const counts=new Map()
+ for(const e of live)for(const id of [e.a,e.b]){
+  active.add(id);counts.set(id,(counts.get(id)||0)+1)
+ }
+ const load=live.size*10+s.edges.filter(e=>e.trained&&!e.sleep&&!live.has(e)).length
+ const excess=n=>Math.max(0,(counts.get(n.id)||0)-bandwidth(n))
+ const crowded=s.nodes.filter(excess)
+ const stress=crowded.reduce((v,n)=>v+excess(n),0)
+ const complete=reached.size===sources.size
+ const skills=goals.reduce((v,g,i)=>v+(best[i]?g[2]:0),0)
+ const paths=found.map(p=>p.path)
+ const sequence=paths.some(p=>p.some((id,i)=>[3,6,8].includes(node(id).k)&&p.slice(i+1).some(j=>node(j).k===2)))
+ const strength=[...used].reduce((v,e)=>v+e.w-.1,0)/(used.size||1)
+ const base=[40,40,36,34,34,30][s.stage]
+ const raw=base+skills+(sequence?8:0)+strength*6-stress*3
+ const accuracy=reached.size?Math.min(complete?100:45,Math.max(1,Math.round(raw))):0
+ const reward=accuracy>=90?3:accuracy>=70?2:accuracy>=50?1:0
+ const depth=Math.max(2,...paths.map(p=>p.length-1))
+ const branches=new Set(paths.map(p=>p[1])).size
+ const seconds=Math.max(5,Math.round(tasks[s.stage][2]*(1+.32*(depth-2)+.14*stress)*
+  Math.max(1,load/capacity())/(1+.3*Math.max(0,branches-1)+.35*strength)))
+ return {live,active,used,best,load,counts,crowded,accuracy,reward,seconds,ready:reached.size>0,complete}
+}
+function preview(a,b){
+ const original=s.edges
+ try{
+  s.edges=original.map(e=>({...e}))
+  const error=connect(a,b)
+  return error?{error}:signals()
+ }finally{s.edges=original}
+}
+function startRun(flow){
+ if(!flow.ready||s.won||s.run||s.free)return
+ const {seconds,accuracy,reward,load}=flow
+ s.run={seconds,accuracy,reward,load,elapsed:0}
+}
+function cluster(dt,flow){
+ for(const e of flow.used){
+  if(e.w<.45)continue
+  const a=node(e.a),b=node(e.b),dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
+  if(d<100)continue
+  const step=dt*e.w*Math.min(1.4,(d-100)*.03)/d
+  for(const [n,sign] of [[a,1],[b,-1]]){
+   if(n.k===4)continue
+   const x=n.x+sign*step*dx,y=n.y+sign*step*dy
+   if(s.nodes.every(m=>m===n||Math.hypot(x-m.x,y-m.y)>85)){n.x=x;n.y=y}
+  }
+ }
+}
+function train(dt,flow){
+ if(!s.free&&(!s.run||s.won))return []
+ const changes=[]
+ s.age+=dt
+ for(const e of s.edges){
+  if(flow.used.has(e)||s.free&&flow.live.has(e)){
+   e.w=Math.min(1,e.w+dt*.075);e.idle=0;e.trained=true
+  }else if(!e.manual||e.sleep){
+   e.idle=(e.idle||0)+dt
+   if(e.idle>(e.trained?90:15))e.w-=dt*(e.trained?.004:.006)
+   if(e.w<=0){disconnect(e);changes.push('Слабая связь угасла')}
+  }
+ }
+ for(const n of s.nodes){
+  if(!flow.active.has(n.id)||(n.lv===3&&n.k!==5))continue
+  n.xp+=dt
+  if(n.k===5&&n.xp>=3){
+   const source=around(n.id).map(node).find(m=>m.k<4&&flow.live.has(edge(n.id,m.id)))
+   if(source){n.k=source.k===0||source.k===2?2:3;n.xp=0;changes.push('Новый нейрон · '+kinds[n.k])}
+  }else if(n.k!==5&&n.xp>=14*n.lv){
+   n.xp=0;n.lv++;changes.push(kinds[n.k]+' · уровень '+n.lv)
+  }
+ }
+ if(s.run){
+  const run=s.run
+  run.elapsed+=dt
+  if(run.elapsed>=run.seconds){
+   s.accuracy=run.accuracy;s.reward=run.reward;s.points+=run.reward
+   s.won=run.reward>0;s.run=null
+  }
+ }
+ return changes
+}
+
+// Layered value noise creates a stationary band of interstellar dust.
+function galaxy(c){
+ let seed=7331
+ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ let table=Float32Array.from({length:65536},rand)
+ function noise(x,y){
+  const ix=Math.floor(x),iy=Math.floor(y),k=(ix+iy*256)&65535
+  x-=ix;y-=iy;x*=x*(3-2*x);y*=y*(3-2*y)
+  return (table[k]*(1-x)+table[(k+1)&65535]*x)*(1-y)+(table[(k+256)&65535]*(1-x)+table[(k+257)&65535]*x)*y
+ }
+ const w=Math.floor(W),h=Math.floor(H),off=document.createElement('canvas')
+ off.width=w;off.height=h
+ const g=off.getContext('2d'),im=g.createImageData(w,h)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let u=x/w,v=y/h,f=0
+  for(let k=1;k<=64;k*=2)f+=(noise(u*k*4+24,v*k*4+4)-.5)/k**.7
+  const d=v+.65*u-.8+f*.36
+  const a=.52*Math.exp(-d*d*14)*(.58+f)**2
+  const b=.42*Math.exp(-Math.abs(d)*10)*(.5+rand()*.45)
+  const j=(x+w*y)*4,grain=rand()*4
+  im.data[j]=5+grain+a*(20+80*u)+b*33
+  im.data[j+1]=8+grain+a*(50-35*u)+b*42
+  im.data[j+2]=26+grain+a*104+b*86
+  im.data[j+3]=255
+ }
+ g.putImageData(im,0,0);c.drawImage(off,0,0,W,H)
+ for(let i=0;i<w*h/65;i++){
+  c.fillStyle='rgba(220,229,255,'+rand()**2*.85+')'
+  const z=rand()**4*1.15+.45;c.fillRect(rand()*w,rand()*h,z,z)
+ }
+ dust=Array.from({length:100},()=>[rand()*W,rand()*H,rand()*5])
+ const shade=c.createLinearGradient(0,0,0,H)
+ shade.addColorStop(0,'#090d22e0');shade.addColorStop(.18,'transparent');shade.addColorStop(.8,'transparent');shade.addColorStop(1,'#0c1028ee')
+ c.fillStyle=shade;c.fillRect(0,0,W,H)
+}
+function halo(x,y,r,color){
+ let g=ctx.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
+ ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)
+}
+function dot(x,y,r,color){
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
+}
+let W,H,ctx,dust=[],base=1,t=0,zoom=1,pan={x:0,y:0},flash=[]
+const field=document.getElementById('field'),net=document.getElementById('net')
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
+const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
+const project=p=>({x:W/2+(p.x-180)*base*zoom+pan.x,y:H/2+(p.y-210)*base*zoom+pan.y})
+const world=p=>({x:180+(p.x-W/2-pan.x)/base/zoom,y:210+(p.y-H/2-pan.y)/base/zoom})
+const position=n=>drag?.mode==='move'&&n===drag.n?drag.p:project({x:n.x+2*Math.sin(n.id*4+t*.71),y:n.y+2*Math.cos(n.id*2+t*.55)})
+function resize(){
+ W=field.clientWidth;H=field.clientHeight
+ if(!W||!H)return
+ base=Math.min(W/360,H/420)
+ const dpr=Math.min(2,devicePixelRatio)
+ for(const el of [document.getElementById('bg'),net]){
+  el.width=W*dpr;el.height=H*dpr
+  ctx=el.getContext('2d');ctx.scale(dpr,dpr)
+ }
+ galaxy(document.getElementById('bg').getContext('2d'))
+ center()
+}
+function center(){zoom=1;pan={x:0,y:0}}
+function panLimit(){
+ pan.x=clamp(pan.x,-165*base*zoom,165*base*zoom)
+ pan.y=clamp(pan.y,-195*base*zoom,195*base*zoom)
+}
+function focusAt(p,origin,z){
+ zoom=clamp(z,.72,3.2)
+ pan.x=p.x-W/2-(origin.x-180)*base*zoom
+ pan.y=p.y-H/2-(origin.y-210)*base*zoom
+ panLimit()
+}
+const art=[
+ 'M2 12Q12 -2 22 12Q12 26 2 12Z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ 'M2 10v4m5-9v14m5-17v20m5-16v12m5-9v6',
+ 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ 'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
+ 'M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z',
+ 'M12 5v14M5 12h14',
+ 'M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+ 'M3 5l7 7-7 7m9-14 7 7-7 7',
+ 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M9 10v1m6-1v1m-6 4q3 3 6 0'
+]
+const marks=art.map(p=>new Path2D(p))
+function stroke(c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
+function line(p,q,c,w=1){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);stroke(c,w)}
+function pop(n){const p=position(n);flash.push({...p,ts:t,c:colors[n.k]})}
+// Pick a shallow arc that clears intervening cells. Both touch and paint use this polyline.
+const curves=new WeakMap()
+function trace(e){
+ const a=position(node(e.a)),b=position(node(e.b)),dx=b.x-a.x,dy=b.y-a.y
+ const size=base*zoom,d=Math.hypot(dx,dy)||1
+ const cached=curves.get(e)
+ let bend=cached?.bend||0
+ if(!cached||cached.size!==size||cached.time+.5<t||cached.count!==s.nodes.length){
+  let best=Infinity
+  for(const offset of [0,26,-26,48,-48,72,-72,96,-96]){
+   let cost=Math.abs(offset)*.08+(offset===bend?0:3)
+   for(const n of s.nodes){
+    if(n.id===e.a||n.id===e.b)continue
+    const p=position(n),u=((p.x-a.x)*dx+(p.y-a.y)*dy)/(d*d)
+    if(u<=0||u>=1)continue
+    const side=((p.y-a.y)*dx-(p.x-a.x)*dy)/(d*size)
+    const gap=Math.abs(side-offset*4*u*(1-u))
+    cost+=Math.max(0,(n.k===4?48:37)-gap)
+   }
+   if(cost<best){best=cost;bend=offset}
+   if(cost===0)break
+  }
+  curves.set(e,{size,time:t,count:s.nodes.length,bend})
+ }
+ const corner=project({x:14,y:14}),end=project({x:346,y:406})
+ return Array.from({length:21},(_,i)=>{
+  const f=i/20,h=bend*size*4*f*(1-f)/d
+  const x=a.x+dx*f-dy*h,y=a.y+dy*f+dx*h
+  if(drag?.mode==='move')return {x,y}
+  return {x:clamp(x,corner.x,end.x),y:clamp(y,corner.y,end.y)}
+ })
+}
+function pathLine(points,color,width){
+ ctx.beginPath();ctx.moveTo(points[0].x,points[0].y)
+ for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y)
+ stroke(color,width)
+}
+function wire(points,color,weight,active){
+ const p=points[0],q=points.at(-1)
+ const g=ctx.createLinearGradient(p.x,p.y,q.x,q.y)
+ g.addColorStop(0,color);g.addColorStop(1,active?'#aeffce':'#88afff')
+ ctx.globalAlpha=active?.14:.06;pathLine(points,g,8+weight*4)
+ ctx.globalAlpha=active?.92:.52;pathLine(points,g,1.3+weight*2.4)
+ ctx.globalAlpha=1
+ if(!active||(!s.run&&!s.free))return
+ for(let j=0;j<2;j++){
+  const f=(t*.72+j*.5)%1*(points.length-1),i=Math.floor(f)
+  const a=points[i],b=points[i+1],x=a.x+(b.x-a.x)*(f-i),y=a.y+(b.y-a.y)*(f-i)
+  halo(x,y,15,color);dot(x,y,2.6,'white')
+ }
+}
+function neuron(n,active,target){
+ const {x,y}=position(n),c=colors[n.k],sz=clamp(base*zoom,.74,2.4)
+ const r=(n.k===4?27:n.k===5?15:20)*sz*(1+.02*Math.sin(t*3+n.id))+(n.lv-1)*1.3
+ const chosen=selected===n||target===n
+ const el=document.getElementById('node'+n.id)
+ if(el){el.style.left=x+'px';el.style.top=y+'px'}
+ if(x< -100||x>W+100||y< -100||y>H+100)return
+ ctx.save();ctx.translate(x,y)
+ ctx.globalCompositeOperation='lighter'
+ halo(0,0,r*3.4,c+(active?'82':'47'))
+ // Fine branching dendrites around the cell membrane.
+ for(let i=0;i<13;i++){
+  const a=i*2.4+n.id+.06*Math.sin(i+t),l=r*(1.65+.55*Math.sin(i*9+n.id))
+  ctx.save();ctx.rotate(a)
+  ctx.beginPath();ctx.moveTo(r*.82,0);ctx.quadraticCurveTo(r*1.3,-r*.27,l,r*.12);stroke(c+'69',.8)
+  ctx.beginPath();ctx.moveTo(l*.82,-r*.045);ctx.lineTo(l*.98,-r*.23);stroke(c+'55',.65)
+  dot(l,r*.12,1+Math.sin(t+i)*.44,c+'ae')
+  ctx.restore()
+ }
+ if(active||chosen){
+  ctx.beginPath();ctx.arc(0,0,r+5+(t*12%12),0,Math.PI*2)
+  ctx.globalAlpha=1-(t%1);stroke(c,1.4);ctx.globalAlpha=1
+ }
+ ctx.globalCompositeOperation='source-over'
+ const g=ctx.createRadialGradient(-r*.2,-r*.25,0,0,0,r)
+ g.addColorStop(0,'#101330');g.addColorStop(.62,'#171934');g.addColorStop(.88,c+'c0');g.addColorStop(1,c)
+ dot(0,0,r,g)
+ ctx.beginPath();ctx.arc(0,0,r,0,2*Math.PI);stroke(chosen?'white':c,chosen?3:1)
+ if(chosen){ctx.beginPath();ctx.arc(0,0,r+6,0,Math.PI*2);stroke('#fff',1.5)}
+ if(n.k===4){
+  ctx.beginPath();ctx.ellipse(0,0,r*1.6,r*.45,-.4,0,2*Math.PI);stroke(c+'ac')
+ }
+ ctx.save();ctx.scale(r/18,r/18);ctx.translate(-12,-12);ctx.strokeStyle='#fff';ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=1.75;ctx.stroke(marks[n.k]);ctx.restore()
+ for(let i=0;i<n.lv;i++)dot((i-(n.lv-1)/2)*6,-r-6,2,c)
+ if(zoom>1.45){
+  for(let i=0;i<12;i++){
+   const a=t*.6+i*.524
+   dot(Math.cos(a)*r*.78,Math.sin(a)*r*.78,1.8,'#fff')
+  }
+ }
+ ctx.font='600 '+clamp(12*sz,11,15)+'px system-ui';ctx.textAlign='center'
+ ctx.lineWidth=4;ctx.strokeStyle='#080b1dee';ctx.lineJoin='round'
+ const label=kinds[n.k]+(n.lv>1?' '+n.lv:'')
+ ctx.strokeText(label,0,r+17);ctx.fillStyle='#f8fbff';ctx.fillText(label,0,r+17)
+ ctx.restore()
+}
+function arrow(points,color){
+ const p=points[10],q=points[11]
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(q.y-p.y,q.x-p.x))
+ ctx.beginPath();ctx.moveTo(-5,-6);ctx.lineTo(5,0);ctx.lineTo(-5,6)
+ ctx.lineJoin='round';stroke('#090f28',6);stroke(color,2.8)
+ ctx.restore()
+}
+function draw(flow){
+ ctx.clearRect(0,0,W,H)
+ for(const [x,y,z] of dust){
+  ctx.globalAlpha=.45+.4*Math.cos(t+z*4)
+  dot((W+x+pan.x*.08)%W,(H+y+pan.y*.08)%H,1,'#d4eeff')
+ }
+ ctx.globalAlpha=1
+ for(const e of [...s.edges].sort((a,b)=>Number(flow.live.has(a))-Number(flow.live.has(b)))){
+  const points=trace(e)
+
+  if(flow.live.has(e))wire(points,'#54ffcc',e.w,true)
+  else if(e.trained&&!e.sleep)wire(points,'#438aff',e.w,false)
+  else{
+   ctx.setLineDash([4,6]);pathLine(points,'#b7c6f97a',1.3);ctx.setLineDash([])
+  }
+  arrow(points,flow.live.has(e)?'#8dffe1':e.sleep?'#9dabc0':'#97baff')
+ }
+ if(drag?.mode==='wire')wire([position(drag.n),drag.target?position(drag.target):drag.p],colors[drag.n.k],.3,true)
+ if(drag?.mode==='line'){
+  const {start,connection:e}=drag
+  pathLine(trace(e),'#ffabb8',3)
+  ctx.beginPath();ctx.arc(start.x,start.y,18,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,(performance.now()-drag.since)/550))
+  stroke('#ff819d',3)
+ }
+ for(const n of s.nodes){
+  neuron(n,flow.active.has(n.id),drag?.target)
+  if(flow.crowded.includes(n)){
+   const p=position(n),r=(n.k===4?26:20)*clamp(base*zoom,.74,2.4)
+   dot(p.x+r,p.y-r,8,'#ff946d')
+   ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#10122a';ctx.fillText('!',p.x+r,p.y-r+4)
+  }
+ }
+ flash=flash.filter(f=>t-f.ts<.65)
+ for(const f of flash){
+  const v=(t-f.ts)/.65
+  ctx.globalAlpha=1-v
+  for(let i=0;i<16;i++)dot(f.x+Math.cos(i*2.4)*v*80,f.y+Math.sin(i*2.4)*v*80,2,f.c)
+ }
+ ctx.globalAlpha=1
+}
+
+// Never read the release pointer from the offline game cache.
+async function latestVersion(){
+ const response=await fetch('./latest.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout?.(8000)})
+ if(!response.ok)throw Error('Release unavailable')
+ const {version}=await response.json()
+ if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Invalid release')
+ return version
+}
+function newer(a,b){
+ return a.localeCompare(b,'en',{numeric:true})>0
+}
+function workerVersion(worker){
+ return new Promise(resolve=>{
+  if(!worker)return resolve(null)
+  const channel=new MessageChannel()
+  function done(value){clearTimeout(timer);channel.port1.close();resolve(value)}
+  const timer=setTimeout(()=>done(null),1500)
+  channel.port1.onmessage=({data})=>done(data)
+  worker.postMessage('version',[channel.port2])
+ })
+}
+async function installRelease(version,force=false){
+ const sw=navigator.serviceWorker
+ const current=await workerVersion(sw.controller)
+ if(current&&(newer(current,version)||current===version&&!force))return current
+ const url='./sw.js?v='+version+(force?'&check='+Date.now():'')
+ const reg=await sw.register(url,{updateViaCache:'none'})
+ for(let i=0;i<150;i++){
+  if(sw.controller&&sw.controller===reg.active&&reg.active.state==='activated'){
+   const active=await workerVersion(reg.active)
+   if(active&&(active===version||newer(active,version)))return active
+  }
+  await new Promise(resolve=>setTimeout(resolve,120))
+ }
+ throw Error('Activation timed out')
+}
+
+const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
+$('version').textContent='v'+BRAIN_VERSION
+const key='living.network.1'
+let s=fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,pendingLink,holdTimer,lastTap,toastTimer,radialNode,installPrompt
+try{
+ const data=JSON.parse(localStorage.getItem(key))
+ if(data)({s,sound,vibration}=data)
+}catch{}
+if(!s.version){
+ if(s.won)advance()
+ s.accuracy=0
+ for(const e of s.edges)e.trained=e.w>.2
+ s.version=2
+}
+migrate()
+unlock()
+function save(){try{localStorage.setItem(key,JSON.stringify({s,sound,vibration}))}catch{}}
+function buzz(ms=18){if(vibration&&navigator.vibrate)navigator.vibrate(ms)}
+function toast(text){
+ $('toast').textContent=text;clearTimeout(toastTimer)
+ toastTimer=setTimeout(()=>$('toast').textContent='',2300)
+}
+const glyph={
+ menu:'M4 6h16M4 12h16M4 18h16',play:'M6 3l14 9-14 9z',pause:'M8 5v14M16 5v14',
+ add:'M9 3a6 6 0 1 0 .01 0M18 12v10m-5-5h10',
+ cut:'M9 6a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M9 18a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M8 8l13 12M8 16 21 4',
+ evolve:'M12 2l5 5-5 5-5-5zM12 12v4M5 19v-3h14v3M3 19h4v3H3zM17 19h4v3h-4z',
+ center:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v6m0 10v6M1 12h6m10 0h6',
+ up:'M12 20V4M5 11l7-7 7 7',info:'M12 11v6m0-11v1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+ clear:'M4 4l16 16M4 20 20 4'
+}
+const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name==='pause'?3.5:1.9}" stroke-linecap="round" stroke-linejoin="round"><path d="${glyph[name]}"/></svg>`
+for(const [i,text] of Object.entries({add:'Нейрон',evolve:'Эволюция',center:'В центр'}))$(i).innerHTML=icon(i)+text
+$('menu').innerHTML=icon('menu')
+function modal(title,html){
+ flushTap()
+ closeRadial()
+ $('toast').textContent=''
+ document.querySelector('article').innerHTML=`<div class="row"><h2>${title}</h2><button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button></div>`+html
+ if(!dlg.open)dlg.showModal()
+ dlg.scrollTop=0
+}
+function button(title,desc,action){return `<button class="choice" onclick="${action}">${title}${desc?'<span>'+desc+'</span>':''}</button>`}
+function update(){
+ const task=tasks[s.stage],run=s.run
+ const view=run||flow,accuracy=s.won?s.accuracy:view.accuracy
+ const stars=s.won?s.reward:view.reward
+ $('links').textContent='⚡ '+view.load+' / '+capacity()
+ $('links').style.color=view.load>capacity()?'#ffa58a':''
+ $('goal').textContent=s.free?'∞':'★'.repeat(stars)+'☆'.repeat(3-stars)
+ $('metrics').textContent=s.free?'Свободная сеть':(s.won?'Итог':run?'Обучение':'Точность')+' · '+accuracy+'%'+(s.won?'':run?' · осталось '+Math.ceil(run.seconds-run.elapsed)+' с':flow.ready?' · '+flow.seconds+' с':'')
+ $('fill').style.width=(s.free?100:run?run.elapsed/run.seconds*100:accuracy)+'%'
+ $('result').textContent=s.free?'Свободный режим':s.won?'✓ '+task[1]:run?'Остановить':paused?'Продолжить':'Запустить обучение'
+ $('result').disabled=s.free||(!paused&&!run&&!s.won&&!flow.ready)
+ $('result').classList.toggle('stop',!!run)
+ $('zoom').textContent=Math.round(zoom*100)+'%'
+ tips()
+}
+function refresh(){
+ flow=signals()
+ $('pause').innerHTML=icon(paused?'play':'pause')
+ $('balance').textContent=s.points+' ✦'
+ $('chapter').textContent=s.free?'Песочница':'Опыт 0'+(s.stage+1)+' / 0'+tasks.length
+ $('title').textContent=tasks[s.stage][0]
+ $('hint').classList.toggle('active',s.won||!!selected)
+ $('hint').textContent=s.won?'Дальше →':selected?'Свойства':s.free?'Правила':'Задача'
+ for(const id of ['evolve','add','balance'])$(id).disabled=!!s.run||s.won
+ $('targets').innerHTML=s.nodes.map(n=>`<button id="node${n.id}" aria-label="${kinds[n.k]}, уровень ${n.lv}" onclick="if(event.detail===0)tap(node(${n.id}))"></button>`).join('')
+ update();save()
+}
+function tips(){
+ const goals=tasks[s.stage][3]
+ const missing=goals.filter((g,i)=>!flow.best[i]).sort((a,b)=>b[2]-a[2])[0]
+ let tip=flow.reward===3?'Отличный прогноз. Запустите обучение, чтобы получить 3 искры.':'Навыки подключены. Попробуйте поставить логику перед памятью.'
+ if(missing)tip=kinds[missing[0]]+' → '+kinds[missing[1]]+' → Ядро · навык даёт +'+missing[2]+' п. п. Можно добавить другие узлы.'
+ if(!s.stage&&!flow.best[0])tip=s.edges.some(e=>!e.sleep&&e.a===0&&node(e.b).k===2)?'Теперь проведите от этой памяти к золотому ядру.':'Проведите от голубого глаза к зелёной памяти.'
+ if(s.stage===5&&!flow.complete)tip='В ядро должны прийти и изображение, и звук.'
+ if(flow.crowded.length)tip='Перегрузка · '+kinds[flow.crowded[0].k]+'. Усильте узел или усыпите лишнюю связь.'
+ if(flow.load>capacity())tip='Не хватает мощности. Усыпите лишние связи или купите мощность.'
+ if(flow.ready&&!flow.reward)tip='Провал ниже 50%. '+tip
+ if(selected)tip=kinds[selected.k]+' · нагрузка '+(flow.counts.get(selected.id)||0)+'/'+bandwidth(selected)+'. '+details[selected.k]
+ if(s.free)tip='Экспериментируйте со связями. Направление задаёт ваш жест.'
+ if(s.run)tip='Обучение запущено. Чтобы изменить сеть, остановите запуск.'
+ if(s.won)tip='Результат подтверждён. Награда · '+s.reward+' ✦'
+ if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
+ if($('tip').textContent!==tip)$('tip').textContent=tip
+}
+function help(){
+ const [name,,,goals,hint]=tasks[s.stage]
+ const rows=goals.map(([a,b,w],i)=>'<p>'+(flow.best[i]?'✓ ':'○ ')+kinds[a]+' · <b style="color:'+colors[b]+'">'+kinds[b]+'</b> · +'+w+' п. п.</p>').join('')
+ modal(name,'<p>'+hint+'</p><b>Вклад в точность</b>'+rows+'<p>Начните со зрения или слуха и доведите сигнал до ядра. Учитывается лучший путь для каждого навыка. Повторы не дают очков.</p><p>Логика, свет или лица перед памятью дают +8 п. п. Параллельные ветви ускоряют обработку. Допустимо до четырёх промежуточных узлов.</p><p>От 50% — 1 ✦ · от 70% — 2 ✦ · от 90% — 3 ✦. Ниже 50% можно повторить опыт без награды.</p>'+button('Жесты и мощность','','instructions()'))
+}
+function delta(before,after){
+ if(after.error)return after.error
+ const diff=after.accuracy-before.accuracy
+ const time=after.seconds-before.seconds
+ const sign=n=>(n>0?'+':'')+n
+ if(!after.ready)return before.ready?'Путь к ядру потерян':'Продолжите путь к ядру'
+ if(!before.ready)return 'Точность '+after.accuracy+'% · '+after.seconds+' с'
+ if(!diff&&!time)return 'Прогноз без изменений'
+ return sign(diff)+' п. п. · '+after.accuracy+'% · '+(before.ready?sign(time):after.seconds)+' с'
+}
+function showPreview(){
+ const el=$('preview')
+ const target=drag?.mode==='wire'&&drag.target
+ el.hidden=!target
+ if(!target)return
+ const next=preview(drag.n.id,target.id)
+ el.textContent=delta(flow,next)
+ el.style.color=next.error||next.accuracy<flow.accuracy?'#ffa39d':next.accuracy>flow.accuracy?'var(--mint)':'var(--gold)'
+}
+function instructions(){
+ modal('Управление',`<p>Сигнал идёт по стрелке от первого узла ко второму. Проведите в обратную сторону между навыками, чтобы развернуть связь. Зрение и слух только отправляют сигнал, ядро только принимает. Можно также коснуться двух узлов по очереди.</p><p>У узла первого уровня два активных соединения. За каждое лишнее сеть теряет 3 п. п. точности и работает медленнее. Каждый уровень добавляет одно соединение.</p>
+ <p>Коснитесь линии, чтобы усыпить или включить её. Двойное касание укрепляет связь за 1 ✦. Удерживайте линию полсекунды для удаления.</p>
+ <p style="color:#76ffe1">Зелёная · активна, 10 ⚡</p><p style="color:#82abff">Синяя · обучена, 1 ⚡</p><p>Пунктир · спит, 0 ⚡. Ненужные линии со временем исчезают. Обученные сохраняются дольше и возвращаются в работу сами. Усыплённые вручную нужно включить касанием.</p>
+ <p>Сильные связи ускоряют обучение. При перегрузке обучение замедляется. За каждый опыт спонсор даёт ещё 10 ⚡.</p>
+ <p>Дважды коснитесь нейрона для усиления. Удерживайте для меню или перетащите на узел того же цвета для слияния. Белые нейроны перенимают память или логику от соседей.</p>
+ <p>Двигайте фон одним пальцем, двумя меняйте масштаб.</p><button class="cta" onclick="dlg.close()">К сети</button>`)
+}
+function evolution(){
+ modal('Эволюция · '+s.points+' ✦','<p>Загрузка '+flow.load+' из '+capacity()+' ⚡. Активных связей — '+flow.live.size+'. Мощность растёт после каждого успешного опыта.</p>'+
+ button('Добавить 20 ⚡ · 2 ✦','Улучшений '+s.extra+' из 4','expand()')+
+ button('Создать нейрон · 1 ✦','Обычных нейронов '+s.nodes.filter(n=>n.k<6).length+' из 12','newNode()')+
+ button('Жесты и мощность','','instructions()')+
+ button('Сбросить соединения','Уровни и положение нейронов сохранятся','confirmClear()'))
+}
+function confirmClear(){
+ modal('Убрать все связи?','<p>Обучение текущего опыта начнётся заново. Искры и нейроны сохранятся.</p><button class="cta" onclick="clearEdges()">Сбросить связи</button>')
+}
+function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;dlg.close();clearSelection();refresh()}
+function expand(){
+ if(s.extra>=4||s.points<2){dlg.close();toast(s.extra>=4?'Лимит уже максимальный':'Нужно 2 искры');return}
+ s.extra++;s.points-=2;dlg.close();refresh();buzz()
+}
+function newNode(){
+ dlg.close()
+ const {x,y}=vacant()
+ const error=addNode(x,y)
+ if(error)return toast(error)
+ clearSelection();center();refresh();pop(s.nodes.at(-1));inspect(s.nodes.at(-1))
+}
+function inspect(n,linksOnly=false){
+ const specialize=n.k===5?button('Сделать памятью','','specialize('+n.id+',2)')+button('Сделать логикой','','specialize('+n.id+',3)'):''
+ const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(id).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
+ if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
+ modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button('Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+}
+function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
+function removeLink(a,b){disconnect(edge(a,b));dlg.close();clearSelection();refresh();buzz()}
+function upgrade(n){
+ const error=strengthen(n)
+ dlg.close();clearSelection()
+ if(error){toast(error);refresh();return}
+ pop(n);buzz();refresh();toast(kinds[n.k]+' · уровень '+n.lv)
+}
+function next(){
+ if(!s.won)return
+ advance()
+ clearSelection();dlg.close();center();refresh()
+}
+function victory(){
+ clearSelection();refresh();chime();buzz([30,50,30])
+ const end=s.stage===tasks.length-1
+ modal(end?'Разум пробудился':'Опыт завершён',`<p>${tasks[s.stage][0]} · ${s.accuracy}%</p><h2 style="color:var(--mint)">${tasks[s.stage][1]}</h2>
+ <p>+${s.reward} ✦ ${end?'':'· +10 ⚡'} · ${s.nodes.length} нейронов · ${s.edges.length} связей</p>
+ <button class="cta" onclick="next()">${end?'Свободный режим':'Дальше · '+tasks[s.stage+1][0]}</button>`)
+}
+$('result').onclick=()=>{
+ if(s.won)return next()
+ if(paused){paused=false;refresh();return}
+ cancelGesture();clearSelection()
+ if(s.run){s.run=null;toast('Запуск остановлен')}
+ else startRun(signals())
+ refresh()
+}
+function menu(){
+ modal('Живой мозг · v'+BRAIN_VERSION,button('Как играть','Жесты и обучение','instructions()')+
+ button('Музыка · '+(sound?'вкл.':'выкл.'),'','toggleSound()')+
+ (navigator.vibrate?button('Вибрация · '+(vibration?'вкл.':'выкл.'),'','vibration=!vibration;save();buzz();menu()'):'')+
+ button('Установить на Android',navigator.serviceWorker?.controller?'Офлайн-режим готов':'Откройте в Chrome','installApp()')+
+ button('Начать заново','','restart()')+'<a href="../cosmos.html">К «Созвездию» ↗</a>')
+}
+function toggleSound(){sound=!sound;music(sound);save();menu()}
+function restart(){modal('Начать заново?','<p>Текущая сеть будет сброшена. Другие прототипы сохранятся.</p><button class="cta" onclick="reset()">Новая сеть</button>')}
+function reset(){s=fresh();paused=false;dlg.close();clearSelection();center();refresh()}
+async function installApp(){
+ if(installPrompt){
+  const event=installPrompt;installPrompt=null;dlg.close();await event.prompt();return
+ }
+ modal('Установка',matchMedia('(display-mode: standalone)').matches?'<p>Вы уже в приложении.</p>':'<p>Откройте игру в Chrome на Android. Нажмите ⋮ → «Добавить на главный экран» → «Установить». Названия пунктов зависят от версии Chrome.</p><p>Для игры без сети дождитесь первого запуска с интернетом. Прогресс хранится в этом браузере.</p>')
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e})
+$('release').onclick=()=>{
+ modal('Живой мозг · v'+BRAIN_VERSION,
+  '<p>При подключении к интернету игра обновляется автоматически. Прогресс хранится на этом устройстве.</p>'+
+  button('Проверить обновления','Требуется интернет', "save();location.href='./update.html?check='+Date.now()"))
+}
+if('serviceWorker' in navigator){
+ const sw=navigator.serviceWorker
+ let checking=false,reloading=false,pendingCheck=false
+ function openRelease(version){
+  if(!version||!newer(version,BRAIN_VERSION)||reloading||document.hidden)return
+  if(drag||pinch){setTimeout(()=>openRelease(version),500);return}
+  reloading=true
+  save()
+  location.reload()
+ }
+ async function checkUpdates(){
+  if(document.hidden||reloading)return
+  if(checking){pendingCheck=true;return}
+  checking=true
+  try{
+   const installed=await workerVersion(sw.controller)
+   openRelease(installed)
+   if(reloading||!navigator.onLine)return
+   const latest=await latestVersion().catch(()=>BRAIN_VERSION)
+   const target=newer(latest,BRAIN_VERSION)?latest:BRAIN_VERSION
+   if(!installed||newer(target,installed))openRelease(await installRelease(target))
+  }catch{
+   if(!sw.controller)toast('Офлайн-режим пока недоступен')
+  }finally{
+   checking=false
+   if(pendingCheck){pendingCheck=false;checkUpdates()}
+  }
+ }
+ sw.addEventListener('controllerchange',async()=>openRelease(await workerVersion(sw.controller)))
+ document.addEventListener('visibilitychange',checkUpdates)
+ window.addEventListener('online',checkUpdates)
+ window.addEventListener('pageshow',event=>{if(event.persisted)checkUpdates()})
+ setInterval(checkUpdates,300000)
+ checkUpdates()
+}
+$('menu').onclick=menu
+$('hint').onclick=()=>s.won?next():selected?inspect(selected):s.free?instructions():help()
+$('mission').onclick=()=>s.free?instructions():help()
+$('pause').onclick=()=>{paused=!paused;cancelGesture();refresh()}
+$('add').onclick=()=>{if(!paused&&!s.won)newNode()}
+$('evolve').onclick=$('balance').onclick=evolution
+$('center').onclick=()=>{clearSelection();center();refresh()}
+const fingers=new Map()
+let pinch=null
+function local(e){const box=field.getBoundingClientRect();return {x:e.clientX-box.left,y:e.clientY-box.top}}
+function hit(p,skip,magnet=0){
+ const candidates=s.nodes.filter(n=>n!==skip&&dist(position(n),p)<=Math.max(23,base*zoom*(n.k===4?30:24))+magnet)
+ return candidates.sort((a,b)=>dist(p,position(a))-dist(p,position(b)))[0]
+}
+function closeRadial(){radialNode=null;$('radial').hidden=true}
+function clearSelection(){
+ closeRadial();selected=null;lastTap=null
+}
+function wheel(n){
+ radialNode=n;selected=n
+ const p=position(n),el=$('radial')
+ el.hidden=false
+ el.innerHTML=[['info','Свойства'],['up','Усилить'],['cut','Разорвать связи'],['clear','Закрыть']].map(([name,title],i)=>{
+  const angle=i*Math.PI*.5-Math.PI/2
+  const x=clamp(p.x,82,W-82)+Math.cos(angle)*57,y=clamp(p.y,82,H-82)+Math.sin(angle)*57
+  return `<button aria-label="${title}" style="left:${x}px;top:${y}px" onclick="radialAction(${i})">${icon(name)}</button>`
+ }).join('')
+ buzz(28);refresh()
+}
+function radialAction(i){
+ const n=radialNode
+ if(!n)return
+ closeRadial()
+ if(i===0)inspect(n)
+ if(i===1)upgrade(n)
+ if(i===2)inspect(n,true)
+ if(i===3){clearSelection();refresh()}
+}
+function cancelGesture(){flushTap();clearTimeout(holdTimer);fingers.clear();pinch=drag=null;closeRadial()}
+function link(a,b){
+ const err=connect(a.id,b.id)
+ clearSelection()
+ if(err)toast(err)
+ else{buzz();pop(b);toast(delta(flow,signals()));if(playing)tone(68+b.k*2,ac.currentTime,.4,.055)}
+ refresh()
+}
+function tap(n){
+ if(paused||s.won||s.run)return
+ if(lastTap?.id===n.id&&performance.now()-lastTap.time<330){upgrade(n);return}
+ if(selected&&selected!==n){link(selected,n);return}
+ selected=n;lastTap={id:n.id,time:performance.now()};refresh()
+}
+function mid(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
+function distanceToLine(p,a,b){
+ const u=b.x-a.x,v=b.y-a.y
+ const k=clamp(((p.x-a.x)*u+(p.y-a.y)*v)/(u*u+v*v||1),0,1)
+ return dist(p,{x:a.x+k*u,y:a.y+k*v})
+}
+function lineAt(p){
+ let nearest=15,result
+ for(const e of s.edges){
+  const points=trace(e)
+  for(let i=1;i<points.length;i++){
+   const d=distanceToLine(p,points[i-1],points[i])
+   if(d<nearest){nearest=d;result=e}
+  }
+ }
+ return result
+}
+function toggleLink(e){
+ if(!s.edges.includes(e)||s.won)return
+ e.sleep=flow.live.has(e);e.manual=!e.sleep;e.idle=0
+ buzz();refresh();toast(e.sleep?'Связь спит · 0 ⚡':'Связь активна · 10 ⚡')
+}
+function flushTap(){
+ if(!pendingLink)return
+ const {e,timer}=pendingLink
+ clearTimeout(timer);pendingLink=null
+ toggleLink(e)
+}
+function tapLink(e){
+ clearSelection()
+ if(pendingLink?.e===e){
+  clearTimeout(pendingLink.timer);pendingLink=null
+  const error=reinforce(e)
+  if(!error)buzz(28)
+  toast(error||'Сила связи · '+Math.round(e.w*100)+'%')
+  refresh()
+ }else{
+  flushTap()
+  pendingLink={e,timer:setTimeout(flushTap,310)}
+ }
+}
+field.addEventListener('contextmenu',e=>e.preventDefault())
+field.addEventListener('pointerdown',e=>{
+ if(e.target.closest('#radial')||paused||s.won||s.run||e.button!==0)return
+ e.preventDefault();field.setPointerCapture(e.pointerId)
+ const p=local(e);fingers.set(e.pointerId,p)
+ clearTimeout(holdTimer)
+ if(fingers.size>=2){
+  const [a,b]=[...fingers.values()]
+  pinch={origin:world(mid(a,b)),distance:Math.max(1,dist(a,b)),zoom}
+  drag=null;clearSelection();refresh();return
+ }
+ if(radialNode){clearSelection();refresh();return}
+ const n=hit(p),connection=!n&&lineAt(p)
+ drag={n,connection,start:p,p,mode:connection?'line':n?'press':'pan',origin:{...pan},since:performance.now()}
+ if(connection)holdTimer=setTimeout(()=>{
+  if(drag?.mode!=='line'||!s.edges.includes(connection))return
+  if(pendingLink?.e===connection){clearTimeout(pendingLink.timer);pendingLink=null}
+  disconnect(connection);drag.mode='removed';clearSelection();refresh();buzz(42);toast('Связь удалена')
+ },550)
+ if(n)holdTimer=setTimeout(()=>{
+  if(drag?.mode==='press'){drag.mode='held';wheel(n)}
+ },420)
+})
+field.addEventListener('pointermove',e=>{
+ if(!fingers.has(e.pointerId))return
+ const p=local(e);fingers.set(e.pointerId,p)
+ if(pinch&&fingers.size>=2){
+  const [a,b]=[...fingers.values()]
+  focusAt(mid(a,b),pinch.origin,pinch.zoom*dist(a,b)/pinch.distance);return
+ }
+ if(!drag)return
+ drag.p=p
+ if(dist(drag.start,p)>8){
+  clearTimeout(holdTimer)
+  if(drag.mode==='line')drag.mode='pan'
+  if(drag.mode==='press'){drag.mode='wire';$('toast').textContent=''}
+  if(drag.mode==='held'){closeRadial();drag.mode='move'}
+ }
+ if(drag.mode==='pan'){
+  pan={x:drag.origin.x+p.x-drag.start.x,y:drag.origin.y+p.y-drag.start.y};panLimit()
+ }
+ if(drag.mode==='wire'||drag.mode==='move'){
+  const target=hit(p,drag.n,drag.mode==='wire'?10:2)
+  if(target!==drag.target){drag.target=target;showPreview()}
+ }
+})
+field.addEventListener('pointerup',e=>{
+ if(!fingers.delete(e.pointerId))return
+ clearTimeout(holdTimer)
+ if(pinch){if(!fingers.size)pinch=null;return}
+ if(!drag)return
+ const {mode,n,start,connection}=drag,p=local(e)
+ drag=null
+ if(mode==='line'&&s.edges.includes(connection))tapLink(connection)
+ if(mode==='press')tap(n)
+ if(mode==='pan'&&dist(p,start)<8){clearSelection();refresh()}
+ if(mode==='wire'){
+  showPreview()
+  const end=hit(p,n,10)
+  if(end)link(n,end)
+  else toast('Доведите линию до другого нейрона')
+ }
+ if(mode==='move'){
+  const end=hit(p,n,2)
+  if(end){
+   const error=fuse(n,end)
+   if(error)toast(error)
+   else {pop(end);toast('Слияние · уровень '+end.lv);buzz()}
+  }else{
+   const loc=world(p),dest={x:clamp(loc.x,34,326),y:clamp(loc.y,38,378)}
+   if(s.nodes.some(m=>m!==n&&dist(m,dest)<68))toast('Нужно больше места')
+   else Object.assign(n,dest)
+  }
+  clearSelection();refresh()
+ }
+})
+field.addEventListener('pointercancel',cancelGesture)
+field.addEventListener('wheel',e=>{e.preventDefault();const p=local(e);focusAt(p,world(p),zoom*Math.exp(-e.deltaY*.001))},{passive:false})
+let audioStarted=false
+document.addEventListener('pointerdown',()=>{
+ if(!audioStarted&&sound){audioStarted=true;music(true)}
+})
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){save();cancelGesture();ac?.suspend()}else if(playing)ac.resume()
+ last=performance.now()
+})
+window.addEventListener('pagehide',save)
+let last=performance.now(),painted=0,updated=0,saved=0
+function frame(now){
+ const dt=clamp((now-last)/1000,0,.12);last=now
+ if(!paused&&!document.hidden&&!dlg.open){
+  t+=dt
+  if(s.run||s.free){
+   if(!drag&&!pinch&&!selected&&!pendingLink)cluster(dt,flow)
+   const changes=train(dt,flow)
+   if(changes.length){refresh();toast(changes.join(' · '))}
+   if(s.won){cancelGesture();victory()}
+   else if(!s.free&&!s.run){
+    refresh()
+    modal('Точность · '+s.accuracy+'%', '<p>Нужно хотя бы 50%. Измените путь сигнала и повторите опыт. Искры не списаны.</p>'+button('Разобрать задачу','','help()'))
+   }
+  }
+ }
+ if(now-painted>30||drag||pinch){draw(flow);painted=now}
+ if(now-updated>100){if(drag?.mode!=='wire')$('preview').hidden=true;if(s.free)flow=signals();update();updated=now}
+ if(now-saved>2000){save();saved=now}
+ requestAnimationFrame(frame)
+}
+refresh();resize()
+new ResizeObserver(resize).observe(field)
+requestAnimationFrame(frame)

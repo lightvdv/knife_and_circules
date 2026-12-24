@@ -4,7 +4,7 @@
   "short_name":"Живой мозг",
   "lang":"ru",
   "display":"standalone",
-  "start_url":"./",
+  "start_url":"./play.html",
   "scope":"./",
   "orientation":"portrait-primary",
   "background_color":"#080b20",

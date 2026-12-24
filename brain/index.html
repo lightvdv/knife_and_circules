@@ -10,65 +10,23 @@ body{margin:0;background:#080b20;color:white;font:16px system-ui}
 #launch{display:grid;place-content:center;text-align:center;height:100dvh;padding:0 20px;box-sizing:border-box}
 #launch p{color:#b8c7e9}
 #launch button{background:#76ffe1;color:#080b20;border:0;border-radius:12px;padding:12px;font:inherit}
-main[hidden]{display:none}
+
 </style>
 <title>Живой мозг · Пока ты спал</title>
 <section id="launch" role="status">
 <strong>Живой мозг</strong>
-<p>Проверяем обновления…</p>
+<p>Загружаем игру…</p>
 <button hidden onclick="location.reload()">Повторить</button>
 </section>
-<main hidden>
-<header><button id="menu" aria-label="Меню"></button><h1>Живой мозг</h1><button id="balance" aria-label="Искры"></button><button id="pause" aria-label="Пауза"></button></header>
-<button id="mission"><span class="row"><small id="chapter"></small><span id="links"></span></span>
-<span class="row"><strong id="title"></strong><span id="goal"></span></span><span id="metrics"></span><span class="bar"><i id="fill"></i></span></button>
-<section id="field" aria-label="Нейронная сеть"><canvas id="bg"></canvas><canvas id="net"></canvas>
-<div id="targets"></div><div id="radial" hidden></div>
-<div id="preview" hidden></div><div id="zoom"></div><div id="toast" role="status"></div>
-</section>
-<section id="report"><div class="row"><button id="result"></button><button id="hint">Подсказка</button></div><div id="tip"></div></section>
-<nav><button id="add"></button><button id="evolve"></button><button id="center"></button><button id="release"><strong id="version"></strong>Версия</button></nav>
-</main>
-<dialog><article></article></dialog>
-<script src="./updater.js"></script>
+<script src="../src/music.js"></script>
 <script>
-async function launch(){
- const splash=document.getElementById('launch')
- const sw=navigator.serviceWorker
- const installed=await workerVersion(sw?.controller)
- const latest=navigator.onLine?await latestVersion().catch(()=>null):null
- let version=installed
- if(latest&&(!installed||newer(latest,installed))){
-  splash.querySelector('p').textContent='Загружаем v'+latest+'…'
-  if(sw){
-   version=await installRelease(latest)
-   // Read the new HTML before starting any scripts from the new release.
-   if(installed&&newer(version,installed))return location.reload()
-  }else version=latest
- }
- const suffix='?v='+encodeURIComponent(version||Date.now())
- const css=document.createElement('link')
- css.rel='stylesheet'
- css.href='style.css'+suffix
- await new Promise((resolve,reject)=>{
-  css.onload=resolve;css.onerror=reject
-  document.head.append(css)
- })
- const files=['../src/music.js','version.js','model.js','sky.js','app.js']
- await Promise.all(files.map(path=>new Promise((resolve,reject)=>{
-  const script=document.createElement('script')
-  script.async=false
-  script.src=path+suffix
-  script.onload=resolve;script.onerror=reject
-  document.body.append(script)
- })))
- splash.remove()
- document.querySelector('main').hidden=false
- resize()
-}
-launch().catch(()=>{
+// This launcher stays identical across releases. Older workers do not know game.js.
+const game=document.createElement('script')
+game.src='./game.js?check='+Date.now()
+game.onerror=()=>{
  document.querySelector('#launch p').textContent='Не удалось загрузить игру. Проверьте подключение и повторите попытку.'
  document.querySelector('#launch button').hidden=false
-})
+}
+document.head.append(game)
 </script>
 </html>

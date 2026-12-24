@@ -1,7 +1,28 @@
 // The worker itself changes on each release, even for an older registration URL.
-const BRAIN_VERSION='0.3.3'
+const BRAIN_VERSION='0.3.4'
 const prefix='living-neurons-',cacheName=prefix+BRAIN_VERSION
-const files=['./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./style.css','./version.js','./model.js','./sky.js','./updater.js','./app.js','../src/music.js']
+const files=['./index.html','./play.html','./game.js','./app.webmanifest','./icon-192.png','./icon-512.png','../src/music.js']
+const gameURL=new URL('./game.js',self.location).href
+async function bundleVersion(response){
+ if(!response.ok)throw Error('Unavailable release')
+ const match=(await response.clone().text()).match(/^\/\/ Living brain v(\d+\.\d+\.\d+)\n/)
+ if(!match)throw Error('Invalid game')
+ return match[1]
+}
+async function loadGame(request){
+ const cache=await caches.open(cacheName)
+ const saved=await cache.match(gameURL)
+ try{
+  const response=await fetch(request,{cache:'no-store',signal:AbortSignal.timeout?.(10000)})
+  const version=await bundleVersion(response)
+  if(saved&&version.localeCompare(await bundleVersion(saved),'en',{numeric:true})<0)return saved
+  // Only installation writes the offline bundle. Never replace it with a partial release.
+  return response
+ }catch(error){
+  if(saved)return saved
+  throw error
+ }
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const expected=new URL(self.location).searchParams.get('v')
  if(expected&&expected.localeCompare(BRAIN_VERSION,'en',{numeric:true})>0)throw Error('Stale worker')
@@ -9,7 +30,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  const responses=await Promise.all(files.map(async path=>{
   const response=await fetch(path+'?v='+BRAIN_VERSION+'&build='+stamp,{cache:'no-store'})
   if(!response.ok)throw Error(path)
-  if(path==='./version.js'&&!(await response.clone().text()).includes("'"+BRAIN_VERSION+"'"))throw Error('Version mismatch')
+  if(path==='./game.js'&&await bundleVersion(response)!==BRAIN_VERSION)throw Error('Version mismatch')
   return response
  }))
  const cache=await caches.open(cacheName)
@@ -33,6 +54,10 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url)
  if(event.request.method!=='GET'||url.origin!==location.origin)return
+ if(url.pathname===new URL(gameURL).pathname){
+  event.respondWith(loadGame(event.request))
+  return
+ }
  if(url.href.split('?')[0]===self.registration.scope)url.pathname+='index.html'
  if(!files.some(path=>new URL(path,self.location).pathname===url.pathname))return
  event.respondWith((async()=>{
