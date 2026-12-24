@@ -190,39 +190,45 @@ async function installApp(){
  modal('Установка',matchMedia('(display-mode: standalone)').matches?'<p>Вы уже в приложении.</p>':'<p>Откройте игру в Chrome на Android. Нажмите ⋮ → «Добавить на главный экран» → «Установить». Названия пунктов зависят от версии Chrome.</p><p>Для игры без сети дождитесь первого запуска с интернетом. Прогресс хранится в этом браузере.</p>')
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e})
-let newerVersion
 $('release').onclick=()=>{
  modal('Живой мозг · v'+BRAIN_VERSION,
-  '<p>Игра сохраняет прогресс на этом устройстве.</p>'+
-  (newerVersion?button('Открыть v'+newerVersion,'','save();location.reload()'):
-  button('Проверить обновления','Требуется интернет', "save();location.href='./update.html?check='+Date.now()")))
+  '<p>При подключении к интернету игра обновляется автоматически. Прогресс хранится на этом устройстве.</p>'+
+  button('Проверить обновления','Требуется интернет', "save();location.href='./update.html?check='+Date.now()"))
 }
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker
- function checkVersion(){
-  if(!sw.controller)return
-  const channel=new MessageChannel()
-  channel.port1.onmessage=({data})=>{
-   channel.port1.close()
-   if(data===BRAIN_VERSION)return
-   newerVersion=data
-   $('release').lastChild.textContent='Обновить'
-   toast('Доступна v'+data+' · нажмите «Обновить»')
-  }
-  sw.controller.postMessage('version',[channel.port2])
+ let checking=false,reloading=false,pendingCheck=false
+ function openRelease(version){
+  if(!version||!newer(version,BRAIN_VERSION)||reloading||document.hidden)return
+  if(drag||pinch){setTimeout(()=>openRelease(version),500);return}
+  reloading=true
+  save()
+  location.reload()
  }
- sw.addEventListener('controllerchange',checkVersion)
  async function checkUpdates(){
-  checkVersion()
-  const reg=await sw.getRegistration()
-  if(reg&&reg.scope===new URL('./',location.href).href){
-   if(navigator.onLine)await reg.update()
-  }else await sw.register('./sw.js',{updateViaCache:'none'})
+  if(document.hidden||reloading)return
+  if(checking){pendingCheck=true;return}
+  checking=true
+  try{
+   const installed=await workerVersion(sw.controller)
+   openRelease(installed)
+   if(reloading||!navigator.onLine)return
+   const latest=await latestVersion().catch(()=>BRAIN_VERSION)
+   const target=newer(latest,BRAIN_VERSION)?latest:BRAIN_VERSION
+   if(!installed||newer(target,installed))openRelease(await installRelease(target))
+  }catch{
+   if(!sw.controller)toast('Офлайн-режим пока недоступен')
+  }finally{
+   checking=false
+   if(pendingCheck){pendingCheck=false;checkUpdates()}
+  }
  }
- checkUpdates().catch(()=>{if(!sw.controller)toast('Офлайн-режим пока недоступен')})
- document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden)checkUpdates().catch(()=>{})
- })
+ sw.addEventListener('controllerchange',async()=>openRelease(await workerVersion(sw.controller)))
+ document.addEventListener('visibilitychange',checkUpdates)
+ window.addEventListener('online',checkUpdates)
+ window.addEventListener('pageshow',event=>{if(event.persisted)checkUpdates()})
+ setInterval(checkUpdates,300000)
+ checkUpdates()
 }
 $('menu').onclick=menu
 $('hint').onclick=()=>s.won?next():selected?inspect(selected):s.free?instructions():help()

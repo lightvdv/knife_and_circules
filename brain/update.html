@@ -10,8 +10,9 @@ p{max-width:20em;padding:0 16px;color:#ced9f3}a{color:#76ffe1}
 <h2>Живой мозг</h2>
 <p id="status" role="status">Проверяем обновление…</p>
 <a id="retry" hidden>Повторить проверку</a>
+<script src="./updater.js?v=0.3.2"></script>
 <script>
-const release='0.3.1'
+const release='0.3.2'
 const statusText=document.getElementById('status')
 const retry=document.getElementById('retry')
 retry.href='./update.html?retry='+Date.now()
@@ -19,37 +20,15 @@ function failure(){
  statusText.textContent='Не удалось подтвердить обновление до v'+release+'. Проверьте интернет и повторите попытку. Сохранения на месте.'
  retry.hidden=false
 }
-function installedVersion(worker){
- return new Promise(resolve=>{
-  const channel=new MessageChannel()
-  const timeout=setTimeout(()=>resolve(null),1200)
-  channel.port1.onmessage=({data})=>{
-   clearTimeout(timeout);channel.port1.close();resolve(data)
-  }
-  worker.postMessage('version',[channel.port2])
- })
-}
 async function update(){
- const sw=navigator.serviceWorker
- if(!sw)return location.replace('./index.html?v='+release)
- statusText.textContent='Загружаем «Живой мозг» v'+release+'…'
- const reg=await sw.register('./sw.js?v='+release,{updateViaCache:'none'})
- if(!reg.installing&&!reg.waiting)await reg.update()
- for(let i=0;i<100;i++){
-  const worker=sw.controller
-  if(worker&&worker===reg.active&&worker.state==='activated'){
-   const installed=await installedVersion(worker)
-   if(installed&&installed.localeCompare(release,'en',{numeric:true})>=0){
-    location.replace('./')
-    return
-   }
-   if(!reg.installing&&!reg.waiting)break
-  }
-  await new Promise(resolve=>setTimeout(resolve,150))
- }
- failure()
+ const latest=await latestVersion().catch(()=>release)
+ const target=newer(latest,release)?latest:release
+ statusText.textContent='Загружаем «Живой мозг» v'+target+'…'
+ if(!navigator.serviceWorker)return location.replace('./index.html?v='+target)
+ await installRelease(target,true)
+ location.replace('./')
 }
-setTimeout(failure,20000)
+setTimeout(failure,25000)
 update().catch(failure)
 </script>
 </html>

@@ -66,3 +66,5 @@ const read=name=>fs.readFileSync(__dirname+'/'+name,'utf8')
 const version=read('version.js').match(/BRAIN_VERSION = '([^']+)'/)[1]
 assert.ok(read('update.html').includes("const release='"+version+"'"))
 assert.ok(read('sw.js').includes("const BRAIN_VERSION='"+version+"'"))
+assert.equal(JSON.parse(read('latest.json')).version,version)
+assert.ok(read('update.html').includes('updater.js?v='+version))
