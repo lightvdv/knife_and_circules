@@ -57,7 +57,7 @@ function disconnect(e){s.edges=s.edges.filter(l=>l!==e)}
 function strengthen(n){
  const price=s.stream?15:1
  if(n.lv>=3)return 'Достигнут третий уровень'
- if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра. Завершите задачу.'
+ if(s.points<price)return s.stream?'Нужно $15':'Нужна 1 искра. Завершите задачу.'
  s.points-=price;n.lv++;n.xp=0;return ''
 }
 function fuse(a,b){
@@ -77,7 +77,7 @@ function fuse(a,b){
 function addNode(x,y){
  const price=s.stream?15:1
  if(s.nodes.filter(n=>n.k<6).length>=12)return 'Максимум 12 нейронов'
- if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра'
+ if(s.points<price)return s.stream?'Нужно $15':'Нужна 1 искра'
  s.nodes.push({id:s.serial++,x,y,k:5,xp:0,lv:1});s.points-=price;return ''
 }
 function vacant(){
@@ -104,13 +104,15 @@ function advance(){
 function reinforce(e){
  const price=s.stream?15:1
  if(e.w>=.999)return 'Связь уже максимальной силы'
- if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра'
+ if(s.points<price)return s.stream?'Нужно $15':'Нужна 1 искра'
  s.points-=price;e.w=Math.min(1,e.w+.45);e.trained=true;e.idle=0
  return ''
 }
 const bandwidth=n=>n.lv+1
-function signals(){
- const goals=tasks[s.stage][3],best=goals.map(()=>null)
+function signals(camera){
+ if(s.stream&&!camera)return parallelFlow()
+ const goals=camera?camera.skills.map(([k,w])=>[0,k,w]):tasks[s.stage][3]
+ const best=goals.map(()=>null)
  const sources=new Set(goals.map(g=>g[0])),reached=new Set()
  const live=new Set(),active=new Set(),adj=new Map(s.nodes.map(n=>[n.id,[]]))
  for(const e of s.edges)if(!e.sleep)adj.get(e.a).push([node(e.b),e])
@@ -156,15 +158,15 @@ function signals(){
  const complete=reached.size===sources.size
  const skills=goals.reduce((v,g,i)=>v+(best[i]?g[2]:0),0)
  const paths=found.map(p=>p.path)
- const sequence=paths.some(p=>p.some((id,i)=>[3,6,8].includes(node(id).k)&&p.slice(i+1).some(j=>node(j).k===2)))
+ const sequence=paths.some(p=>p.some((id,i)=>(camera?.bonus?[3]:[3,6,8]).includes(node(id).k)&&p.slice(i+1).some(j=>node(j).k===2)))
  const strength=[...used].reduce((v,e)=>v+e.w-.1,0)/(used.size||1)
- const base=[40,40,36,34,34,30][s.stage]
- const raw=base+skills+(sequence?8:0)+strength*6-stress*3
+ const base=camera?.base??[40,40,36,34,34,30][s.stage]
+ const raw=base+skills+(sequence?(camera?.bonus??8):0)+strength*6-stress*3
  const accuracy=reached.size?Math.min(complete?100:45,Math.max(1,Math.round(raw))):0
  const reward=accuracy>=90?3:accuracy>=70?2:accuracy>=50?1:0
  const depth=Math.max(2,...paths.map(p=>p.length-1))
  const branches=lanes.size
- const seconds=Math.max(5,Math.round(tasks[s.stage][2]*(1+.32*(depth-2)+.14*stress)*
+ const seconds=Math.max(5,Math.round((camera?.seconds??tasks[s.stage][2])*(1+.32*(depth-2)+.14*stress)*
   Math.max(1,load/capacity())/(1+.3*Math.max(0,branches-1)+.35*strength)))
  return {live,active,used,best,load,counts,crowded,accuracy,reward,seconds,ready:reached.size>0,complete}
 }

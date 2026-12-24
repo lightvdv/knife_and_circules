@@ -13,7 +13,8 @@ if(!s.version){
  s.version=2
 }
 migrate()
-unlock()
+if(streaming)prepareStreams()
+else unlock()
 function save(){try{localStorage.setItem(key,JSON.stringify({s,sound,vibration}))}catch{}}
 function buzz(ms=18){if(vibration&&navigator.vibrate)navigator.vibrate(ms)}
 function toast(text){
@@ -36,7 +37,7 @@ function modal(title,html){
  flushTap()
  closeRadial()
  $('toast').textContent=''
- document.querySelector('article').innerHTML=`<div class="row"><h2>${title}</h2><button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button></div>`+html
+ document.querySelector('dialog article').innerHTML=`<div class="row"><h2>${title}</h2><button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button></div>`+html
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
 }
@@ -58,7 +59,9 @@ function update(){
  tips()
 }
 function refresh(){
- flow=signals()
+ const nextFlow=signals()
+ if(streaming)rememberChange(flow,nextFlow)
+ flow=nextFlow
  $('pause').innerHTML=icon(paused?'play':'pause')
  $('balance').textContent=s.points+' ✦'
  $('chapter').textContent=s.free?'Песочница':'Опыт 0'+(s.stage+1)+' / 0'+tasks.length
@@ -94,10 +97,8 @@ function help(){
 function delta(before,after){
  if(after.error)return after.error
  if(streaming){
-  const a=streamStats(before),b=streamStats(after)
-  if(!b.rate)return 'Соедините ветку с ядром'
-  const gain=b.income-a.income
-  return after.accuracy+'% · '+b.rate.toFixed(1)+' / мин · '+(gain>0?'+':'')+rub(gain)+'/мин'
+  if(!after.rate)return 'Нет пути к ядру'
+  return usd(before.income)+' → '+usd(after.income)+'/мин · '+signed(tenth(after.income-before.income))
  }
  const diff=after.accuracy-before.accuracy
  const time=after.seconds-before.seconds
@@ -114,7 +115,8 @@ function showPreview(){
  if(!target)return
  const next=preview(drag.n.id,target.id)
  el.textContent=delta(flow,next)
- el.style.color=next.error||next.accuracy<flow.accuracy?'#ffa39d':next.accuracy>flow.accuracy?'var(--mint)':'var(--gold)'
+ const metric=streaming?'income':'accuracy'
+ el.style.color=next.error||next[metric]<flow[metric]?'#ffa39d':next[metric]>flow[metric]?'var(--mint)':'var(--gold)'
 }
 function instructions(){
  if(streaming)return streamHelp()
@@ -153,7 +155,7 @@ function inspect(n,linksOnly=false){
  const specialize=n.k===5?button('Сделать памятью','','specialize('+n.id+',2)')+button('Сделать логикой','','specialize('+n.id+',3)'):''
  const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(id).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
  if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
- modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button(streaming?'Усилить · 15 ₽':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+ modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button(streaming?'Усилить · $15':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
 function removeLink(a,b){disconnect(edge(a,b));dlg.close();clearSelection();refresh();buzz()}
@@ -198,7 +200,7 @@ function switchMode(){
 }
 function toggleSound(){sound=!sound;music(sound);save();menu()}
 function restart(){modal('Начать заново?','<p>Текущая сеть будет сброшена. Другие прототипы сохранятся.</p><button class="cta" onclick="reset()">Новая сеть</button>')}
-function reset(){if(showingFeed)swapScreens();s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
+function reset(){if(showingFeed)swapScreens();flow=null;s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
 async function installApp(){
  if(installPrompt){
   const event=installPrompt;installPrompt=null;dlg.close();await event.prompt();return

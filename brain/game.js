@@ -1,10 +1,10 @@
-// Living brain v0.4.0
+// Living brain v0.5.0
 const style = document.createElement('style')
-style.textContent = "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}\n:root{color-scheme:dark;--mint:#76ffe1;--gold:#ffda88;--dim:#abb7d3;--line:#2b3354}\nbody{margin:0;background:#050717;color:#f6f8ff;font:15px/1.35 system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}\nmain{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;max-width:630px;background:#0b1026;box-shadow:0 0 150px #25286566}\nbutton,a{font:inherit;color:inherit;background:none;cursor:pointer;padding:0;border:none;text-align:center;touch-action:manipulation}\nbutton:active{filter:brightness(1.5)}\nbutton:disabled{opacity:.5}\nheader,.row,nav,.choice{display:flex;align-items:center;justify-content:space-between;gap:10px}\nheader{padding:calc(9px + env(safe-area-inset-top)) 16px 6px}\nheader button,.close,#radial button{height:39px;min-width:39px;background:#1b2440;border-radius:13px;display:grid;place-items:center}\n#balance{color:var(--gold);font-weight:700;background:transparent}\nh1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.6px;margin-right:auto}h2{font-size:19px}\nsvg{width:22px;height:22px;vertical-align:middle;pointer-events:none}\n#mission{text-align:left;padding:6px 18px 10px;background:linear-gradient(#0b1026,#101631)}\nsmall,#links,#goal,#hint{font-size:12px;color:var(--dim);font-weight:650}\nsmall{color:var(--mint);text-transform:uppercase;letter-spacing:1.7px;font-size:10px}\n#title{font-size:16px;letter-spacing:-.35px;margin-top:4px}\n#goal{color:var(--mint);white-space:nowrap}\n.bar{display:block;background:#2c3556;height:5px;margin-top:10px;border-radius:5px;overflow:hidden}\n.bar i{display:block;height:100%;background:linear-gradient(90deg,#926fff,#65fff3)}\n#field{position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;touch-action:none;background:#080b1e}\ncanvas,#targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#targets button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none}\n#targets button:focus-visible{outline:2px solid #fff}\n#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}\n#version{display:block;color:var(--mint);font-size:14px;line-height:24px;margin-bottom:4px;font-variant-numeric:tabular-nums}\n#zoom{bottom:9px;right:13px}\n#toast{bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#20294aee;border:1px solid #6172a0;text-align:center;color:white;border-radius:16px;padding:8px 14px}\n#toast:empty{display:none}\n#radial{position:absolute;inset:0;pointer-events:none}\n#radial button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid var(--mint);background:#111a34;box-shadow:0 0 14px #0009;border-radius:50%;width:45px;height:45px}\n#report{padding:9px 18px 11px;border-top:1px solid var(--line);background:linear-gradient(130deg,#151e3a,#0d142b)}\n#result{font-weight:700;color:#f7fcff;font-size:14px}\n#hint{padding:8px 11px;background:#232e50;border-radius:12px;color:#cfd7ff}\n#tip{font-size:13px;color:var(--dim);min-height:2.7em;margin-top:5px}\nnav{background:#0d1227;border-top:1px solid #293252;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}\nnav button{flex:1;padding:3px 0;font-size:11px;color:#bcc9e5;font-weight:600}\nnav svg{display:block;margin:0 auto 4px;width:24px;height:24px}\nnav .active,#hint.active{color:var(--mint)}\ndialog{background:linear-gradient(140deg,#20294e,#0d132d);border:1px solid #4d5d86;color:inherit;padding:18px;border-radius:23px;max-height:90dvh;width:min(92%,440px);overscroll-behavior:contain}\ndialog::backdrop{background:#030517b0;backdrop-filter:blur(5px)}\narticle p{color:#ced9f3;margin:13px 0;font-size:14px}\n.choice,a,.cta{display:block;background:#1e2a4a;border:1px solid #334168;border-radius:14px;margin-top:10px;padding:13px;width:100%;font-weight:600;text-align:left;text-decoration:none}\n.cta{background:var(--mint);color:#10182f;text-align:center}\n.choice span{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:3px}\n@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}#version{line-height:21px}nav svg{width:21px;height:21px}#title{font-size:14px}}\n@media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr auto}#field{grid-column:1;grid-row:1/5}#tip{font-size:12px}header{padding-inline:9px}h1{font-size:16px}}\n#metrics{display:block;color:var(--mint);font-weight:650;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}\n#goal{color:var(--gold);letter-spacing:1px;font-size:16px}\n#preview{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#101933f5;border-radius:15px;border:1px solid #485675;font-size:13px;font-weight:700;width:max-content;max-width:95%;pointer-events:none;text-align:center}\n#result{background:var(--mint);color:#08162a;border-radius:12px;flex:1;min-height:38px;padding:4px;font-size:14px}\n#result.stop{background:#3c2640;color:#ffb7b7}\n#hint{min-height:38px}\n.bar{margin-top:6px}\n@media(max-width:360px){#result{font-size:12px}#title{font-size:14px}}\nmain.stream{display:grid;grid-template-columns:1fr 126px;grid-template-rows:auto auto minmax(0,1fr) auto auto}\n.stream header,.stream nav,.stream #report,.stream #field,.stream #feed{grid-column:1/-1}\n.stream #field,.stream #feed{grid-row:3}\n.stream #mission{grid-column:1;grid-row:2;background:none;padding:6px 15px 11px;min-width:0}\n.stream #title{font-size:18px}\n.stream #metrics{font-size:13px;color:#d7def9}\n.stream #chapter{font-size:10px}\n.stream #goal,.stream #links{display:none}\n.stream #report{grid-row:4}\n.stream nav{grid-row:5}\n#swap{grid-column:2;grid-row:2;margin:2px 12px 9px 0;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,#223254,#101c32);border:1px solid #495d83;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}\n#swap:after{position:absolute;content:'';bottom:0;left:0;background:var(--mint);height:3px;width:var(--scan)}\n#miniLabel{font-size:11px;letter-spacing:.6px;font-weight:650;color:#b9c9e8}\n#miniPlate{font-size:14px;font-weight:800;border-radius:4px;background:#eef5ff;color:#122040;padding:2px 8px;letter-spacing:.3px}\n#miniPay{font-size:12px}\n#miniMap,.watching #miniPlate,.watching #miniPay,.watching #swap:after{display:none}\n.watching #miniMap{position:static;display:block;width:100%;height:52px}\n#feed{overflow:auto;background:linear-gradient(#182b49,#080e20 66%);padding:10px 16px}\n#camera{background:linear-gradient(#0b1729,#263a52);border:1px solid #445675;border-radius:16px;overflow:hidden}\n#camera svg{display:block;width:100%;height:min(23dvh,220px)}\n.camHead,#stats,#history div{display:flex;align-items:center;justify-content:space-between}\n.camHead{font-size:12px;font-weight:700;color:var(--mint);padding:10px 12px 0}\n#stats{padding:16px 0;font-size:11px;color:var(--dim);text-align:center}\n#stats div{flex:1}\n#stats b{display:block;font-size:14px;color:white;margin-top:4px}\n#history div,#history p{border-top:1px solid var(--line);padding:11px 2px;font-size:13px}\n#history span,#history p{color:var(--dim);font-size:12px}\n#history b{color:var(--mint);min-width:60px;text-align:right}\n#history b.miss{color:#ff9f96}\n@media(max-width:360px){main.stream{grid-template-columns:1fr 111px}.stream #title{font-size:16px}.stream #metrics{font-size:12px}.stream h1{font-size:16px}.stream header{gap:4px;padding-inline:10px}#stats b{font-size:12px}}\n@media(orientation:landscape) and (max-height:600px){\nmain.stream{grid-template-columns:54% 1fr 111px;grid-template-rows:auto auto 1fr auto}\n.stream header,.stream #report,.stream nav{grid-column:2/4}\n.stream #mission{grid-column:2}.stream #swap{grid-column:3}\n.stream #field,.stream #feed{grid-column:1;grid-row:1/5}\n.stream #report{grid-row:3}.stream nav{grid-row:4}\n.stream #metrics{font-size:11px}.stream #title{font-size:14px}\n}\n"
+style.textContent = "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}\n:root{color-scheme:dark;--mint:#76ffe1;--gold:#ffda88;--dim:#abb7d3;--line:#2b3354}\nbody{margin:0;background:#050717;color:#f6f8ff;font:15px/1.35 system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}\nmain{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;max-width:630px;background:#0b1026;box-shadow:0 0 150px #25286566}\nbutton,a{font:inherit;color:inherit;background:none;cursor:pointer;padding:0;border:none;text-align:center;touch-action:manipulation}\nbutton:active{filter:brightness(1.5)}\nbutton:disabled{opacity:.5}\nheader,.row,nav,.choice{display:flex;align-items:center;justify-content:space-between;gap:10px}\nheader{padding:calc(9px + env(safe-area-inset-top)) 16px 6px}\nheader button,.close,#radial button{height:39px;min-width:39px;background:#1b2440;border-radius:13px;display:grid;place-items:center}\n#balance{color:var(--gold);font-weight:700;background:transparent}\nh1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.6px;margin-right:auto}h2{font-size:19px}\nsvg{width:22px;height:22px;vertical-align:middle;pointer-events:none}\n#mission{text-align:left;padding:6px 18px 10px;background:linear-gradient(#0b1026,#101631)}\nsmall,#links,#goal,#hint{font-size:12px;color:var(--dim);font-weight:650}\nsmall{color:var(--mint);text-transform:uppercase;letter-spacing:1.7px;font-size:10px}\n#title{font-size:16px;letter-spacing:-.35px;margin-top:4px}\n#goal{color:var(--mint);white-space:nowrap}\n.bar{display:block;background:#2c3556;height:5px;margin-top:10px;border-radius:5px;overflow:hidden}\n.bar i{display:block;height:100%;background:linear-gradient(90deg,#926fff,#65fff3)}\n#field{position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;touch-action:none;background:#080b1e}\ncanvas,#targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#targets button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none}\n#targets button:focus-visible{outline:2px solid #fff}\n#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}\n#version{display:block;color:var(--mint);font-size:14px;line-height:24px;margin-bottom:4px;font-variant-numeric:tabular-nums}\n#zoom{bottom:9px;right:13px}\n#toast{bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#20294aee;border:1px solid #6172a0;text-align:center;color:white;border-radius:16px;padding:8px 14px}\n#toast:empty{display:none}\n#radial{position:absolute;inset:0;pointer-events:none}\n#radial button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid var(--mint);background:#111a34;box-shadow:0 0 14px #0009;border-radius:50%;width:45px;height:45px}\n#report{padding:9px 18px 11px;border-top:1px solid var(--line);background:linear-gradient(130deg,#151e3a,#0d142b)}\n#result{font-weight:700;color:#f7fcff;font-size:14px}\n#hint{padding:8px 11px;background:#232e50;border-radius:12px;color:#cfd7ff}\n#tip{font-size:13px;color:var(--dim);min-height:2.7em;margin-top:5px}\nnav{background:#0d1227;border-top:1px solid #293252;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}\nnav button{flex:1;padding:3px 0;font-size:11px;color:#bcc9e5;font-weight:600}\nnav svg{display:block;margin:0 auto 4px;width:24px;height:24px}\nnav .active,#hint.active{color:var(--mint)}\ndialog{background:linear-gradient(140deg,#20294e,#0d132d);border:1px solid #4d5d86;color:inherit;padding:18px;border-radius:23px;max-height:90dvh;width:min(92%,440px);overscroll-behavior:contain}\ndialog::backdrop{background:#030517b0;backdrop-filter:blur(5px)}\narticle p{color:#ced9f3;margin:13px 0;font-size:14px}\n.choice,a,.cta{display:block;background:#1e2a4a;border:1px solid #334168;border-radius:14px;margin-top:10px;padding:13px;width:100%;font-weight:600;text-align:left;text-decoration:none}\n.cta{background:var(--mint);color:#10182f;text-align:center}\n.choice span{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:3px}\n@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}#version{line-height:21px}nav svg{width:21px;height:21px}#title{font-size:14px}}\n@media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr auto}#field{grid-column:1;grid-row:1/5}#tip{font-size:12px}header{padding-inline:9px}h1{font-size:16px}}\n#metrics{display:block;color:var(--mint);font-weight:650;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}\n#goal{color:var(--gold);letter-spacing:1px;font-size:16px}\n#preview{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#101933f5;border-radius:15px;border:1px solid #485675;font-size:13px;font-weight:700;width:max-content;max-width:95%;pointer-events:none;text-align:center}\n#result{background:var(--mint);color:#08162a;border-radius:12px;flex:1;min-height:38px;padding:4px;font-size:14px}\n#result.stop{background:#3c2640;color:#ffb7b7}\n#hint{min-height:38px}\n.bar{margin-top:6px}\n@media(max-width:360px){#result{font-size:12px}#title{font-size:14px}}\nmain.stream{display:grid;grid-template-columns:1fr 126px;grid-template-rows:auto auto minmax(0,1fr) auto auto}\n.stream header,.stream nav,.stream #report,.stream #field,.stream #feed{grid-column:1/-1}\n.stream #field,.stream #feed{grid-row:3}\n.stream #mission{grid-column:1;grid-row:2;background:none;padding:6px 15px 11px;min-width:0}\n.stream #title{font-size:18px}\n.stream #metrics{font-size:13px;color:#d7def9}\n.stream #chapter{font-size:10px}\n.stream #goal,.stream #links{display:none}\n.stream #report{grid-row:4}\n.stream nav{grid-row:5}\n#swap{grid-column:2;grid-row:2;margin:2px 12px 9px 0;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,#223254,#101c32);border:1px solid #495d83;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}\n#swap:after{position:absolute;content:'';bottom:0;left:0;background:var(--mint);height:3px;width:var(--scan)}\n#miniLabel{font-size:11px;letter-spacing:.6px;font-weight:650;color:#b9c9e8}\n#miniPlate{font-size:14px;font-weight:800;border-radius:4px;background:#eef5ff;color:#122040;padding:2px 8px;letter-spacing:.3px}\n#miniPay{font-size:12px}\n#miniMap,.watching #miniPlate,.watching #miniPay,.watching #swap:after{display:none}\n.watching #miniMap{position:static;display:block;width:100%;height:52px}\n#feed{overflow:auto;background:linear-gradient(#182b49,#080e20 66%);padding:10px 16px}\n#camera{background:linear-gradient(#0b1729,#263a52);border:1px solid #445675;border-radius:16px;overflow:hidden}\n#camera svg{display:block;width:100%;height:min(23dvh,220px)}\n.camHead,#stats{display:flex;align-items:center;justify-content:space-between}\n.camHead{font-size:12px;font-weight:700;color:var(--mint);padding:10px 12px 0}\n#stats{padding:16px 0;font-size:11px;color:var(--dim);text-align:center}\n#stats div{flex:1}\n#stats b{display:block;font-size:14px;color:white;margin-top:4px}\n@media(max-width:360px){main.stream{grid-template-columns:1fr 111px}.stream #title{font-size:16px}.stream #metrics{font-size:12px}.stream h1{font-size:16px}.stream header{gap:4px;padding-inline:10px}#stats b{font-size:12px}}\n@media(orientation:landscape) and (max-height:600px){\nmain.stream{grid-template-columns:54% 1fr 111px;grid-template-rows:auto auto 1fr auto}\n.stream header,.stream #report,.stream nav{grid-column:2/4}\n.stream #mission{grid-column:2}.stream #swap{grid-column:3}\n.stream #field,.stream #feed{grid-column:1;grid-row:1/5}\n.stream #report{grid-row:3}.stream nav{grid-row:4}\n.stream #metrics{font-size:11px}.stream #title{font-size:14px}\n}\n.stream #goal:not(:empty){display:block;font-size:12px;letter-spacing:0}\n.stream #mission .row{flex-wrap:wrap;gap:0 6px}\n.stream #title{font-size:20px;color:var(--mint);font-variant-numeric:tabular-nums}\n.stream #chapter{color:#b4bfda}\n.stream #feed{min-height:0;padding:0 12px 12px;scrollbar-width:thin}\n.stream #miniPlate{background:none;color:#fff;padding:0;font-size:18px}\n.stream #miniPay{color:var(--mint)}\n#stats{padding:11px 0;gap:8px}\n#stats button{font-size:12px;background:#263758;border:1px solid #475a80;color:#d4f8ff;padding:9px;border-radius:10px;font-weight:600}\n.job{background:#141f39;border:1px solid #293958;border-radius:14px;margin-bottom:8px;overflow:hidden;font-variant-numeric:tabular-nums}\n.job button{width:100%;padding:11px 13px;display:block;text-align:left}\n.jobHead,.jobData{display:flex;align-items:center;justify-content:space-between;gap:5px}\n.jobHead{font-size:14px;font-weight:650}\n.jobHead strong{white-space:nowrap;color:var(--mint);font-size:14px}\n.jobData{color:#bdcbe4;font-size:12px;margin:7px 0}\n.jobData span:last-child{text-align:right}\n.job .track{display:block;height:4px;background:#303f5e;overflow:hidden;border-radius:8px}\n.track i{display:block;height:100%;background:linear-gradient(90deg,#748bff,#6bffdd)}\n.job.locked{background:#0d152a;color:#abb8d4}\n.locked .jobHead strong{color:var(--dim);font-size:12px}\n.locked .track i{background:#6375a8}\n.job.open{border-color:#6b9ddd}\n.jobInfo{font-size:13px;line-height:1.65;color:#d5dff4}\n.details{padding:0 13px 12px}\n#camera{margin-top:10px}\n.gain{color:#70ffd1}.loss{color:#ff968b}\n.change{font-weight:700}\n@media(max-width:360px){.jobHead,.jobHead strong{font-size:12px}.jobData{font-size:11px}.stream #title{font-size:16px}.stream #goal:not(:empty){font-size:11px}.job button{padding:10px}}\n"
 document.head.append(style)
 document.getElementById('launch').outerHTML = "<main>\n<header><button id=\"menu\" aria-label=\"Меню\"></button><h1>Живой мозг</h1><button id=\"balance\" aria-label=\"Искры\"></button><button id=\"pause\" aria-label=\"Пауза\"></button></header>\n<button id=\"mission\"><span class=\"row\"><small id=\"chapter\"></small><span id=\"links\"></span></span>\n<span class=\"row\"><strong id=\"title\"></strong><span id=\"goal\"></span></span><span id=\"metrics\"></span><span class=\"bar\"><i id=\"fill\"></i></span></button>\n<section id=\"field\" aria-label=\"Нейронная сеть\"><canvas id=\"bg\"></canvas><canvas id=\"net\"></canvas>\n<div id=\"targets\"></div><div id=\"radial\" hidden></div>\n<div id=\"preview\" hidden></div><div id=\"zoom\"></div><div id=\"toast\" role=\"status\"></div>\n</section>\n<section id=\"report\"><div class=\"row\"><button id=\"result\"></button><button id=\"hint\">Подсказка</button></div><div id=\"tip\"></div></section>\n<nav><button id=\"add\"></button><button id=\"evolve\"></button><button id=\"center\"></button><button id=\"release\"><strong id=\"version\"></strong>Версия</button></nav>\n</main>\n<dialog><article></article></dialog>\n"
 // Bump on every release. The game label and the offline cache share this version.
-const BRAIN_VERSION = '0.4.0'
+const BRAIN_VERSION = '0.5.0'
 
 // A small directed network. Signals follow simple paths from a sensor to the core.
 const kinds=['Зрение','Слух','Память','Логика','Ядро','Новый','Свет','Движение','Лица']
@@ -65,7 +65,7 @@ function disconnect(e){s.edges=s.edges.filter(l=>l!==e)}
 function strengthen(n){
  const price=s.stream?15:1
  if(n.lv>=3)return 'Достигнут третий уровень'
- if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра. Завершите задачу.'
+ if(s.points<price)return s.stream?'Нужно $15':'Нужна 1 искра. Завершите задачу.'
  s.points-=price;n.lv++;n.xp=0;return ''
 }
 function fuse(a,b){
@@ -85,7 +85,7 @@ function fuse(a,b){
 function addNode(x,y){
  const price=s.stream?15:1
  if(s.nodes.filter(n=>n.k<6).length>=12)return 'Максимум 12 нейронов'
- if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра'
+ if(s.points<price)return s.stream?'Нужно $15':'Нужна 1 искра'
  s.nodes.push({id:s.serial++,x,y,k:5,xp:0,lv:1});s.points-=price;return ''
 }
 function vacant(){
@@ -112,13 +112,15 @@ function advance(){
 function reinforce(e){
  const price=s.stream?15:1
  if(e.w>=.999)return 'Связь уже максимальной силы'
- if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра'
+ if(s.points<price)return s.stream?'Нужно $15':'Нужна 1 искра'
  s.points-=price;e.w=Math.min(1,e.w+.45);e.trained=true;e.idle=0
  return ''
 }
 const bandwidth=n=>n.lv+1
-function signals(){
- const goals=tasks[s.stage][3],best=goals.map(()=>null)
+function signals(camera){
+ if(s.stream&&!camera)return parallelFlow()
+ const goals=camera?camera.skills.map(([k,w])=>[0,k,w]):tasks[s.stage][3]
+ const best=goals.map(()=>null)
  const sources=new Set(goals.map(g=>g[0])),reached=new Set()
  const live=new Set(),active=new Set(),adj=new Map(s.nodes.map(n=>[n.id,[]]))
  for(const e of s.edges)if(!e.sleep)adj.get(e.a).push([node(e.b),e])
@@ -164,15 +166,15 @@ function signals(){
  const complete=reached.size===sources.size
  const skills=goals.reduce((v,g,i)=>v+(best[i]?g[2]:0),0)
  const paths=found.map(p=>p.path)
- const sequence=paths.some(p=>p.some((id,i)=>[3,6,8].includes(node(id).k)&&p.slice(i+1).some(j=>node(j).k===2)))
+ const sequence=paths.some(p=>p.some((id,i)=>(camera?.bonus?[3]:[3,6,8]).includes(node(id).k)&&p.slice(i+1).some(j=>node(j).k===2)))
  const strength=[...used].reduce((v,e)=>v+e.w-.1,0)/(used.size||1)
- const base=[40,40,36,34,34,30][s.stage]
- const raw=base+skills+(sequence?8:0)+strength*6-stress*3
+ const base=camera?.base??[40,40,36,34,34,30][s.stage]
+ const raw=base+skills+(sequence?(camera?.bonus??8):0)+strength*6-stress*3
  const accuracy=reached.size?Math.min(complete?100:45,Math.max(1,Math.round(raw))):0
  const reward=accuracy>=90?3:accuracy>=70?2:accuracy>=50?1:0
  const depth=Math.max(2,...paths.map(p=>p.length-1))
  const branches=lanes.size
- const seconds=Math.max(5,Math.round(tasks[s.stage][2]*(1+.32*(depth-2)+.14*stress)*
+ const seconds=Math.max(5,Math.round((camera?.seconds??tasks[s.stage][2])*(1+.32*(depth-2)+.14*stress)*
   Math.max(1,load/capacity())/(1+.3*Math.max(0,branches-1)+.35*strength)))
  return {live,active,used,best,load,counts,crowded,accuracy,reward,seconds,ready:reached.size>0,complete}
 }
@@ -506,13 +508,19 @@ async function installRelease(version,force=false){
  throw Error('Activation timed out')
 }
 
-// The continuous demo has a separate save. The original six experiments remain playable.
+// Streams share the graph but have independent clocks and accuracy models.
 const streaming=location.hash!=='#experiments'
 const cameras=[
- {name:'Парковка',price:5,need:0},
- {name:'Ночная улица',price:10,need:5},
- {name:'Трасса',price:15,need:15}
+ {name:'Парковка',price:5,need:0,seconds:12,base:40,skills:[[2,23],[3,23]],hint:'Прочитать номер на въезде. Здесь важна скорость.'},
+ {name:'Пропускной пункт',price:8,need:0,seconds:18,base:32,skills:[[3,20],[2,28]],bonus:18,hint:'Сверить пропуск. Логика перед памятью даёт +18 п. п.'},
+ {name:'Ночная улица',price:10,need:25,seconds:16,base:30,skills:[[6,32],[2,15],[3,10]],hint:'Убрать блики фар и прочитать номер.'},
+ {name:'Трасса',price:15,need:130,seconds:20,base:30,skills:[[7,32],[2,15],[3,10]],hint:'Удержать в кадре быстро движущийся автомобиль.'},
+ {name:'Поиск угнанных авто',price:22,need:380,seconds:25,base:26,skills:[[2,30],[3,18],[7,12]],bonus:12,min:80,hint:'Сверить номер с базой угона. Оплата при точности от 80%.'},
+ {name:'Тоннель',price:25,need:900,seconds:23,base:23,skills:[[6,25],[7,27],[3,12]],hint:'Отследить машину при перепадах освещения.'},
+ {name:'Проверка водителя',price:32,need:1650,seconds:29,base:22,skills:[[8,35],[2,22],[6,12]],hint:'Сравнить лицо водителя с фото из пропуска.'},
+ {name:'Пограничный контроль',price:50,need:2800,seconds:36,base:20,skills:[[8,22],[2,23],[3,18],[6,7]],bonus:10,min:90,hint:'Сверить документы и личность. Оплата при точности от 90%.'}
 ]
+const counter=()=>({progress:0,done:0,hits:0,earned:0})
 function newStream(){
  const data=fresh()
  data.nodes=data.nodes.filter(n=>n.id<=4&&n.id!==1)
@@ -520,13 +528,29 @@ function newStream(){
  Object.assign(data.nodes[1],{x:77,y:187})
  Object.assign(data.nodes[2],{x:283,y:187})
  Object.assign(data.nodes[3],{x:180,y:331})
- return {...data,stream:true,unlocked:1,points:0,stage:1,done:0,hits:0,earned:0,gpu:0,progress:0,history:[],
+ return {...data,stream:true,unlocked:2,points:0,stage:1,done:0,hits:0,earned:0,gpu:0,jobs:cameras.map(counter),
   edges:[{a:0,b:2,w:.1},{a:2,b:4,w:.1}]}
 }
-const rub=n=>n.toLocaleString('ru-RU')+' ₽'
-const gpuCost=()=>20*2**s.gpu
+function prepareStreams(){
+ if(!s.jobs){
+  // The single-queue save kept only six receipts. Preserve lifetime totals separately.
+  s.jobs=cameras.map(counter)
+  s.jobs[[0,2,3][s.stage-1]].progress=s.progress||0
+  s.unlocked=s.unlocked+1
+  delete s.history;delete s.progress
+ }
+ s.unlocked=Math.max(s.unlocked,cameras.filter(c=>s.hits>=c.need).length)
+ s.stage=1
+ for(const [count,k] of [[3,6],[4,7],[7,8]])if(s.unlocked>=count&&!s.nodes.some(n=>n.k===k))
+  s.nodes.push({id:s.serial++,k,...vacant(),lv:1,xp:0})
+}
+const usd=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:1})
+const signed=n=>(n>0?'+':'')+usd(n)
+const tenth=n=>Math.round(n*10)/10
+const speedText=n=>n.toFixed(1).replace('.',',')
+const gpuCost=()=>[25,100,350,1000,4000,12000][s.gpu]
 function buyGPU(){
- if(s.gpu>=4||s.points<gpuCost())return false
+ if(!gpuCost()||s.points<gpuCost())return false
  s.points-=gpuCost();s.gpu++;return true
 }
 function plate(index){
@@ -534,36 +558,58 @@ function plate(index){
  const letter=i=>chars[(index*i+3*i)%chars.length]
  return letter(7)+' '+String((index*379+487)%1000).padStart(3,'0')+' '+letter(5)+letter(11)
 }
-function streamStats(f){
- const active=[...new Set([...f.used].flatMap(e=>[e.a,e.b]))]
- const levels=active.reduce((v,id)=>v+node(id).lv-1,0)
- const rate=f.used.size?Math.min(90,120/f.seconds*(1+s.gpu*.65+levels*.09)):0
- const camera=cameras[s.stage-1]
- return {rate,camera,income:Math.round(rate*f.accuracy/100*camera.price)}
+function parallelFlow(){
+ const jobs=cameras.slice(0,s.unlocked).map(c=>{
+  const f=signals(c)
+  const ids=new Set([...f.used].flatMap(e=>[e.a,e.b]))
+  const levels=[...ids].reduce((v,id)=>v+node(id).lv-1,0)
+  const rate=ids.size?Math.min(90,120/f.seconds*(1+s.gpu*.65+levels*.09)):0
+  const accuracy=rate?f.accuracy:0
+  const eligible=accuracy>=(c.min||1)
+  return {...f,accuracy,rate,eligible,income:eligible?tenth(rate*accuracy/100*c.price):0}
+ })
+ const total=key=>jobs.reduce((sum,j)=>sum+j[key],0)
+ const union=key=>new Set(jobs.flatMap(j=>[...j[key]]))
+ const rate=total('rate')
+ return {...jobs[0],jobs,rate,income:tenth(total('income')),live:union('live'),active:union('active'),used:union('used'),
+  accuracy:rate?Math.round(jobs.reduce((v,j)=>v+j.accuracy*j.rate,0)/rate):0}
+}
+function snapshot(f){
+ return f.jobs.map(j=>({income:j.income,rate:j.rate,accuracy:j.accuracy}))
+}
+function rememberChange(previous,next){
+ if(!previous?.jobs||s.pinned)return
+ if(previous.jobs.length!==next.jobs.length){s.reference=null;return}
+ if(next.jobs.some((j,i)=>j.income!==previous.jobs[i].income||j.rate!==previous.jobs[i].rate||j.accuracy!==previous.jobs[i].accuracy))
+  s.reference=snapshot(previous)
 }
 function tickStream(dt,f,random=Math.random){
- const {rate,camera}=streamStats(f)
- if(!rate)return
- s.progress+=rate*dt/60
- if(s.progress<1)return
- s.progress-=1
- const ok=random()*100<f.accuracy
- const paid=ok?camera.price:0
- s.history.unshift({plate:plate(s.done),paid,name:camera.name})
- s.history.length=Math.min(6,s.history.length)
- s.done++;s.points+=paid;s.earned+=paid
- if(ok)s.hits++
+ let changed=false
+ for(const [i,j] of f.jobs.entries()){
+  const job=s.jobs[i]
+  job.progress+=dt*j.rate/60
+  while(job.progress>=1){
+   job.progress--
+   const ok=random()*100<j.accuracy
+   const paid=ok&&j.eligible?cameras[i].price:0
+   job.done++;s.done++
+   if(ok){job.hits++;s.hits++}
+   job.earned+=paid;s.earned+=paid;s.points+=paid
+   job.last=paid
+   changed=true
+  }
+ }
+ if(!changed)return
  for(const n of s.nodes)if(n.k===5){
   const input=s.edges.find(e=>e.b===n.id&&!e.sleep&&node(e.a).k<4)
   if(input)n.k=node(input.a).k===3?3:2
  }
- for(const e of f.used){e.w=Math.min(1,e.w+.035);e.trained=true}
- const count=cameras.filter(c=>s.hits>=c.need).length
- const unlocked=count>s.unlocked
- s.unlocked=count
- s.stage=unlocked?count:s.stage%count+1
- if(unlocked)unlock()
- return unlocked?'Новая камера · '+cameras[count-1].name:'done'
+ if(cameras[s.unlocked]?.need<=s.hits){
+  const name=cameras[s.unlocked].name
+  prepareStreams()
+  return 'Новая задача · '+name
+ }
+ return 'done'
 }
 let showingFeed=false
 function setupStream(){
@@ -576,7 +622,7 @@ function setupStream(){
   <canvas id="miniMap" width="240" height="132"></canvas>
  </button>
  <section id="feed" hidden>
-  <div id="camera">
+  <div id="stats"></div><div id="jobs"></div><div id="camera" hidden>
    <div class="camHead"><span id="camName"></span><span id="camCount"></span></div>
    <svg viewBox="0 0 360 184" aria-hidden="true">
     <defs>
@@ -599,15 +645,14 @@ function setupStream(){
     <path id="laser" d="M113 103H247" stroke="#76ffe1" stroke-width="2"/>
    </svg>
   </div>
-  <div id="stats"></div>
-  <div id="history"></div>
+
  </section>`)
  $('swap').onclick=swapScreens
  $('add').innerHTML=icon('add')+'Нейрон'
- $('evolve').innerHTML=icon('evolve')+'Поток'
- $('evolve').onclick=swapScreens
+ $('evolve').innerHTML=icon('info')+'Правила'
+ $('evolve').onclick=streamHelp
  $('result').onclick=shop
- $('hint').onclick=()=>selected?inspect(selected):streamHelp()
+ $('hint').onclick=()=>selected?inspect(selected):swapScreens()
  $('mission').onclick=streamHelp
  $('center').onclick=()=>{if(showingFeed)swapScreens();clearSelection();center();refresh()}
 }
@@ -617,7 +662,7 @@ function swapScreens(){
  document.querySelector('main').classList.toggle('watching',showingFeed)
  $('feed').hidden=!showingFeed
  $('field').hidden=showingFeed
- $('evolve').innerHTML=icon('evolve')+(showingFeed?'Сеть':'Поток')
+
  if(!showingFeed)resize()
  refresh();buzz()
 }
@@ -636,66 +681,118 @@ function paintMini(){
   c.fillStyle=colors[n.k];c.beginPath();c.arc(...xy(n),8,0,7);c.fill()
  }
 }
-function renderStream(){
- const {rate,camera,income}=streamStats(flow),last=s.history[0]
- $('balance').textContent=rub(s.points)
- $('chapter').textContent=paused?'Пауза':rate?'● В работе':'Нет сигнала'
- $('title').textContent=camera.name
- $('goal').textContent=''
- $('links').textContent=''
- $('metrics').textContent=(rate?flow.accuracy:0)+'% · '+rate.toFixed(1).replace('.',',')+' ном./мин'
- $('fill').style.width=s.progress*100+'%'
- $('zoom').textContent=Math.round(zoom*100)+'%'
- $('result').textContent='Улучшения · ≈ '+rub(income)+'/мин'
- $('hint').textContent=selected?'Свойства':'Задачи'
- $('miniLabel').textContent=showingFeed?'Сеть':'Камера'
- $('miniPlate').textContent=last?last.plate:plate(s.done)
- $('miniPay').textContent=last?(last.paid?'+'+rub(last.paid):'Ошибка'):'Сканирование'
- $('miniPay').style.color=last&&!last.paid?'#ff9f96':'var(--mint)'
- $('swap').style.setProperty('--scan',s.progress*100+'%')
- if(showingFeed){
-  paintMini()
-  $('camPlate').textContent=plate(s.done)
-  $('camName').textContent='●  '+camera.name
-  $('camCount').textContent='№ '+(s.done+1)
-  $('laser').setAttribute('transform','translate(0 '+s.progress*42+')')
-  $('lanes').setAttribute('stroke-dashoffset',s.progress*88)
-  const summary='<div>Верно<b>'+s.hits+' / '+s.done+'</b></div><div>Заработано<b>'+rub(s.earned)+'</b></div><div>Прогноз<b>'+rub(income)+'/мин</b></div>'
-  if($('stats').innerHTML!==summary)$('stats').innerHTML=summary
-  if($('history').dataset.total!==String(s.done)){
-   $('history').dataset.total=s.done
-   $('history').innerHTML=s.history.map(h=>'<div><strong>'+h.plate+'</strong><span>'+h.name+'</span><b class="'+(h.paid?'':'miss')+'">'+(h.paid?'+'+rub(h.paid):'Ошибка')+'</b></div>').join('')||'<p>Здесь появятся результаты распознавания</p>'
-  }
- }
- let tip=showingFeed?'Коснитесь миниатюры сети, чтобы изменить связи.':'Коснитесь камеры справа вверху, чтобы развернуть результаты.'
- if(!showingFeed&&s.done>0){
-  const missing=tasks[s.stage][3].filter((g,i)=>!flow.best[i]).sort((a,b)=>b[2]-a[2])[0]
-  tip=missing?'Добавьте ветку · Зрение → '+kinds[missing[1]]+' → Ядро.':'Верный ответ приносит '+rub(camera.price)+'. Прогноз · '+rub(income)+'/мин.'
- }
- if(flow.crowded.length)tip='Перегрузка · '+kinds[flow.crowded[0].k]+'. Увеличьте уровень двойным касанием.'
- if(!rate)tip='Нет пути. Соедините зрение с памятью, затем память с ядром.'
- if(selected)tip=kinds[selected.k]+' · '+(flow.counts.get(selected.id)||0)+'/'+bandwidth(selected)+' связей. Двойное касание · 15 ₽.'
- if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
- $('tip').textContent=tip
-}
-function streamHelp(){
- modal('Камеры · '+s.hits+' верно','<p>Сеть обрабатывает машины автоматически. Оплачиваются только верные номера. Камеры работают по очереди.</p>'+
- cameras.map((c,i)=>'<p><b>'+c.name+' · '+rub(c.price)+'</b><br>'+(s.hits>=c.need?'Доступна':'После '+c.need+' верных ответов')+' · '+tasks[i+1][3].map(g=>kinds[g[1]]).join(', ')+'</p>').join('')+
- '<p>Ведите сигнал от зрения через навыки к ядру. Параллельные ветви ускоряют работу. Логика перед памятью повышает точность. Вторая ветвь того же навыка повышает скорость. Прогноз дохода — среднее для текущей камеры. В меню и в фоне работа приостанавливается.</p>'+
- '<p>Касание линии отключает её, удержание удаляет. Двойное касание улучшает узел или связь за 15 ₽.</p>')
-}
 function shop(){
- const max=s.gpu>=4
- modal('Улучшения · '+rub(s.points),
- button(max?'Видеокарта · максимум':'Видеокарта · '+rub(gpuCost()),'Уровень '+s.gpu+' из 4 · +65% базовой скорости','purchaseGPU()')+
- button('Новый нейрон · 15 ₽','Добавьте память или логику','newNode()')+
- button('Усиление · 15 ₽','Дважды коснитесь нейрона или связи на поле','dlg.close()')+
+ const max=!gpuCost()
+ modal('Улучшения · '+usd(s.points),
+ button(max?'Видеокарта · максимум':'Видеокарта · '+usd(gpuCost()),'Уровень '+s.gpu+' из 6 · +65% базовой скорости','purchaseGPU()')+
+ button('Новый нейрон · $15','Добавьте память или логику','newNode()')+
+ button('Усиление · $15','Дважды коснитесь нейрона или связи на поле','dlg.close()')+
  button('Сбросить соединения','Сохранить деньги и оборудование','confirmClear()'))
 }
 function purchaseGPU(){
  dlg.close()
- if(!buyGPU())return toast(s.gpu>=4?'Достигнут максимум':'Нужно '+rub(gpuCost()))
+ if(!buyGPU())return toast(!gpuCost()?'Достигнут максимум':'Нужно '+usd(gpuCost()))
  refresh();buzz();toast('Видеокарта · уровень '+s.gpu)
+}
+let expanded=-1
+function difference(value){
+ return '<span class="change '+(value<0?'loss':value>0?'gain':'')+'">'+(value?signed(value):'±$0')+'</span>'
+}
+function compareJobs(){
+ s.pinned=!s.pinned
+ s.reference=s.pinned?snapshot(flow):null
+ save();renderStream()
+}
+function expandJob(i){
+ expanded=expanded===i?-1:i
+ $('camera').hidden=expanded<0
+ renderJobs()
+ if(expanded>=0)$('job'+i).scrollIntoView({block:'nearest',behavior:'smooth'})
+}
+function renderJobs(){
+ const list=$('jobs')
+ if(list.childElementCount!==cameras.length){
+  list.innerHTML=cameras.map((c,i)=>`<article class="job" id="job${i}">
+  <button onclick="expandJob(${i})" aria-expanded="false">
+   <span class="jobHead"><span>${c.name}</span><strong></strong></span>
+   <span class="jobData"></span><span class="track"><i></i></span>
+  </button><div class="details" hidden></div></article>`).join('')
+ }
+ const overview='<div>Верно<b>'+s.hits+' / '+s.done+'</b></div><div>Заработано<b>'+usd(s.earned)+'</b></div>'+
+ '<button onclick="compareJobs()">'+(s.pinned?'Снять отметку':'Запомнить')+'</button>'
+ if($('stats').innerHTML!==overview)$('stats').innerHTML=overview
+ for(const [i,c] of cameras.entries()){
+  const row=$('job'+i),btn=row.querySelector('button'),j=flow.jobs[i],job=s.jobs[i]
+  const ref=s.reference?.[i],open=expanded===i
+  row.classList.toggle('locked',!j)
+  row.classList.toggle('open',open)
+  btn.setAttribute('aria-expanded',open)
+  const amount=row.querySelector('strong')
+  const revenue=j?usd(j.income)+'/мин':c.need+' верных'
+  if(amount.textContent!==revenue)amount.textContent=revenue
+  const stats=row.querySelector('.jobData')
+  const line=j?'<span>'+speedText(j.rate)+' ном./мин</span><span>'+j.accuracy+'%</span>'+
+   (ref?difference(tenth(j.income-ref.income)):j.eligible?'<span>'+usd(c.price)+' / шт.</span>':'<span class="loss">'+(j.rate?'Нужно '+c.min+'%':'Нет пути')+'</span>'):
+   '<span>Осталось '+(c.need-s.hits)+'</span><span>'+usd(c.price)+' / шт.</span>'
+  if(stats.innerHTML!==line)stats.innerHTML=line
+  row.querySelector('i').style.width=(j?job.progress:s.hits/c.need)*100+'%'
+  const details=row.querySelector('.details')
+  details.hidden=!open
+  if(!open)continue
+  let info=details.querySelector('.jobInfo')
+  if(!info){info=document.createElement('div');info.className='jobInfo';details.append(info)}
+  const comparison=ref?'Было · '+speedText(ref.rate)+' ном./мин · '+ref.accuracy+'% · '+usd(ref.income)+'/мин':''
+  const text=c.hint+'<br>'+c.skills.map(([k])=>'<b style="color:'+colors[k]+'">'+kinds[k]+'</b>').join(' · ')+
+   '<br>'+usd(c.price)+' за верный номер'+(j?'<br>Верно '+job.hits+' из '+job.done+' · '+usd(job.earned):'')+
+   (comparison?'<br>'+comparison:'')
+  if(info.innerHTML!==text)info.innerHTML=text
+  if(!j){$('camera').hidden=true;continue}
+  if($('camera').parentElement!==details)details.append($('camera'))
+  $('camera').hidden=false
+  $('camPlate').textContent=plate(job.done+37*i)
+  $('camName').textContent=job.done?(job.last?'+'+usd(job.last):'Без оплаты'):'● Сканирование'
+  $('camCount').textContent='№ '+(job.done+1)
+  $('laser').setAttribute('transform','translate(0 '+job.progress*42+')')
+  $('lanes').setAttribute('stroke-dashoffset',job.progress*88)
+ }
+}
+function renderStream(){
+ const next=cameras[s.unlocked]
+ const before=s.reference?.reduce((v,j)=>v+j.income,0)
+ const gain=tenth(flow.income-(before??flow.income))
+ $('balance').textContent=usd(s.points)
+ $('chapter').textContent=paused?'Пауза':flow.rate?'Доход · прогноз':'Нет сигнала'
+ $('title').textContent=usd(flow.income)+'/мин'
+ $('goal').textContent=before==null?'':gain?signed(gain):'±$0'
+ $('goal').style.color=gain<0?'#ff9f96':'var(--mint)'
+ $('metrics').textContent=speedText(flow.rate)+' ном./мин · '+flow.accuracy+'%'
+ $('fill').style.width=(next?s.hits/next.need*100:100)+'%'
+ $('zoom').textContent=Math.round(zoom*100)+'%'
+ $('result').textContent='Улучшения'
+ $('hint').textContent=selected?'Свойства':showingFeed?'К сети':'Все задачи'
+ $('miniLabel').textContent=showingFeed?'Сеть':'Задачи'
+ $('miniPlate').textContent=s.unlocked+' из '+cameras.length
+ $('miniPay').textContent=next?s.hits+' / '+next.need+' ✓':'Все открыты'
+ $('swap').style.setProperty('--scan',(next?s.hits/next.need*100:100)+'%')
+ if(showingFeed){paintMini();renderJobs()}
+ let tip=showingFeed?'Нажмите строку, чтобы увидеть камеру и условия оплаты.':'Попробуйте вторую ветку · Зрение → Логика → Ядро.'
+ if(!showingFeed){
+  const missing=flow.jobs.flatMap((j,i)=>cameras[i].skills.filter((g,k)=>!j.best[k])).sort((a,b)=>b[1]-a[1])[0]
+  if(missing)tip='Попробуйте ветку · Зрение → '+kinds[missing[0]]+' → Ядро.'
+  else tip='Все навыки подключены. Сравните схему со второй веткой памяти.'
+  if(flow.crowded.length)tip='Перегрузка · '+kinds[flow.crowded[0].k]+'. Усильте узел двойным касанием.'
+  if(!flow.rate)tip='Соедините зрение с памятью, затем память с ядром.'
+ }
+ if(before!=null&&!selected&&flow.rate)tip=(s.pinned?'От отметки':'Последняя правка')+' · '+usd(tenth(before))+' → '+usd(flow.income)+'/мин'
+ if(selected)tip=kinds[selected.k]+' · '+(flow.counts.get(selected.id)||0)+'/'+bandwidth(selected)+' связей. Двойное касание · $15.'
+ if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
+ $('tip').textContent=tip
+}
+function streamHelp(){
+ modal('Параллельная обработка','<p>Все открытые задачи работают одновременно. В строке видны скорость, точность и ожидаемый доход за минуту. Нажмите на неё, чтобы посмотреть камеру и тариф.</p>'+
+ '<p>Прогноз равен скорости × точности × тарифу. Некоторые заказчики требуют минимальную точность. Фактические выплаты зачисляются на баланс после каждого верного ответа.</p>'+
+ '<p>Изменения показаны относительно последней правки. «Запомнить» фиксирует показатели всех задач для сравнения после нескольких правок. Новые задачи добавляются к общему доходу.</p>'+
+ '<p>Путь идёт от зрения через навыки к ядру. Логика перед памятью повышает точность. Разветвления ускоряют работу. Касание линии отключает её, удержание удаляет. Двойное касание усиливает узел или связь за $15.</p>')
 }
 
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
@@ -713,7 +810,8 @@ if(!s.version){
  s.version=2
 }
 migrate()
-unlock()
+if(streaming)prepareStreams()
+else unlock()
 function save(){try{localStorage.setItem(key,JSON.stringify({s,sound,vibration}))}catch{}}
 function buzz(ms=18){if(vibration&&navigator.vibrate)navigator.vibrate(ms)}
 function toast(text){
@@ -736,7 +834,7 @@ function modal(title,html){
  flushTap()
  closeRadial()
  $('toast').textContent=''
- document.querySelector('article').innerHTML=`<div class="row"><h2>${title}</h2><button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button></div>`+html
+ document.querySelector('dialog article').innerHTML=`<div class="row"><h2>${title}</h2><button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button></div>`+html
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
 }
@@ -758,7 +856,9 @@ function update(){
  tips()
 }
 function refresh(){
- flow=signals()
+ const nextFlow=signals()
+ if(streaming)rememberChange(flow,nextFlow)
+ flow=nextFlow
  $('pause').innerHTML=icon(paused?'play':'pause')
  $('balance').textContent=s.points+' ✦'
  $('chapter').textContent=s.free?'Песочница':'Опыт 0'+(s.stage+1)+' / 0'+tasks.length
@@ -794,10 +894,8 @@ function help(){
 function delta(before,after){
  if(after.error)return after.error
  if(streaming){
-  const a=streamStats(before),b=streamStats(after)
-  if(!b.rate)return 'Соедините ветку с ядром'
-  const gain=b.income-a.income
-  return after.accuracy+'% · '+b.rate.toFixed(1)+' / мин · '+(gain>0?'+':'')+rub(gain)+'/мин'
+  if(!after.rate)return 'Нет пути к ядру'
+  return usd(before.income)+' → '+usd(after.income)+'/мин · '+signed(tenth(after.income-before.income))
  }
  const diff=after.accuracy-before.accuracy
  const time=after.seconds-before.seconds
@@ -814,7 +912,8 @@ function showPreview(){
  if(!target)return
  const next=preview(drag.n.id,target.id)
  el.textContent=delta(flow,next)
- el.style.color=next.error||next.accuracy<flow.accuracy?'#ffa39d':next.accuracy>flow.accuracy?'var(--mint)':'var(--gold)'
+ const metric=streaming?'income':'accuracy'
+ el.style.color=next.error||next[metric]<flow[metric]?'#ffa39d':next[metric]>flow[metric]?'var(--mint)':'var(--gold)'
 }
 function instructions(){
  if(streaming)return streamHelp()
@@ -853,7 +952,7 @@ function inspect(n,linksOnly=false){
  const specialize=n.k===5?button('Сделать памятью','','specialize('+n.id+',2)')+button('Сделать логикой','','specialize('+n.id+',3)'):''
  const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(id).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
  if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
- modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button(streaming?'Усилить · 15 ₽':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+ modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button(streaming?'Усилить · $15':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
 function removeLink(a,b){disconnect(edge(a,b));dlg.close();clearSelection();refresh();buzz()}
@@ -898,7 +997,7 @@ function switchMode(){
 }
 function toggleSound(){sound=!sound;music(sound);save();menu()}
 function restart(){modal('Начать заново?','<p>Текущая сеть будет сброшена. Другие прототипы сохранятся.</p><button class="cta" onclick="reset()">Новая сеть</button>')}
-function reset(){if(showingFeed)swapScreens();s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
+function reset(){if(showingFeed)swapScreens();flow=null;s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
 async function installApp(){
  if(installPrompt){
   const event=installPrompt;installPrompt=null;dlg.close();await event.prompt();return

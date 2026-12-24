@@ -1,5 +1,5 @@
 // The worker itself changes on each release, even for an older registration URL.
-const BRAIN_VERSION='0.4.0'
+const BRAIN_VERSION='0.5.0'
 const prefix='living-neurons-',cacheName=prefix+BRAIN_VERSION
 const files=['./index.html','./play.html','./game.js','./app.webmanifest','./icon-192.png','./icon-512.png','../src/music.js']
 const gameURL=new URL('./game.js',self.location).href

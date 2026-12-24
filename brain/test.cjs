@@ -79,36 +79,63 @@ for(const file of ['style.css','layout.html']){
 }
 function checkStream(){
  s=newStream()
- const initial=streamStats(signals())
- assert.equal(initial.rate,10)
+ prepareStreams()
+ const first=signals()
+ assert.equal(first.jobs.length,2)
+ assert.equal(first.income,63.5)
  assert.ok(!buyGPU())
- assert.equal(connect(0,3),'')
- assert.equal(connect(3,4),'')
- assert.ok(streamStats(signals()).income>initial.income)
- function car(value){
-  s.progress=.9999
-  tickStream(.1,signals(),()=>value)
- }
- car(.99)
+ tickStream(4,first)
+ assert.ok(s.jobs.slice(0,2).every(j=>j.progress>0))
+ tickStream(6,first,()=>.99)
+ assert.ok(s.jobs.slice(0,2).every(j=>j.done===1))
  assert.equal(s.points,0)
- for(let i=0;i<5;i++)car(0)
- assert.equal(s.points,25)
- assert.equal(s.stage,2)
- assert.ok(s.nodes.some(n=>n.k===6))
- const rate=streamStats(signals()).rate
+ connect(0,3)
+ const predicted=preview(3,4)
+ assert.equal(s.edges.length,3)
+ connect(3,4)
+ const parallel=signals()
+ assert.equal(parallel.income,112.2)
+ assert.equal(parallel.income,predicted.income)
+ rememberChange(first,parallel)
+ assert.equal(s.reference[0].income,31.5)
+ s.pinned=true
+ rememberChange(parallel,first)
+ assert.equal(s.reference[0].income,31.5)
+ for(let i=0;i<3;i++){
+  for(const job of s.jobs.slice(0,2))job.progress=.999
+  tickStream(.1,parallel,()=>0)
+ }
+ assert.equal(s.points,39)
+ assert.equal(s.earned,39)
+ assert.equal(s.hits,6)
+ assert.equal(s.unlocked,2)
  assert.ok(buyGPU())
- assert.equal(s.points,5)
- assert.ok(streamStats(signals()).rate>rate)
- for(let i=0;i<10;i++)car(0)
- assert.equal(s.hits,15)
- assert.equal(s.stage,3)
- assert.ok(s.nodes.some(n=>n.k===7))
- assert.equal(s.earned,s.points+20)
- assert.equal(s.history.length,6)
+ assert.equal(s.points,14)
+ assert.ok(signals().rate>parallel.rate)
+ for(const c of cameras.slice(2)){
+  s.hits=c.need-1
+  s.jobs[0].progress=.999
+  tickStream(.1,signals(),()=>0)
+  assert.equal(s.unlocked,cameras.indexOf(c)+1)
+ }
+ assert.equal(signals().jobs.length,8)
+ for(const k of [6,7,8])assert.ok(s.nodes.some(n=>n.k===k))
+ assert.equal(signals().jobs[7].income,0)
+ const cash=s.points
+ s.jobs[7].progress=.999
+ tickStream(.1,signals(),()=>0)
+ assert.equal(s.points,cash)
  s.edges=[]
  const before=s.done
  tickStream(100,signals(),()=>0)
  assert.equal(before,s.done)
+ // Upgrade an older save, retaining all previously opened cameras.
+ s=newStream();delete s.jobs
+ Object.assign(s,{unlocked:3,stage:3,progress:.62,hits:18,points:80})
+ prepareStreams()
+ assert.equal(s.unlocked,4)
+ assert.equal(s.jobs[3].progress,.62)
+ assert.equal(s.points,80)
 }
 vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+checkStream+')()', {assert,s:null,location:{hash:''}})
-console.log('Stream economy and unlocks passed')
+console.log('Parallel jobs, forecasts, rewards, unlocks and old saves passed')
