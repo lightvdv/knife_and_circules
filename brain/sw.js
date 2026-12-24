@@ -1,4 +1,4 @@
-const prefix='living-neurons-',cacheName=prefix+'1'
+const prefix='living-neurons-',cacheName=prefix+'2'
 const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./style.css','./model.js','./sky.js','./app.js','../src/music.js']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheName)

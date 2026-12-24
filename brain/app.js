@@ -1,10 +1,17 @@
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
 const key='living.network.1'
-let s=fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,cut=false,holdTimer,lastTap,toastTimer,radialNode,installPrompt
+let s=fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,pendingLink,holdTimer,lastTap,toastTimer,radialNode,installPrompt
 try{
  const data=JSON.parse(localStorage.getItem(key))
  if(data)({s,sound,vibration}=data)
 }catch{}
+if(!s.version){
+ if(s.won)advance()
+ s.accuracy=0
+ for(const e of s.edges)e.trained=e.w>.2
+ s.version=2
+}
+unlock()
 function save(){try{localStorage.setItem(key,JSON.stringify({s,sound,vibration}))}catch{}}
 function buzz(ms=18){if(vibration&&navigator.vibrate)navigator.vibrate(ms)}
 function toast(text){
@@ -21,9 +28,10 @@ const glyph={
  clear:'M4 4l16 16M4 20 20 4'
 }
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name==='pause'?3.5:1.9}" stroke-linecap="round" stroke-linejoin="round"><path d="${glyph[name]}"/></svg>`
-for(const [i,text] of Object.entries({add:'Нейрон',cut:'Разрез',evolve:'Эволюция',center:'В центр'}))$(i).innerHTML=icon(i)+text
+for(const [i,text] of Object.entries({add:'Нейрон',evolve:'Эволюция',center:'В центр'}))$(i).innerHTML=icon(i)+text
 $('menu').innerHTML=icon('menu')
 function modal(title,html){
+ flushTap()
  closeRadial()
  $('toast').textContent=''
  document.querySelector('article').innerHTML=`<div class="row"><h2>${title}</h2><button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button></div>`+html
@@ -32,7 +40,10 @@ function modal(title,html){
 }
 function button(title,desc,action){return `<button class="choice" onclick="${action}">${title}${desc?'<span>'+desc+'</span>':''}</button>`}
 function update(){
+ tips()
  const task=tasks[s.stage]
+ $('links').textContent='⚡ '+flow.load+' / '+capacity()+(flow.load>capacity()?' · замедление':'')
+ $('links').style.color=flow.load>capacity()?'#ffa58a':''
  $('goal').textContent=s.free?'∞':Math.floor(s.accuracy)+' / '+task[2]+'%'
  $('fill').style.width=(s.free?100:100*s.accuracy/task[2])+'%'
  const visible=Math.floor(task[1].length*s.accuracy/task[2]+.0001)
@@ -44,47 +55,47 @@ function refresh(){
  $('pause').innerHTML=icon(paused?'play':'pause')
  $('balance').textContent=s.points+' ✦'
  $('chapter').textContent=s.free?'Песочница':'Опыт 0'+(s.stage+1)+' / 0'+tasks.length
- $('links').textContent=s.edges.length+' / '+capacity()+' связей'
+
  $('title').textContent=s.free?'Свободное обучение':tasks[s.stage][0]
- $('cut').classList.toggle('active',cut)
+
  $('hint').classList.toggle('active',s.won||!!selected)
  $('hint').textContent=s.won?'Дальше →':selected?'Свойства':s.free?'Правила':'Подсказка'
  $('targets').innerHTML=s.nodes.map(n=>`<button id="node${n.id}" aria-label="${kinds[n.k]}, уровень ${n.lv}" onclick="if(event.detail===0)tap(node(${n.id}))"></button>`).join('')
- const task=tasks[s.stage]
- let tip='Соедините нужные нейроны. Сеть прошлого опыта сохранена.'
- if(!s.stage)tip=s.edges.some(e=>[e.a,e.b].includes(0)&&[e.a,e.b].some(i=>node(i).k===2))?'От этой же памяти проведите линию к золотому ядру.':'Проведите от голубого глаза к зелёной памяти.'
- if(flow.paths.length)tip=flow.paths.length===task[3].length?'Сигнал дошёл до ядра. Связи крепнут, точность растёт.':'Первый сигнал получен. Нужна ещё одна цепочка.'
- if(needsLogic())tip='Нужен второй нейрон логики. Откройте подсказку, чтобы его получить.'
- if(s.stage===5&&!flow.paths.length)tip='Оба пути требуют логики уровня 2. Дважды коснитесь узла, чтобы усилить его.'
- if(s.free)tip='Экспериментируйте со связями. Удерживайте нейрон для перемещения.'
- if(selected)tip=kinds[selected.k]+' · ур. '+selected.lv+' · '+around(selected.id).length+'/'+limit(selected)+' связей. '+details[selected.k]
- if(cut)tip='Проведите поперёк связи или коснитесь её. Повторное нажатие выключит разрез.'
- if(s.won)tip='Результат подтверждён. Получено 2 искры на развитие сети.'
- if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
- $('tip').textContent=tip
  update();save()
 }
-function help(){
- const [name,,,routes,hint]=tasks[s.stage]
- const row=routes.map(r=>'<p>'+r.map(i=>`<b style="color:${colors[i]}">${kinds[i]}</b>`).join(' → ')+'</p>').join('')
- let recovery=''
- if(needsLogic()){
-  const n=replacement()
-  recovery=n?button('Сделать логикой · бесплатно',n.k===5?'Белый нейрон получит специализацию':'Один из нейронов памяти сменит специализацию','specialize('+n.id+',3)'):button('Вырастить нейрон бесплатно','Выберите «Сделать логикой»','newNode(true)')
+function tips(){
+ const task=tasks[s.stage]
+ let tip=task[4]
+ if(!s.stage)tip=s.edges.some(e=>!e.sleep&&[e.a,e.b].includes(0)&&[e.a,e.b].some(i=>node(i).k===2))?'От этой же памяти проведите линию к золотому ядру.':'Проведите от голубого глаза к зелёной памяти.'
+ if(flow.paths.length===task[3].length)tip=flow.load>capacity()?'Перегрузка. Коснитесь лишней связи, чтобы усыпить её.':'Сеть обучается. Удерживайте связь для удаления.'
+ else if(s.stage){
+  const [source,k]=task[3][flow.best.indexOf(null)]
+  tip='Подключите навык · '+[source,k,4].map(i=>kinds[i]).join(' → ')
  }
- modal(name,row+'<p>'+hint+'</p>'+recovery+'<p>Порядок соединения узлов не важен. Нужен непрерывный путь от источника к ядру. При разрыве точность падает.</p>'+button('Все жесты','','instructions()'))
+ if(s.free)tip='Экспериментируйте со связями. Удерживайте нейрон для перемещения.'
+ if(selected)tip=kinds[selected.k]+' · ур. '+selected.lv+' · '+around(selected.id).length+' связей. '+details[selected.k]
+ if(s.won)tip='Результат подтверждён. Получено 2 искры на развитие сети.'
+ if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
+ if($('tip').textContent!==tip)$('tip').textContent=tip
+}
+function help(){
+ const [name,,,goals,hint]=tasks[s.stage]
+ const rows=goals.map(([a,b],i)=>'<p>'+(flow.best[i]?'✓ ':'○ ')+[a,b,4].map(k=>'<b style="color:'+colors[k]+'">'+kinds[k]+'</b>').join(' → ')+'</p>').join('')
+ modal(name,'<p>'+hint+'</p>'+rows+'<p>Каждая строка показывает нужный навык. Можно провести сигнал через несколько навыков подряд или собрать параллельные ветви. До ядра помещаются три промежуточных узла.</p>'+button('Жесты и мощность','','instructions()'))
 }
 function instructions(){
- modal('Управление',`<p>Проведите пальцем от одного нейрона к другому. Можно также коснуться двух узлов по очереди.</p>
- <p>Двойное касание усиливает узел за 1 ✦. Удержание открывает меню. Не отпуская палец, переместите нейрон на новое место или на другой того же цвета для слияния.</p>
- <p>Чтобы убрать связь, выберите «Разрез» и перечеркните её. Двигайте фон одним пальцем, двумя меняйте масштаб. «В центр» возвращает общий вид.</p>
- <p>Используемые нейроны растут сами. Белый узел рядом со зрением или памятью становится памятью, рядом со слухом или логикой — логикой.</p>
- <p>Это игровая модель обучения. Результат зависит от собранной сети.</p><button class="cta" onclick="dlg.close()">К сети</button>`)
+ modal('Управление',`<p>Проведите от нейрона к нейрону. Можно также коснуться их по очереди.</p>
+ <p>Коснитесь линии, чтобы усыпить или включить её. Двойное касание укрепляет связь за 1 ✦. Удерживайте линию полсекунды для удаления.</p>
+ <p style="color:#76ffe1">Зелёная · активна, 10 ⚡</p><p style="color:#82abff">Синяя · обучена, 1 ⚡</p><p>Пунктир · спит, 0 ⚡. Ненужные линии со временем исчезают. Обученные сохраняются дольше и возвращаются в работу сами. Усыплённые вручную нужно включить касанием.</p>
+ <p>Сильные связи ускоряют обучение. При перегрузке обучение замедляется. За каждый опыт спонсор даёт ещё 10 ⚡.</p>
+ <p>Дважды коснитесь нейрона для усиления. Удерживайте для меню или перетащите на узел того же цвета для слияния. Белые нейроны перенимают память или логику от соседей.</p>
+ <p>Двигайте фон одним пальцем, двумя меняйте масштаб.</p><button class="cta" onclick="dlg.close()">К сети</button>`)
 }
 function evolution(){
- modal('Эволюция · '+s.points+' ✦','<p>Нейрон растёт, когда через него проходит сигнал. На новом уровне он передаёт сигнал быстрее и поддерживает ещё одну связь.</p>'+
- button('Добавить связь к лимиту · 2 ✦','Сейчас '+capacity()+' из 11','expand()')+
- button('Создать нейрон · 1 ✦','В сети '+s.nodes.length+' из 12','newNode()')+
+ modal('Эволюция · '+s.points+' ✦','<p>Загрузка '+flow.load+' из '+capacity()+' ⚡. Активных связей — '+flow.live.size+'. Мощность растёт после каждого успешного опыта.</p>'+
+ button('Добавить 20 ⚡ · 2 ✦','Улучшений '+s.extra+' из 4','expand()')+
+ button('Создать нейрон · 1 ✦','Обычных нейронов '+s.nodes.filter(n=>n.k<6).length+' из 12','newNode()')+
+ button('Жесты и мощность','','instructions()')+
  button('Сбросить соединения','Уровни и положение нейронов сохранятся','confirmClear()'))
 }
 function confirmClear(){
@@ -95,14 +106,9 @@ function expand(){
  if(s.extra>=4||s.points<2){dlg.close();toast(s.extra>=4?'Лимит уже максимальный':'Нужно 2 искры');return}
  s.extra++;s.points-=2;dlg.close();refresh();buzz()
 }
-function newNode(free=false){
+function newNode(){
  dlg.close()
- let best=0,x,y
- for(let u=42;u<=320;u+=16)for(let v=40;v<=370;v+=16){
-  const score=Math.min(...s.nodes.map(n=>dist(n,{x:u,y:v})))
-  if(score>best){best=score;x=u;y=v}
- }
- if(free===true&&needsLogic()&&!replacement())s.points++
+ const {x,y}=vacant()
  const error=addNode(x,y)
  if(error)return toast(error)
  clearSelection();center();refresh();pop(s.nodes.at(-1));inspect(s.nodes.at(-1))
@@ -111,7 +117,7 @@ function inspect(n,linksOnly=false){
  const specialize=n.k===5?button('Сделать памятью','','specialize('+n.id+',2)')+button('Сделать логикой','','specialize('+n.id+',3)'):''
  const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(id).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
  if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
- modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+around(n.id).length+' из '+limit(n)+' связей'+(n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button('Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+ modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+around(n.id).length+' связей'+(n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button('Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
 function removeLink(a,b){disconnect(edge(a,b));dlg.close();clearSelection();refresh();buzz()}
@@ -123,15 +129,14 @@ function upgrade(n){
 }
 function next(){
  if(!s.won)return
- if(s.stage===tasks.length-1){s.free=true;s.points+=5}
- else s.stage++
- s.won=false;s.accuracy=0;clearSelection();dlg.close();center();refresh()
+ advance()
+ clearSelection();dlg.close();center();refresh()
 }
 function victory(){
  clearSelection();refresh();chime();buzz([30,50,30])
  const end=s.stage===tasks.length-1
  modal(end?'Разум пробудился':'Опыт завершён',`<p>${tasks[s.stage][0]} · ${tasks[s.stage][2]}%</p><h2 style="color:var(--mint)">${tasks[s.stage][1]}</h2>
- <p>+2 ✦ · ${s.nodes.length} нейронов · ${s.edges.length} связей</p>
+ <p>+2 ✦ ${end?'':'· +10 ⚡'} · ${s.nodes.length} нейронов · ${s.edges.length} связей</p>
  <button class="cta" onclick="next()">${end?'Свободный режим':'Дальше · '+tasks[s.stage+1][0]}</button>`)
 }
 function menu(){
@@ -159,7 +164,6 @@ $('pause').onclick=()=>{paused=!paused;cancelGesture();refresh()}
 $('add').onclick=()=>{if(!paused&&!s.won)newNode()}
 $('evolve').onclick=$('balance').onclick=evolution
 $('center').onclick=()=>{clearSelection();center();refresh()}
-$('cut').onclick=()=>{const on=!cut;clearSelection();cut=on;refresh()}
 const fingers=new Map()
 let pinch=null
 function local(e){const box=field.getBoundingClientRect();return {x:e.clientX-box.left,y:e.clientY-box.top}}
@@ -169,7 +173,7 @@ function hit(p,skip,magnet=0){
 }
 function closeRadial(){radialNode=null;$('radial').hidden=true}
 function clearSelection(){
- closeRadial();selected=null;cut=false;lastTap=null
+ closeRadial();selected=null;lastTap=null
 }
 function wheel(n){
  radialNode=n;selected=n
@@ -191,7 +195,7 @@ function radialAction(i){
  if(i===2)inspect(n,true)
  if(i===3){clearSelection();refresh()}
 }
-function cancelGesture(){clearTimeout(holdTimer);fingers.clear();pinch=drag=null;closeRadial()}
+function cancelGesture(){flushTap();clearTimeout(holdTimer);fingers.clear();pinch=drag=null;closeRadial()}
 function link(a,b){
  const err=connect(a.id,b.id)
  clearSelection()
@@ -211,18 +215,40 @@ function distanceToLine(p,a,b){
  const k=clamp(((p.x-a.x)*u+(p.y-a.y)*v)/(u*u+v*v||1),0,1)
  return dist(p,{x:a.x+k*u,y:a.y+k*v})
 }
-function slice(a,b){
- const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
- let closest=15,chosen
+function lineAt(p){
+ let nearest=15,result
  for(const e of s.edges){
-  const p=position(node(e.a)),q=position(node(e.b))
-  if(cross(p,q,a)*cross(p,q,b)<0&&cross(a,b,p)*cross(a,b,q)<0){chosen=e;break}
-  const d=distanceToLine(b,p,q)
-  if(dist(a,b)<10&&d<closest){closest=d;chosen=e}
+  const points=trace(e)
+  for(let i=1;i<points.length;i++){
+   const d=distanceToLine(p,points[i-1],points[i])
+   if(d<nearest){nearest=d;result=e}
+  }
  }
- if(chosen){disconnect(chosen);buzz();cut=false}
- else toast('Пересеките светящуюся линию')
- refresh()
+ return result
+}
+function toggleLink(e){
+ if(!s.edges.includes(e)||s.won)return
+ e.sleep=flow.live.has(e);e.manual=!e.sleep;e.idle=0
+ buzz();refresh();toast(e.sleep?'Связь спит · 0 ⚡':'Связь активна · 10 ⚡')
+}
+function flushTap(){
+ if(!pendingLink)return
+ const {e,timer}=pendingLink
+ clearTimeout(timer);pendingLink=null
+ toggleLink(e)
+}
+function tapLink(e){
+ clearSelection()
+ if(pendingLink?.e===e){
+  clearTimeout(pendingLink.timer);pendingLink=null
+  const error=reinforce(e)
+  if(!error)buzz(28)
+  toast(error||'Сила связи · '+Math.round(e.w*100)+'%')
+  refresh()
+ }else{
+  flushTap()
+  pendingLink={e,timer:setTimeout(flushTap,310)}
+ }
 }
 field.addEventListener('contextmenu',e=>e.preventDefault())
 field.addEventListener('pointerdown',e=>{
@@ -236,9 +262,14 @@ field.addEventListener('pointerdown',e=>{
   drag=null;clearSelection();refresh();return
  }
  if(radialNode){clearSelection();refresh();return}
- const n=hit(p)
- drag={n,start:p,p,mode:cut?'cut':n?'press':'pan',origin:{...pan}}
- if(n&&!cut)holdTimer=setTimeout(()=>{
+ const n=hit(p),connection=!n&&lineAt(p)
+ drag={n,connection,start:p,p,mode:connection?'line':n?'press':'pan',origin:{...pan},since:performance.now()}
+ if(connection)holdTimer=setTimeout(()=>{
+  if(drag?.mode!=='line'||!s.edges.includes(connection))return
+  if(pendingLink?.e===connection){clearTimeout(pendingLink.timer);pendingLink=null}
+  disconnect(connection);drag.mode='removed';clearSelection();refresh();buzz(42);toast('Связь удалена')
+ },550)
+ if(n)holdTimer=setTimeout(()=>{
   if(drag?.mode==='press'){drag.mode='held';wheel(n)}
  },420)
 })
@@ -253,6 +284,7 @@ field.addEventListener('pointermove',e=>{
  drag.p=p
  if(dist(drag.start,p)>8){
   clearTimeout(holdTimer)
+  if(drag.mode==='line')drag.mode='pan'
   if(drag.mode==='press')drag.mode='wire'
   if(drag.mode==='held'){closeRadial();drag.mode='move'}
  }
@@ -266,9 +298,9 @@ field.addEventListener('pointerup',e=>{
  clearTimeout(holdTimer)
  if(pinch){if(!fingers.size)pinch=null;return}
  if(!drag)return
- const {mode,n,start}=drag,p=local(e)
+ const {mode,n,start,connection}=drag,p=local(e)
  drag=null
- if(mode==='cut')slice(start,p)
+ if(mode==='line'&&s.edges.includes(connection))tapLink(connection)
  if(mode==='press')tap(n)
  if(mode==='pan'&&dist(p,start)<8){clearSelection();refresh()}
  if(mode==='wire'){
@@ -307,13 +339,14 @@ function frame(now){
  if(!paused&&!document.hidden&&!dlg.open){
   t+=dt
   if(!s.won){
+   if(!drag&&!pinch&&!selected&&!pendingLink)cluster(dt,flow)
    const changes=train(dt,flow)
    if(changes.length){refresh();toast(changes.join(' · '))}
    if(s.won){cancelGesture();victory()}
   }
  }
  if(now-painted>30||drag||pinch){draw(flow);painted=now}
- if(now-updated>150){update();updated=now}
+ if(now-updated>150){flow=signals();update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(frame)
 }

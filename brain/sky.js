@@ -77,21 +77,63 @@ const art=[
  'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
  'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
  'M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z',
- 'M12 5v14M5 12h14'
+ 'M12 5v14M5 12h14',
+ 'M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+ 'M3 5l7 7-7 7m9-14 7 7-7 7',
+ 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M9 10v1m6-1v1m-6 4q3 3 6 0'
 ]
 const marks=art.map(p=>new Path2D(p))
 function stroke(c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
 function line(p,q,c,w=1){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);stroke(c,w)}
 function pop(n){const p=position(n);flash.push({...p,ts:t,c:colors[n.k]})}
-function wire(p,q,color,weight,active){
+// Pick a shallow arc that clears intervening cells. Both touch and paint use this polyline.
+const curves=new WeakMap()
+function trace(e){
+ const a=position(node(e.a)),b=position(node(e.b)),dx=b.x-a.x,dy=b.y-a.y
+ const size=base*zoom,d=Math.hypot(dx,dy)||1
+ const cached=curves.get(e)
+ let bend=cached?.bend||0
+ if(!cached||cached.size!==size||cached.time+.5<t||cached.count!==s.nodes.length){
+  let best=Infinity
+  for(const offset of [0,26,-26,48,-48,72,-72,96,-96]){
+   let cost=Math.abs(offset)*.08+(offset===bend?0:3)
+   for(const n of s.nodes){
+    if(n.id===e.a||n.id===e.b)continue
+    const p=position(n),u=((p.x-a.x)*dx+(p.y-a.y)*dy)/(d*d)
+    if(u<=0||u>=1)continue
+    const side=((p.y-a.y)*dx-(p.x-a.x)*dy)/(d*size)
+    const gap=Math.abs(side-offset*4*u*(1-u))
+    cost+=Math.max(0,(n.k===4?48:37)-gap)
+   }
+   if(cost<best){best=cost;bend=offset}
+   if(cost===0)break
+  }
+  curves.set(e,{size,time:t,count:s.nodes.length,bend})
+ }
+ const corner=project({x:14,y:14}),end=project({x:346,y:406})
+ return Array.from({length:21},(_,i)=>{
+  const f=i/20,h=bend*size*4*f*(1-f)/d
+  const x=a.x+dx*f-dy*h,y=a.y+dy*f+dx*h
+  if(drag?.mode==='move')return {x,y}
+  return {x:clamp(x,corner.x,end.x),y:clamp(y,corner.y,end.y)}
+ })
+}
+function pathLine(points,color,width){
+ ctx.beginPath();ctx.moveTo(points[0].x,points[0].y)
+ for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y)
+ stroke(color,width)
+}
+function wire(points,color,weight,active){
+ const p=points[0],q=points.at(-1)
  const g=ctx.createLinearGradient(p.x,p.y,q.x,q.y)
- g.addColorStop(0,color);g.addColorStop(1,'#b8beff')
- ctx.globalAlpha=.15;line(p,q,g,8+weight*4)
- ctx.globalAlpha=active?.92:.52;line(p,q,g,1.3+weight*2.4)
+ g.addColorStop(0,color);g.addColorStop(1,active?'#aeffce':'#88afff')
+ ctx.globalAlpha=active?.14:.06;pathLine(points,g,8+weight*4)
+ ctx.globalAlpha=active?.92:.52;pathLine(points,g,1.3+weight*2.4)
  ctx.globalAlpha=1
  if(!active)return
  for(let j=0;j<2;j++){
-  const f=(t*.72+j*.5)%1,x=p.x+(q.x-p.x)*f,y=p.y+(q.y-p.y)*f
+  const f=(t*.72+j*.5)%1*(points.length-1),i=Math.floor(f)
+  const a=points[i],b=points[i+1],x=a.x+(b.x-a.x)*(f-i),y=a.y+(b.y-a.y)*(f-i)
   halo(x,y,15,color);dot(x,y,2.6,'white')
  }
 }
@@ -148,13 +190,22 @@ function draw(flow){
   dot((W+x+pan.x*.08)%W,(H+y+pan.y*.08)%H,1,'#d4eeff')
  }
  ctx.globalAlpha=1
- for(const e of s.edges){
-  let a=node(e.a),b=node(e.b)
-  if(flow.paths.some(path=>path.includes(a.id)&&path.indexOf(a.id)===path.indexOf(b.id)+1)) [a,b]=[b,a]
-  wire(position(a),position(b),colors[a.k],e.w,flow.live.has(e))
+ for(const e of [...s.edges].sort((a,b)=>Number(flow.live.has(a))-Number(flow.live.has(b)))){
+  const points=trace(e)
+  if(flow.paths.some(path=>path.includes(e.b)&&path.indexOf(e.a)===path.indexOf(e.b)+1))points.reverse()
+  if(flow.live.has(e))wire(points,'#54ffcc',e.w,true)
+  else if(e.trained&&!e.sleep)wire(points,'#438aff',e.w,false)
+  else{
+   ctx.setLineDash([4,6]);pathLine(points,'#b7c6f97a',1.3);ctx.setLineDash([])
+  }
  }
- if(drag?.mode==='wire')wire(position(drag.n),drag.target?position(drag.target):drag.p,colors[drag.n.k],.3,true)
- if(drag?.mode==='cut')line(drag.start,drag.p,'#ff8e9e',3)
+ if(drag?.mode==='wire')wire([position(drag.n),drag.target?position(drag.target):drag.p],colors[drag.n.k],.3,true)
+ if(drag?.mode==='line'){
+  const {start,connection:e}=drag
+  pathLine(trace(e),'#ffabb8',3)
+  ctx.beginPath();ctx.arc(start.x,start.y,18,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,(performance.now()-drag.since)/550))
+  stroke('#ff819d',3)
+ }
  for(const n of s.nodes)neuron(n,flow.active.has(n.id),drag?.target)
  flash=flash.filter(f=>t-f.ts<.65)
  for(const f of flash){
