@@ -195,7 +195,7 @@ $('release').onclick=()=>{
  modal('Живой мозг · v'+BRAIN_VERSION,
   '<p>Игра сохраняет прогресс на этом устройстве.</p>'+
   (newerVersion?button('Открыть v'+newerVersion,'','save();location.reload()'):
-  button('Проверить обновления','Требуется интернет', "save();location.href='./update.html'")))
+  button('Проверить обновления','Требуется интернет', "save();location.href='./update.html?check='+Date.now()")))
 }
 if('serviceWorker' in navigator){
  const sw=navigator.serviceWorker
@@ -212,7 +212,17 @@ if('serviceWorker' in navigator){
   sw.controller.postMessage('version',[channel.port2])
  }
  sw.addEventListener('controllerchange',checkVersion)
- sw.register('./sw.js',{updateViaCache:'none'}).then(checkVersion).catch(()=>toast('Офлайн-режим пока недоступен'))
+ async function checkUpdates(){
+  checkVersion()
+  const reg=await sw.getRegistration()
+  if(reg&&reg.scope===new URL('./',location.href).href){
+   if(navigator.onLine)await reg.update()
+  }else await sw.register('./sw.js',{updateViaCache:'none'})
+ }
+ checkUpdates().catch(()=>{if(!sw.controller)toast('Офлайн-режим пока недоступен')})
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)checkUpdates().catch(()=>{})
+ })
 }
 $('menu').onclick=menu
 $('hint').onclick=()=>s.won?next():selected?inspect(selected):s.free?instructions():help()

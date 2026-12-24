@@ -60,3 +60,9 @@ function play(){
  assert.ok(signals().ready)
 }
 vm.runInNewContext(fs.readFileSync(__dirname+'/model.js','utf8')+'\n('+play+')()', {assert,s:null,console})
+
+// Fail before publication if the updater, worker and game disagree.
+const read=name=>fs.readFileSync(__dirname+'/'+name,'utf8')
+const version=read('version.js').match(/BRAIN_VERSION = '([^']+)'/)[1]
+assert.ok(read('update.html').includes("const release='"+version+"'"))
+assert.ok(read('sw.js').includes("const BRAIN_VERSION='"+version+"'"))

@@ -9,30 +9,47 @@ p{max-width:20em;padding:0 16px;color:#ced9f3}a{color:#76ffe1}
 </style>
 <h2>Живой мозг</h2>
 <p id="status" role="status">Проверяем обновление…</p>
-<a href="./">Открыть игру</a>
+<a id="retry" hidden>Повторить проверку</a>
 <script>
-// This page stays outside the offline file list so even pre-version clients can update.
-async function update(){
- if(!navigator.serviceWorker)return location.replace('./')
- const sw=navigator.serviceWorker
- const reg=await sw.register('./sw.js',{updateViaCache:'none'})
- if(reg.active&&!reg.installing)await reg.update()
- const worker=reg.installing||reg.waiting||reg.active
- if(worker.state!=='activated')await new Promise((resolve,reject)=>{
-  worker.addEventListener('statechange',()=>{
-   if(worker.state==='activated')resolve()
-   if(worker.state==='redundant')reject()
-  })
- })
- if(sw.controller!==worker)await new Promise(resolve=>{
-  sw.addEventListener('controllerchange',resolve,{once:true})
- })
- location.replace('./')
-}
+const release='0.3.1'
+const statusText=document.getElementById('status')
+const retry=document.getElementById('retry')
+retry.href='./update.html?retry='+Date.now()
 function failure(){
- document.getElementById('status').textContent='Обновление пока недоступно. Проверьте подключение и повторите попытку. Сохранения на месте.'
+ statusText.textContent='Не удалось подтвердить обновление до v'+release+'. Проверьте интернет и повторите попытку. Сохранения на месте.'
+ retry.hidden=false
 }
-setTimeout(failure,15000)
+function installedVersion(worker){
+ return new Promise(resolve=>{
+  const channel=new MessageChannel()
+  const timeout=setTimeout(()=>resolve(null),1200)
+  channel.port1.onmessage=({data})=>{
+   clearTimeout(timeout);channel.port1.close();resolve(data)
+  }
+  worker.postMessage('version',[channel.port2])
+ })
+}
+async function update(){
+ const sw=navigator.serviceWorker
+ if(!sw)return location.replace('./index.html?v='+release)
+ statusText.textContent='Загружаем «Живой мозг» v'+release+'…'
+ const reg=await sw.register('./sw.js?v='+release,{updateViaCache:'none'})
+ if(!reg.installing&&!reg.waiting)await reg.update()
+ for(let i=0;i<100;i++){
+  const worker=sw.controller
+  if(worker&&worker===reg.active&&worker.state==='activated'){
+   const installed=await installedVersion(worker)
+   if(installed&&installed.localeCompare(release,'en',{numeric:true})>=0){
+    location.replace('./')
+    return
+   }
+   if(!reg.installing&&!reg.waiting)break
+  }
+  await new Promise(resolve=>setTimeout(resolve,150))
+ }
+ failure()
+}
+setTimeout(failure,20000)
 update().catch(failure)
 </script>
 </html>
