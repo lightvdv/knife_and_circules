@@ -115,3 +115,13 @@ main.stream{grid-template-columns:54% 1fr 111px;grid-template-rows:auto auto 1fr
 .gain{color:#70ffd1}.loss{color:#ff968b}
 .change{font-weight:700}
 @media(max-width:360px){.jobHead,.jobHead strong{font-size:12px}.jobData{font-size:11px}.stream #title{font-size:16px}.stream #goal:not(:empty){font-size:11px}.job button{padding:10px}}
+#tip.warning{color:#ffa38e;font-weight:600}
+.loadPanel{background:#101932;border-radius:14px;padding:10px 14px;margin:10px 0}
+.loadRow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;margin:6px 0;color:#bccbe7}
+.loadRow b{color:white}
+.loadRow strong{font-size:19px;color:var(--mint)}
+.meter{background:#2b3953;height:6px;border-radius:8px;overflow:hidden;margin-bottom:12px}
+.meter i{display:block;height:100%;background:var(--mint)}
+.jam .meter i{background:#ff8878}
+.jam .loadRow:first-child b,.jam strong,.jam p{color:#ffac97}
+.job .jobToggle{border:1px solid #516389;background:#223358;text-align:center;border-radius:10px;font-size:13px;font-weight:600;margin-top:10px}

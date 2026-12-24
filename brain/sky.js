@@ -80,7 +80,9 @@ const art=[
  'M12 5v14M5 12h14',
  'M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
  'M3 5l7 7-7 7m9-14 7 7-7 7',
- 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M9 10v1m6-1v1m-6 4q3 3 6 0'
+ 'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M9 10v1m6-1v1m-6 4q3 3 6 0',
+ 'M4 5h16M12 5v14M8 19h8M4 5v3M20 5v3',
+ 'M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 6Q0 12 6 18M18 6Q24 12 18 18M3 3Q-5 12 3 21M21 3Q29 12 21 21'
 ]
 const marks=art.map(p=>new Path2D(p))
 function stroke(c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
@@ -123,7 +125,7 @@ function pathLine(points,color,width){
  for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y)
  stroke(color,width)
 }
-function wire(points,color,weight,active){
+function wire(points,color,weight,active,slow=1){
  const p=points[0],q=points.at(-1)
  const g=ctx.createLinearGradient(p.x,p.y,q.x,q.y)
  g.addColorStop(0,color);g.addColorStop(1,active?'#aeffce':'#88afff')
@@ -132,14 +134,84 @@ function wire(points,color,weight,active){
  ctx.globalAlpha=1
  if(!active||(!s.run&&!s.free&&!s.stream))return
  for(let j=0;j<2;j++){
-  const f=(t*.72+j*.5)%1*(points.length-1),i=Math.floor(f)
+  const f=(t*.72/slow+j*.5)%1*(points.length-1),i=Math.floor(f)
   const a=points[i],b=points[i+1],x=a.x+(b.x-a.x)*(f-i),y=a.y+(b.y-a.y)*(f-i)
   halo(x,y,15,color);dot(x,y,2.6,'white')
  }
 }
+function statusRing(n,r,c,m){
+ const portal=isInput(n),end=n.k===4
+ const ratio=m?.ratio||0
+ const jam=m?ratio>1:flow.crowded.includes(n)
+ ctx.save()
+ if(portal||end){
+  // Portals emit particles, the core pulls them in.
+  for(let i=0;i<10;i++){
+   const phase=(t*.6+i*.373)%1
+   const a=i*2.4+t*.15,d=r+7+(end?1-phase:phase)*20
+   ctx.globalAlpha=Math.sin(phase*Math.PI)
+   dot(Math.cos(a)*d,Math.sin(a)*d,1.6,c)
+  }
+  ctx.globalAlpha=1
+ }
+ if(m){
+  const start=-Math.PI/2
+  ctx.beginPath();ctx.arc(0,0,r+5,0,Math.PI*2);stroke('#091126',5)
+  ctx.beginPath();ctx.arc(0,0,r+5,0,Math.PI*2);stroke('#bac9fa55',2)
+  if(ratio>0){
+   ctx.beginPath();ctx.arc(0,0,r+5,start,start+Math.min(1,ratio)*2*Math.PI)
+   stroke(jam?'#ff7867':ratio>.9?'#ffc577':c,jam?4:3)
+  }
+ }
+ ctx.font='bold 10px system-ui';ctx.textAlign='center'
+ if(portal||end||jam){
+  const role=portal?'ВХОД':end?'ВЫХОД':''
+  const load=m?loadPercent(m):(flow.counts.get(n.id)||0)+'/'+bandwidth(n)
+  const text=jam?(role?role+' · ':'')+load:role
+  const w=ctx.measureText(text).width+12
+  const {x,y}=position(n)
+  let left=clamp(x-w/2,2,W-w-2)-x
+  let top=Math.max(-y+2,-r-29)
+  // On short screens a badge above the node can obscure a neighbour's name.
+  const scale=clamp(base*zoom,.74,2.4)
+  const center=project(n)
+  const clear=(dx,dy)=>s.nodes.every(other=>{
+   if(other===n)return true
+   const p=project(other),radius=(other.k===4?27:20)*scale+3
+   const u=Math.abs(center.x+dx-p.x),v=center.y+dy-p.y
+   return (u>w/2+radius+4||Math.abs(v)>radius+12)&&
+     (u>w/2+34||Math.abs(v-radius-10)>17)
+  })
+  if(!clear(0,-(end?27:20)*scale-21)){
+   outer: for(const dy of [0,14,-14,22])for(const side of [center.x<W/2?-1:1,center.x<W/2?1:-1]){
+    const dx=side*((end?27:20)*scale+12+w/2)
+    if(center.x+dx-w/2<3||center.x+dx+w/2>W-3||!clear(dx,dy))continue
+    left=dx-w/2;top=dy-8;break outer
+   }
+  }
+  ctx.beginPath();ctx.roundRect(left,top,w,16,6)
+  ctx.fillStyle=jam?'#ff9785':'#091427';ctx.fill()
+  stroke(jam?'#ffc9bd':c,1)
+  ctx.fillStyle=jam?'#240d18':c;ctx.fillText(text,left+w/2,top+11.5)
+ }
+ ctx.restore()
+}
+function queueDots(points,m){
+ const q=queueSize(m)
+ if(q<.08)return
+ const count=Math.min(8,Math.ceil(q))
+ for(let i=0;i<count;i++){
+  const f=(.73-i*.043+.009*Math.cos(t*4+i))*(points.length-1)
+  const k=Math.floor(f),a=points[k],b=points[k+1]
+  const x=a.x+(b.x-a.x)*(f-k),y=a.y+(b.y-a.y)*(f-k)
+  dot(x,y,3.3,'#541d32');dot(x,y,2.3,i%2?'#ffb186':'#ff7465')
+ }
+}
 function neuron(n,active,target){
- const {x,y}=position(n),c=colors[n.k],sz=clamp(base*zoom,.74,2.4)
- const r=(n.k===4?27:n.k===5?15:20)*sz*(1+.02*Math.sin(t*3+n.id))+(n.lv-1)*1.3
+ const m=flow.traffic?.get(n.id),jam=m?.ratio>1
+ const pulse=jam?1+.045*Math.sin(t*8)+.025*Math.cos(t*13):1+.02*Math.sin(t*3+n.id)
+ const {x,y}=position(n),c=jam?'#ff735f':colors[n.k],sz=clamp(base*zoom,.74,2.4)
+ const r=(n.k===4?27:n.k===5?15:20)*sz*pulse+(n.lv-1)*1.3
  const chosen=selected===n||target===n
  const el=document.getElementById('node'+n.id)
  if(el){el.style.left=x+'px';el.style.top=y+'px'}
@@ -148,7 +220,7 @@ function neuron(n,active,target){
  ctx.globalCompositeOperation='lighter'
  halo(0,0,r*3.4,c+(active?'82':'47'))
  // Fine branching dendrites around the cell membrane.
- for(let i=0;i<13;i++){
+ if(!isInput(n)&&n.k!==4)for(let i=0;i<13;i++){
   const a=i*2.4+n.id+.06*Math.sin(i+t),l=r*(1.65+.55*Math.sin(i*9+n.id))
   ctx.save();ctx.rotate(a)
   ctx.beginPath();ctx.moveTo(r*.82,0);ctx.quadraticCurveTo(r*1.3,-r*.27,l,r*.12);stroke(c+'69',.8)
@@ -156,7 +228,10 @@ function neuron(n,active,target){
   dot(l,r*.12,1+Math.sin(t+i)*.44,c+'ae')
   ctx.restore()
  }
- if(active||chosen){
+ if(isInput(n)){
+  for(let i=0;i<3;i++){const a=t*.8+i*2.094;ctx.beginPath();ctx.arc(0,0,r+10,a,a+1.35);stroke(c+'a0',1.6)}
+ }
+ if((active&&!m)||chosen){
   ctx.beginPath();ctx.arc(0,0,r+5+(t*12%12),0,Math.PI*2)
   ctx.globalAlpha=1-(t%1);stroke(c,1.4);ctx.globalAlpha=1
  }
@@ -177,6 +252,7 @@ function neuron(n,active,target){
    dot(Math.cos(a)*r*.78,Math.sin(a)*r*.78,1.8,'#fff')
   }
  }
+ statusRing(n,r,c,m)
  ctx.font='600 '+clamp(12*sz,11,15)+'px system-ui';ctx.textAlign='center'
  ctx.lineWidth=4;ctx.strokeStyle='#080b1dee';ctx.lineJoin='round'
  const label=kinds[n.k]+(n.lv>1?' '+n.lv:'')
@@ -200,7 +276,12 @@ function draw(flow){
  for(const e of [...s.edges].sort((a,b)=>Number(flow.live.has(a))-Number(flow.live.has(b)))){
   const points=trace(e)
 
-  if(flow.live.has(e))wire(points,'#54ffcc',e.w,true)
+  const meter=flow.traffic?.get(e.b)
+  if(flow.live.has(e)&&meter?.ratio>1){
+   wire(points,'#ff9373',e.w,true,Math.min(5,meter.ratio*1.6))
+   queueDots(points,meter)
+  }else if(flow.live.has(e))wire(points,'#54ffcc',e.w,true)
+  else if(s.stream&&!e.sleep)wire(points,'#81a6de',e.w,false)
   else if(e.trained&&!e.sleep)wire(points,'#438aff',e.w,false)
   else{
    ctx.setLineDash([4,6]);pathLine(points,'#b7c6f97a',1.3);ctx.setLineDash([])
@@ -216,11 +297,6 @@ function draw(flow){
  }
  for(const n of s.nodes){
   neuron(n,flow.active.has(n.id),drag?.target)
-  if(flow.crowded.includes(n)){
-   const p=position(n),r=(n.k===4?26:20)*clamp(base*zoom,.74,2.4)
-   dot(p.x+r,p.y-r,8,'#ff946d')
-   ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#10122a';ctx.fillText('!',p.x+r,p.y-r+4)
-  }
  }
  flash=flash.filter(f=>t-f.ts<.65)
  for(const f of flash){

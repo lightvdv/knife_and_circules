@@ -69,7 +69,7 @@ function refresh(){
  $('hint').classList.toggle('active',s.won||!!selected)
  $('hint').textContent=s.won?'Дальше →':selected?'Свойства':s.free?'Правила':'Задача'
  for(const id of ['evolve','add','balance'])$(id).disabled=!!s.run||s.won
- $('targets').innerHTML=s.nodes.map(n=>`<button id="node${n.id}" aria-label="${kinds[n.k]}, уровень ${n.lv}" onclick="if(event.detail===0)tap(node(${n.id}))"></button>`).join('')
+ $('targets').innerHTML=s.nodes.map(n=>`<button id="node${n.id}" aria-label="${isInput(n)?'Вход, ':n.k===4?'Выход, ':''}${kinds[n.k]}, уровень ${n.lv}${flow.crowded.includes(n)?', перегрузка':''}" onclick="if(event.detail===0)tap(node(${n.id}))"></button>`).join('')
  update();save()
 }
 function tips(){
@@ -82,7 +82,7 @@ function tips(){
  if(flow.crowded.length)tip='Перегрузка · '+kinds[flow.crowded[0].k]+'. Усильте узел или усыпите лишнюю связь.'
  if(flow.load>capacity())tip='Не хватает мощности. Усыпите лишние связи или купите мощность.'
  if(flow.ready&&!flow.reward)tip='Провал ниже 50%. '+tip
- if(selected)tip=kinds[selected.k]+' · нагрузка '+(flow.counts.get(selected.id)||0)+'/'+bandwidth(selected)+'. '+details[selected.k]
+ if(selected)tip=kinds[selected.k]+' · связи '+(flow.counts.get(selected.id)||0)+'/'+bandwidth(selected)+'. '+details[selected.k]
  if(s.free)tip='Экспериментируйте со связями. Направление задаёт ваш жест.'
  if(s.run)tip='Обучение запущено. Чтобы изменить сеть, остановите запуск.'
  if(s.won)tip='Результат подтверждён. Награда · '+s.reward+' ✦'
@@ -153,9 +153,9 @@ function newNode(){
 }
 function inspect(n,linksOnly=false){
  const specialize=n.k===5?button('Сделать памятью','','specialize('+n.id+',2)')+button('Сделать логикой','','specialize('+n.id+',3)'):''
- const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(id).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
+ const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(edge(n.id,id).a).k]+' → '+kinds[node(edge(n.id,id).b).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
  if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
- modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button(streaming?'Усилить · $15':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+ modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p>'+(streaming?loadPanel(n):'<p>Активные связи · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>')+specialize+(n.lv<3?button(streaming?'Усилить · $15':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
 function removeLink(a,b){disconnect(edge(a,b));dlg.close();clearSelection();refresh();buzz()}
@@ -319,8 +319,8 @@ function lineAt(p){
 }
 function toggleLink(e){
  if(!s.edges.includes(e)||s.won)return
- e.sleep=flow.live.has(e);e.manual=!e.sleep;e.idle=0
- buzz();refresh();toast(e.sleep?'Связь спит · 0 ⚡':'Связь активна · 10 ⚡')
+ e.sleep=streaming?!e.sleep:flow.live.has(e);e.manual=!e.sleep;e.idle=0
+ buzz();refresh();toast(e.sleep?'Связь отключена':'Связь включена')
 }
 function flushTap(){
  if(!pendingLink)return

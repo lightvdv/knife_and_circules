@@ -139,3 +139,41 @@ function checkStream(){
 }
 vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+checkStream+')()', {assert,s:null,location:{hash:''}})
 console.log('Parallel jobs, forecasts, rewards, unlocks and old saves passed')
+
+function checkTraffic(){
+ s=newStream();connect(0,3);connect(3,4)
+ s.gpu=1;s.points=200
+ let f=signals()
+ assert.equal(f.crowded[0].id,2)
+ assert.ok(Math.abs(f.rate-32)<1e-8)
+ assert.equal(f.traffic.get(2).parts.length,2)
+ tickStream(10,f,()=>.99)
+ assert.ok(s.jobs[0].queue>0)
+ const frozen=s.jobs[1].progress
+ s.jobs[1].paused=true
+ f=signals()
+ assert.equal(f.crowded.length,0)
+ tickStream(10,f,()=>.99)
+ assert.equal(s.jobs[1].progress,frozen)
+ assert.equal(s.jobs[0].queue,0)
+ s.jobs[1].paused=false
+ addNode(100,100)
+ let n=s.nodes.at(-1);n.k=2
+ connect(0,n.id);connect(n.id,4)
+ f=signals()
+ assert.ok(f.rate>32)
+ assert.equal(f.traffic.get(n.id).demand,f.traffic.get(2).demand)
+ assert.ok(Math.abs(f.traffic.get(2).demand*2-f.traffic.get(0).demand)<1e-8)
+ disconnect(edge(2,4));disconnect(edge(0,n.id));connect(2,n.id)
+ f=signals()
+ for(const id of [2,n.id])assert.equal(f.traffic.get(id).demand,f.traffic.get(0).demand)
+ s=newStream();s.hits=2800;prepareStreams()
+ for(const k of [1,9,10]){
+  const input=s.nodes.find(n=>n.k===k)
+  assert.ok(connect(2,input.id))
+  assert.equal(connect(input.id,k===9?3:k===10?s.nodes.find(n=>n.k===7).id:2),'')
+ }
+ assert.ok(signals().traffic.get(s.nodes.find(n=>n.k===1).id).demand>0)
+}
+vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+checkTraffic+')()', {assert,s:null,location:{hash:''}})
+console.log('Throughput, queues, pause, parallel and serial paths and input direction passed')

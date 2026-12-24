@@ -1,6 +1,6 @@
 // A small directed network. Signals follow simple paths from a sensor to the core.
-const kinds=['Зрение','Слух','Память','Логика','Ядро','Новый','Свет','Движение','Лица']
-const colors=['#57dfff','#ff996e','#72f4b7','#c59aff','#ffdb85','#e5ebff','#ff87bf','#a6da63','#8aa6ff']
+const kinds=['Зрение','Слух','Память','Логика','Ядро','Новый','Свет','Движение','Лица','Текст','Датчики']
+const colors=['#57dfff','#ff996e','#72f4b7','#c59aff','#ffdb85','#e5ebff','#ff87bf','#a6da63','#8aa6ff','#ffbc8d','#51e6d9']
 const details=[
  'Получает изображение и посылает сигнал дальше.',
  'Передаёт звуки и речь.',
@@ -10,7 +10,9 @@ const details=[
  'Получит специализацию после первых импульсов. Её можно выбрать и вручную.',
  'Восстанавливает детали в темноте.',
  'Сравнивает положение объектов в соседних кадрах.',
- 'Выделяет черты лица для сравнения с памятью.'
+ 'Выделяет черты лица для сравнения с памятью.',
+ 'Передаёт данные из базы розыска в логику.',
+ 'Передаёт замеры скорости в узел движения.'
 ]
 // Title, answer, base seconds, [sensor, skill, contribution], sample description.
 const tasks=[
@@ -40,10 +42,11 @@ const node=id=>s.nodes.find(n=>n.id===id)
 const edge=(a,b)=>s.edges.find(e=>e.a===a&&e.b===b||e.b===a&&e.a===b)
 const around=id=>s.edges.filter(e=>e.a===id||e.b===id).map(e=>e.a===id?e.b:e.a)
 const capacity=()=>100+20*s.extra+10*s.stage
+const isInput=n=>n.k<2||n.k===9||n.k===10
 function connect(a,b){
  if(a===b||!node(a)||!node(b))return 'Выберите другой нейрон'
  if(node(a).k===4)return 'Ядро принимает сигнал. Проведите к нему.'
- if(node(b).k<2)return 'Начните со зрения или слуха'
+ if(isInput(node(b)))return kinds[node(b).k]+' — вход. Тяните от него к навыку.'
  const old=edge(a,b)
  if(old){
   if(!old.sleep&&old.a===a)return 'Связь уже есть'
@@ -111,7 +114,7 @@ function reinforce(e){
 const bandwidth=n=>n.lv+1
 function signals(camera){
  if(s.stream&&!camera)return parallelFlow()
- const goals=camera?camera.skills.map(([k,w])=>[0,k,w]):tasks[s.stage][3]
+ const goals=camera?camera.skills.map(([k,w,source=0])=>[source,k,w]):tasks[s.stage][3]
  const best=goals.map(()=>null)
  const sources=new Set(goals.map(g=>g[0])),reached=new Set()
  const live=new Set(),active=new Set(),adj=new Map(s.nodes.map(n=>[n.id,[]]))
@@ -130,7 +133,7 @@ function signals(camera){
    return
   }
   for(const [n,e] of adj.get(last.id)){
-   if(n.k<2||n.k===5||path.includes(n)||(links.length>=4&&n.k!==4))continue
+   if(isInput(n)||n.k===5||path.includes(n)||(links.length>=4&&n.k!==4))continue
    visit([...path,n],[...links,e],quality+e.w+.1*(n.lv-1))
   }
  }
@@ -153,9 +156,9 @@ function signals(camera){
  }
  const load=live.size*10+s.edges.filter(e=>e.trained&&!e.sleep&&!live.has(e)).length
  const excess=n=>Math.max(0,(counts.get(n.id)||0)-bandwidth(n))
- const crowded=s.nodes.filter(excess)
+ const crowded=camera?[]:s.nodes.filter(excess)
  const stress=crowded.reduce((v,n)=>v+excess(n),0)
- const complete=reached.size===sources.size
+ const complete=camera?reached.has(0):reached.size===sources.size
  const skills=goals.reduce((v,g,i)=>v+(best[i]?g[2]:0),0)
  const paths=found.map(p=>p.path)
  const sequence=paths.some(p=>p.some((id,i)=>(camera?.bonus?[3]:[3,6,8]).includes(node(id).k)&&p.slice(i+1).some(j=>node(j).k===2)))
@@ -167,7 +170,7 @@ function signals(camera){
  const depth=Math.max(2,...paths.map(p=>p.length-1))
  const branches=lanes.size
  const seconds=Math.max(5,Math.round((camera?.seconds??tasks[s.stage][2])*(1+.32*(depth-2)+.14*stress)*
-  Math.max(1,load/capacity())/(1+.3*Math.max(0,branches-1)+.35*strength)))
+  (camera?1:Math.max(1,load/capacity()))/(1+.3*Math.max(0,branches-1)+.35*strength)))
  return {live,active,used,best,load,counts,crowded,accuracy,reward,seconds,ready:reached.size>0,complete}
 }
 function preview(a,b){

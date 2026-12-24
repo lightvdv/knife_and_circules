@@ -4,10 +4,10 @@ const cameras=[
  {name:'Парковка',price:5,need:0,seconds:12,base:40,skills:[[2,23],[3,23]],hint:'Прочитать номер на въезде. Здесь важна скорость.'},
  {name:'Пропускной пункт',price:8,need:0,seconds:18,base:32,skills:[[3,20],[2,28]],bonus:18,hint:'Сверить пропуск. Логика перед памятью даёт +18 п. п.'},
  {name:'Ночная улица',price:10,need:25,seconds:16,base:30,skills:[[6,32],[2,15],[3,10]],hint:'Убрать блики фар и прочитать номер.'},
- {name:'Трасса',price:15,need:130,seconds:20,base:30,skills:[[7,32],[2,15],[3,10]],hint:'Удержать в кадре быстро движущийся автомобиль.'},
- {name:'Поиск угнанных авто',price:22,need:380,seconds:25,base:26,skills:[[2,30],[3,18],[7,12]],bonus:12,min:80,hint:'Сверить номер с базой угона. Оплата при точности от 80%.'},
+ {name:'Трасса',price:15,need:130,seconds:20,base:30,skills:[[7,32],[2,15],[3,10],[7,10,10]],hint:'Удержать в кадре быстро движущийся автомобиль.'},
+ {name:'Поиск угнанных авто',price:22,need:380,seconds:25,base:26,skills:[[2,30],[3,18],[7,12],[3,10,9]],bonus:12,min:80,hint:'Сверить номер с базой угона. Оплата при точности от 80%.'},
  {name:'Тоннель',price:25,need:900,seconds:23,base:23,skills:[[6,25],[7,27],[3,12]],hint:'Отследить машину при перепадах освещения.'},
- {name:'Проверка водителя',price:32,need:1650,seconds:29,base:22,skills:[[8,35],[2,22],[6,12]],hint:'Сравнить лицо водителя с фото из пропуска.'},
+ {name:'Проверка водителя',price:32,need:1650,seconds:29,base:22,skills:[[8,35],[2,22],[6,12],[2,10,1]],hint:'Сравнить лицо и голос водителя с данными пропуска.'},
  {name:'Пограничный контроль',price:50,need:2800,seconds:36,base:20,skills:[[8,22],[2,23],[3,18],[6,7]],bonus:10,min:90,hint:'Сверить документы и личность. Оплата при точности от 90%.'}
 ]
 const counter=()=>({progress:0,done:0,hits:0,earned:0})
@@ -31,7 +31,7 @@ function prepareStreams(){
  }
  s.unlocked=Math.max(s.unlocked,cameras.filter(c=>s.hits>=c.need).length)
  s.stage=1
- for(const [count,k] of [[3,6],[4,7],[7,8]])if(s.unlocked>=count&&!s.nodes.some(n=>n.k===k))
+ for(const [count,k] of [[3,6],[4,7],[7,8],[4,10],[5,9],[7,1]])if(s.unlocked>=count&&!s.nodes.some(n=>n.k===k))
   s.nodes.push({id:s.serial++,k,...vacant(),lv:1,xp:0})
 }
 const usd=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:1})
@@ -48,21 +48,62 @@ function plate(index){
  const letter=i=>chars[(index*i+3*i)%chars.length]
  return letter(7)+' '+String((index*379+487)%1000).padStart(3,'0')+' '+letter(5)+letter(11)
 }
+// Requests per minute. Source and output bandwidth is shared across all feeds.
+function throughput(n){
+ const limits=isInput(n)||n.k===4?[125,320,750]:n.k===2?[32,105,310]:[46,135,360]
+ return limits[n.lv-1]
+}
 function parallelFlow(){
- const jobs=cameras.slice(0,s.unlocked).map(c=>{
-  const f=signals(c)
+ const traffic=new Map(s.nodes.map(n=>[n.id,{limit:throughput(n),demand:0,parts:[],ratio:0}]))
+ const jobs=cameras.slice(0,s.unlocked).map((camera,i)=>{
+  const f=signals(camera)
   const ids=new Set([...f.used].flatMap(e=>[e.a,e.b]))
-  const levels=[...ids].reduce((v,id)=>v+node(id).lv-1,0)
-  const rate=ids.size?Math.min(90,120/f.seconds*(1+s.gpu*.65+levels*.09)):0
-  const accuracy=rate?f.accuracy:0
-  const eligible=accuracy>=(c.min||1)
-  return {...f,accuracy,rate,eligible,income:eligible?tenth(rate*accuracy/100*c.price):0}
+  const working=!s.jobs[i].paused&&ids.has(0)
+  if(!working)ids.clear()
+  const demand=working?Math.min(90,120/f.seconds*(1+s.gpu*.65)):0
+  // Only complete, independent branches of the same skill share a batch.
+  const direct=new Map()
+  for(const id of ids){
+   const n=node(id)
+   if(!f.used.has(edge(0,id))||!f.used.has(edge(id,4)))continue
+   if(f.best.some(p=>p&&p.path.length>3&&p.path.includes(id)))continue
+   if(!direct.has(n.k))direct.set(n.k,[])
+   direct.get(n.k).push(id)
+  }
+  for(const id of ids){
+   const group=direct.get(node(id).k)
+   const meter=traffic.get(id)
+   const share=group?.includes(id)?meter.limit/group.reduce((sum,k)=>sum+traffic.get(k).limit,0):1
+   const volume=demand*share
+   meter.parts.push({i,volume})
+   meter.demand+=volume
+  }
+  return {...f,ids,demand}
  })
+ for(const m of traffic.values())m.ratio=m.demand/m.limit
+ for(const [i,j] of jobs.entries()){
+  const camera=cameras[i]
+  const peak=Math.max(0,...[...j.ids].map(id=>traffic.get(id).ratio))
+  j.ceiling=peak?j.demand/peak:0
+  j.rate=Math.min(j.demand,j.ceiling)
+  j.accuracy=j.rate?j.accuracy:0
+  j.eligible=j.accuracy>=(camera.min||1)
+  j.income=j.eligible?tenth(j.rate*j.accuracy/100*camera.price):0
+ }
  const total=key=>jobs.reduce((sum,j)=>sum+j[key],0)
- const union=key=>new Set(jobs.flatMap(j=>[...j[key]]))
  const rate=total('rate')
- return {...jobs[0],jobs,rate,income:tenth(total('income')),live:union('live'),active:union('active'),used:union('used'),
+ const used=new Set(jobs.flatMap(j=>j.demand?[...j.used]:[]))
+ const active=new Set(jobs.flatMap(j=>[...j.ids]))
+ const crowded=s.nodes.filter(n=>traffic.get(n.id).ratio>1.000001)
+ crowded.sort((a,b)=>traffic.get(b.id).ratio-traffic.get(a.id).ratio)
+ return {...jobs[0],jobs,traffic,crowded,rate,income:tenth(total('income')),live:used,active,used,
   accuracy:rate?Math.round(jobs.reduce((v,j)=>v+j.accuracy*j.rate,0)/rate):0}
+}
+function queueSize(meter){
+ return meter.parts.reduce((sum,{i,volume})=>sum+(s.jobs[i].queue||0)*volume/flow.jobs[i].demand,0)
+}
+function loadPercent(m){
+ return Math.max(m.ratio>1?101:0,Math.round(100*m.ratio))+'%'
 }
 function snapshot(f){
  return f.jobs.map(j=>({income:j.income,rate:j.rate,accuracy:j.accuracy}))
@@ -77,7 +118,12 @@ function tickStream(dt,f,random=Math.random){
  let changed=false
  for(const [i,j] of f.jobs.entries()){
   const job=s.jobs[i]
-  job.progress+=dt*j.rate/60
+  // A bounded input buffer prevents an unbounded backlog on a slow network.
+  if(!j.demand){job.queue=0;continue}
+  const incoming=(job.queue||0)+dt*j.demand/60
+  const processed=Math.min(incoming,dt*j.ceiling/60)
+  job.queue=Math.min(12,incoming-processed)
+  job.progress+=processed
   while(job.progress>=1){
    job.progress--
    const ok=random()*100<j.accuracy
@@ -91,8 +137,8 @@ function tickStream(dt,f,random=Math.random){
  }
  if(!changed)return
  for(const n of s.nodes)if(n.k===5){
-  const input=s.edges.find(e=>e.b===n.id&&!e.sleep&&node(e.a).k<4)
-  if(input)n.k=node(input.a).k===3?3:2
+  const input=s.edges.find(e=>e.b===n.id&&!e.sleep&&node(e.a).k!==4)
+  if(input)n.k=[3,9].includes(node(input.a).k)?3:2
  }
  if(cameras[s.unlocked]?.need<=s.hits){
   const name=cameras[s.unlocked].name
@@ -174,7 +220,7 @@ function paintMini(){
 function shop(){
  const max=!gpuCost()
  modal('Улучшения · '+usd(s.points),
- button(max?'Видеокарта · максимум':'Видеокарта · '+usd(gpuCost()),'Уровень '+s.gpu+' из 6 · +65% базовой скорости','purchaseGPU()')+
+ button(max?'Видеокарта · максимум':'Видеокарта · '+usd(gpuCost()),'Уровень '+s.gpu+' из 6 · +65% входного потока. Проверьте загрузку узлов.','purchaseGPU()')+
  button('Новый нейрон · $15','Добавьте память или логику','newNode()')+
  button('Усиление · $15','Дважды коснитесь нейрона или связи на поле','dlg.close()')+
  button('Сбросить соединения','Сохранить деньги и оборудование','confirmClear()'))
@@ -221,7 +267,7 @@ function renderJobs(){
   const revenue=j?usd(j.income)+'/мин':c.need+' верных'
   if(amount.textContent!==revenue)amount.textContent=revenue
   const stats=row.querySelector('.jobData')
-  const line=j?'<span>'+speedText(j.rate)+' ном./мин</span><span>'+j.accuracy+'%</span>'+
+  const line=j&&job.paused?'<span>На паузе</span><span>Возобновить ↓</span>':j?'<span>'+speedText(j.rate)+' ном./мин</span><span>'+j.accuracy+'%</span>'+
    (ref?difference(tenth(j.income-ref.income)):j.eligible?'<span>'+usd(c.price)+' / шт.</span>':'<span class="loss">'+(j.rate?'Нужно '+c.min+'%':'Нет пути')+'</span>'):
    '<span>Осталось '+(c.need-s.hits)+'</span><span>'+usd(c.price)+' / шт.</span>'
   if(stats.innerHTML!==line)stats.innerHTML=line
@@ -231,16 +277,26 @@ function renderJobs(){
   if(!open)continue
   let info=details.querySelector('.jobInfo')
   if(!info){info=document.createElement('div');info.className='jobInfo';details.append(info)}
+  const congestion=j&&j.rate+0.001<j.demand?'Поступает '+speedText(j.demand)+'/мин · очередь '+Math.floor(job.queue||0)+' из 12<br>':''
   const comparison=ref?'Было · '+speedText(ref.rate)+' ном./мин · '+ref.accuracy+'% · '+usd(ref.income)+'/мин':''
-  const text=c.hint+'<br>'+c.skills.map(([k])=>'<b style="color:'+colors[k]+'">'+kinds[k]+'</b>').join(' · ')+
+  const text=congestion+c.hint+'<br>'+c.skills.map(([k,w,source])=>(source?kinds[source]+' → ':'')+'<b style="color:'+colors[k]+'">'+kinds[k]+'</b>').join(' · ')+
    '<br>'+usd(c.price)+' за верный номер'+(j?'<br>Верно '+job.hits+' из '+job.done+' · '+usd(job.earned):'')+
    (comparison?'<br>'+comparison:'')
   if(info.innerHTML!==text)info.innerHTML=text
   if(!j){$('camera').hidden=true;continue}
+  let control=details.querySelector('.jobToggle')
+  if(!control){
+   control=document.createElement('button')
+   control.className='jobToggle'
+   control.onclick=()=>toggleCamera(i)
+   details.append(control)
+  }
+  const action=job.paused?'Возобновить задачу':'Приостановить задачу'
+  if(control.textContent!==action)control.textContent=action
   if($('camera').parentElement!==details)details.append($('camera'))
   $('camera').hidden=false
   $('camPlate').textContent=plate(job.done+37*i)
-  $('camName').textContent=job.done?(job.last?'+'+usd(job.last):'Без оплаты'):'● Сканирование'
+  $('camName').textContent=job.paused?'Пауза':!j.rate?'Нет сигнала':job.done?(job.last?'+'+usd(job.last):'Без оплаты'):'● Сканирование'
   $('camCount').textContent='№ '+(job.done+1)
   $('laser').setAttribute('transform','translate(0 '+job.progress*42+')')
   $('lanes').setAttribute('stroke-dashoffset',job.progress*88)
@@ -268,19 +324,51 @@ function renderStream(){
  let tip=showingFeed?'Нажмите строку, чтобы увидеть камеру и условия оплаты.':'Попробуйте вторую ветку · Зрение → Логика → Ядро.'
  if(!showingFeed){
   const missing=flow.jobs.flatMap((j,i)=>cameras[i].skills.filter((g,k)=>!j.best[k])).sort((a,b)=>b[1]-a[1])[0]
-  if(missing)tip='Попробуйте ветку · Зрение → '+kinds[missing[0]]+' → Ядро.'
+  if(missing)tip='Начните со входа · '+kinds[missing[2]??0]+' → '+kinds[missing[0]]+' → Ядро.'
   else tip='Все навыки подключены. Сравните схему со второй веткой памяти.'
-  if(flow.crowded.length)tip='Перегрузка · '+kinds[flow.crowded[0].k]+'. Усильте узел двойным касанием.'
-  if(!flow.rate)tip='Соедините зрение с памятью, затем память с ядром.'
+
+  if(!flow.rate)tip=s.jobs.slice(0,s.unlocked).every(j=>j.paused)?'Все задачи на паузе. Возобновите любую в списке.':'Начните со зрения. Проведите к памяти, затем от памяти к ядру.'
  }
  if(before!=null&&!selected&&flow.rate)tip=(s.pinned?'От отметки':'Последняя правка')+' · '+usd(tenth(before))+' → '+usd(flow.income)+'/мин'
- if(selected)tip=kinds[selected.k]+' · '+(flow.counts.get(selected.id)||0)+'/'+bandwidth(selected)+' связей. Двойное касание · $15.'
+ const bottleneck=flow.crowded[0]
+ if(!showingFeed&&bottleneck)tip='Перегрузка · '+kinds[bottleneck.k]+' '+loadPercent(flow.traffic.get(bottleneck.id))+'. Коснитесь узла и откройте «Свойства».'
+ if(selected)tip=nodeTip(selected)
+ $('tip').classList.toggle('warning',!showingFeed&&!paused&&!!bottleneck&&(!selected||flow.crowded.includes(selected)))
  if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
  $('tip').textContent=tip
 }
 function streamHelp(){
- modal('Параллельная обработка','<p>Все открытые задачи работают одновременно. В строке видны скорость, точность и ожидаемый доход за минуту. Нажмите на неё, чтобы посмотреть камеру и тариф.</p>'+
+ modal('Параллельная обработка','<p>ВХОД → навык → ВЫХОД. Начните со зрения и завершите путь в ядре. Для отдельных задач появятся дополнительные входы — датчики, текст и слух.</p>'+
+ '<p>Кольцо показывает, какую часть пропускной способности занимает поток. Красный узел не успевает обработать все данные. Перед ним копится до 12 кадров на задачу, затем лишние кадры пропускаются. Точность не падает, но сеть зарабатывает медленнее.</p>'+
+ '<p>Разгрузите узел усилением или откройте задачу и приостановите её. Два одинаковых навыка в отдельных ветках от зрения к ядру делят работу. Видеокарта увеличивает входящий поток.</p>'+
+ '<p>Все открытые задачи работают одновременно. В строке видны скорость, точность и ожидаемый доход за минуту. Нажмите на неё, чтобы посмотреть камеру и тариф.</p>'+
  '<p>Прогноз равен скорости × точности × тарифу. Некоторые заказчики требуют минимальную точность. Фактические выплаты зачисляются на баланс после каждого верного ответа.</p>'+
  '<p>Изменения показаны относительно последней правки. «Запомнить» фиксирует показатели всех задач для сравнения после нескольких правок. Новые задачи добавляются к общему доходу.</p>'+
  '<p>Путь идёт от зрения через навыки к ядру. Логика перед памятью повышает точность. Разветвления ускоряют работу. Касание линии отключает её, удержание удаляет. Двойное касание усиливает узел или связь за $15.</p>')
+}
+function toggleCamera(i){
+ const job=s.jobs[i]
+ job.paused=!job.paused
+ if(job.paused)job.queue=0
+ refresh();buzz()
+}
+function loadPanel(n){
+ const m=flow.traffic.get(n.id)
+ const jam=m.ratio>1
+ const incoming=around(n.id).filter(id=>edge(id,n.id).b===n.id).length
+ const rows=m.parts.map(({i,volume})=>'<div class="loadRow"><span>'+cameras[i].name+'</span><b>'+speedText(volume)+'/мин</b></div>').join('')
+ return `<section class="loadPanel ${jam?'jam':''}">
+  <div class="loadRow"><b>${jam?'Перегрузка':'Загрузка'}</b><strong>${loadPercent(m)}</strong></div>
+  <div class="meter"><i style="width:${Math.min(100,100*m.ratio)}%"></i></div>
+  <div class="loadRow"><span>Поток / предел</span><b>${speedText(m.demand)} / ${m.limit} в мин</b></div>
+  <div class="loadRow"><span>Входящих · ${incoming}</span><span>Исходящих · ${around(n.id).length-incoming}</span></div>
+  ${rows}
+  ${jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+([2,3].includes(n.k)?'Можно подключить второй узел того же типа параллельно. ':'')+'Либо приостановите задачу в списке.</p>':''}
+ </section>`
+}
+function nodeTip(n){
+ const m=flow.traffic.get(n.id)
+ if(m.ratio>1)return kinds[n.k]+' · перегрузка '+loadPercent(m)+'. Откройте «Свойства», чтобы найти причину.'
+ const role=isInput(n)?'Вход · ведите отсюда к навыку':n.k===4?'Выход · завершайте путь здесь':kinds[n.k]
+ return role+' · '+speedText(m.demand)+' из '+m.limit+'/мин'
 }
