@@ -71,9 +71,44 @@ assert.ok(read('update.html').includes('updater.js?v='+version))
 assert.equal(read('play.html'),read('index.html'))
 const bundle=read('game.js')
 assert.ok(bundle.startsWith('// Living brain v'+version+'\n'))
-for(const file of ['version.js','model.js','sky.js','updater.js','app.js']){
+for(const file of ['version.js','model.js','sky.js','updater.js','stream.js','app.js']){
  assert.ok(bundle.includes(read(file)),'Rebuild with python brain/build.py after editing '+file)
 }
 for(const file of ['style.css','layout.html']){
  assert.ok(bundle.includes(JSON.stringify(read(file))),'Rebuild with python brain/build.py after editing '+file)
 }
+function checkStream(){
+ s=newStream()
+ const initial=streamStats(signals())
+ assert.equal(initial.rate,10)
+ assert.ok(!buyGPU())
+ assert.equal(connect(0,3),'')
+ assert.equal(connect(3,4),'')
+ assert.ok(streamStats(signals()).income>initial.income)
+ function car(value){
+  s.progress=.9999
+  tickStream(.1,signals(),()=>value)
+ }
+ car(.99)
+ assert.equal(s.points,0)
+ for(let i=0;i<5;i++)car(0)
+ assert.equal(s.points,25)
+ assert.equal(s.stage,2)
+ assert.ok(s.nodes.some(n=>n.k===6))
+ const rate=streamStats(signals()).rate
+ assert.ok(buyGPU())
+ assert.equal(s.points,5)
+ assert.ok(streamStats(signals()).rate>rate)
+ for(let i=0;i<10;i++)car(0)
+ assert.equal(s.hits,15)
+ assert.equal(s.stage,3)
+ assert.ok(s.nodes.some(n=>n.k===7))
+ assert.equal(s.earned,s.points+20)
+ assert.equal(s.history.length,6)
+ s.edges=[]
+ const before=s.done
+ tickStream(100,signals(),()=>0)
+ assert.equal(before,s.done)
+}
+vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+checkStream+')()', {assert,s:null,location:{hash:''}})
+console.log('Stream economy and unlocks passed')

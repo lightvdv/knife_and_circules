@@ -55,9 +55,10 @@ function connect(a,b){
 }
 function disconnect(e){s.edges=s.edges.filter(l=>l!==e)}
 function strengthen(n){
+ const price=s.stream?15:1
  if(n.lv>=3)return 'Достигнут третий уровень'
- if(s.points<1)return 'Нужна 1 искра. Завершите задачу.'
- s.points--;n.lv++;n.xp=0;return ''
+ if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра. Завершите задачу.'
+ s.points-=price;n.lv++;n.xp=0;return ''
 }
 function fuse(a,b){
  if(a===b||a.k!==b.k||a.k===4)return 'Объединяйте нейроны одного цвета'
@@ -74,9 +75,10 @@ function fuse(a,b){
  return ''
 }
 function addNode(x,y){
+ const price=s.stream?15:1
  if(s.nodes.filter(n=>n.k<6).length>=12)return 'Максимум 12 нейронов'
- if(!s.points)return 'Нужна 1 искра'
- s.nodes.push({id:s.serial++,x,y,k:5,xp:0,lv:1});s.points--;return ''
+ if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра'
+ s.nodes.push({id:s.serial++,x,y,k:5,xp:0,lv:1});s.points-=price;return ''
 }
 function vacant(){
  let best=-1,spot
@@ -100,9 +102,10 @@ function advance(){
  s.accuracy=0;s.won=false;s.reward=0;s.run=null
 }
 function reinforce(e){
+ const price=s.stream?15:1
  if(e.w>=.999)return 'Связь уже максимальной силы'
- if(!s.points)return 'Нужна 1 искра'
- s.points--;e.w=Math.min(1,e.w+.45);e.trained=true;e.idle=0
+ if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра'
+ s.points-=price;e.w=Math.min(1,e.w+.45);e.trained=true;e.idle=0
  return ''
 }
 const bandwidth=n=>n.lv+1
@@ -131,6 +134,13 @@ function signals(){
  }
  for(const n of s.nodes)if(sources.has(n.k))visit([n],[],0)
  const found=best.filter(Boolean),used=new Set(found.flatMap(p=>p.links))
+ // A second processor on a separate branch can handle other cars concurrently.
+ const lanes=new Set(found.map(p=>p.path[1]))
+ if(s.stream)for(const [n,input] of adj.get(0)){
+  if(!goals.some(g=>g[1]===n.k))continue
+  const output=adj.get(n.id).find(([target])=>target.k===4)
+  if(output){lanes.add(n.id);used.add(input);used.add(output[1])}
+ }
  for(const e of s.edges){
   if(e.sleep)continue
   if(s.free||used.has(e)||e.manual||(!e.trained&&(e.idle||0)<10)||node(e.b).k===5)live.add(e)
@@ -153,7 +163,7 @@ function signals(){
  const accuracy=reached.size?Math.min(complete?100:45,Math.max(1,Math.round(raw))):0
  const reward=accuracy>=90?3:accuracy>=70?2:accuracy>=50?1:0
  const depth=Math.max(2,...paths.map(p=>p.length-1))
- const branches=new Set(paths.map(p=>p[1])).size
+ const branches=lanes.size
  const seconds=Math.max(5,Math.round(tasks[s.stage][2]*(1+.32*(depth-2)+.14*stress)*
   Math.max(1,load/capacity())/(1+.3*Math.max(0,branches-1)+.35*strength)))
  return {live,active,used,best,load,counts,crowded,accuracy,reward,seconds,ready:reached.size>0,complete}

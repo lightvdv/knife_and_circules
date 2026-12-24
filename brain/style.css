@@ -53,3 +53,41 @@ article p{color:#ced9f3;margin:13px 0;font-size:14px}
 #hint{min-height:38px}
 .bar{margin-top:6px}
 @media(max-width:360px){#result{font-size:12px}#title{font-size:14px}}
+main.stream{display:grid;grid-template-columns:1fr 126px;grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.stream header,.stream nav,.stream #report,.stream #field,.stream #feed{grid-column:1/-1}
+.stream #field,.stream #feed{grid-row:3}
+.stream #mission{grid-column:1;grid-row:2;background:none;padding:6px 15px 11px;min-width:0}
+.stream #title{font-size:18px}
+.stream #metrics{font-size:13px;color:#d7def9}
+.stream #chapter{font-size:10px}
+.stream #goal,.stream #links{display:none}
+.stream #report{grid-row:4}
+.stream nav{grid-row:5}
+#swap{grid-column:2;grid-row:2;margin:2px 12px 9px 0;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,#223254,#101c32);border:1px solid #495d83;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#swap:after{position:absolute;content:'';bottom:0;left:0;background:var(--mint);height:3px;width:var(--scan)}
+#miniLabel{font-size:11px;letter-spacing:.6px;font-weight:650;color:#b9c9e8}
+#miniPlate{font-size:14px;font-weight:800;border-radius:4px;background:#eef5ff;color:#122040;padding:2px 8px;letter-spacing:.3px}
+#miniPay{font-size:12px}
+#miniMap,.watching #miniPlate,.watching #miniPay,.watching #swap:after{display:none}
+.watching #miniMap{position:static;display:block;width:100%;height:52px}
+#feed{overflow:auto;background:linear-gradient(#182b49,#080e20 66%);padding:10px 16px}
+#camera{background:linear-gradient(#0b1729,#263a52);border:1px solid #445675;border-radius:16px;overflow:hidden}
+#camera svg{display:block;width:100%;height:min(23dvh,220px)}
+.camHead,#stats,#history div{display:flex;align-items:center;justify-content:space-between}
+.camHead{font-size:12px;font-weight:700;color:var(--mint);padding:10px 12px 0}
+#stats{padding:16px 0;font-size:11px;color:var(--dim);text-align:center}
+#stats div{flex:1}
+#stats b{display:block;font-size:14px;color:white;margin-top:4px}
+#history div,#history p{border-top:1px solid var(--line);padding:11px 2px;font-size:13px}
+#history span,#history p{color:var(--dim);font-size:12px}
+#history b{color:var(--mint);min-width:60px;text-align:right}
+#history b.miss{color:#ff9f96}
+@media(max-width:360px){main.stream{grid-template-columns:1fr 111px}.stream #title{font-size:16px}.stream #metrics{font-size:12px}.stream h1{font-size:16px}.stream header{gap:4px;padding-inline:10px}#stats b{font-size:12px}}
+@media(orientation:landscape) and (max-height:600px){
+main.stream{grid-template-columns:54% 1fr 111px;grid-template-rows:auto auto 1fr auto}
+.stream header,.stream #report,.stream nav{grid-column:2/4}
+.stream #mission{grid-column:2}.stream #swap{grid-column:3}
+.stream #field,.stream #feed{grid-column:1;grid-row:1/5}
+.stream #report{grid-row:3}.stream nav{grid-row:4}
+.stream #metrics{font-size:11px}.stream #title{font-size:14px}
+}

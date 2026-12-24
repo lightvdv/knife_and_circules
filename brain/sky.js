@@ -130,7 +130,7 @@ function wire(points,color,weight,active){
  ctx.globalAlpha=active?.14:.06;pathLine(points,g,8+weight*4)
  ctx.globalAlpha=active?.92:.52;pathLine(points,g,1.3+weight*2.4)
  ctx.globalAlpha=1
- if(!active||(!s.run&&!s.free))return
+ if(!active||(!s.run&&!s.free&&!s.stream))return
  for(let j=0;j<2;j++){
   const f=(t*.72+j*.5)%1*(points.length-1),i=Math.floor(f)
   const a=points[i],b=points[i+1],x=a.x+(b.x-a.x)*(f-i),y=a.y+(b.y-a.y)*(f-i)

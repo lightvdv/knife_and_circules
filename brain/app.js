@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
 $('version').textContent='v'+BRAIN_VERSION
-const key='living.network.1'
-let s=fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,pendingLink,holdTimer,lastTap,toastTimer,radialNode,installPrompt
+const key=streaming?'living.stream.1':'living.network.1'
+let s=streaming?newStream():fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,pendingLink,holdTimer,lastTap,toastTimer,radialNode,installPrompt
 try{
  const data=JSON.parse(localStorage.getItem(key))
  if(data)({s,sound,vibration}=data)
@@ -42,6 +42,7 @@ function modal(title,html){
 }
 function button(title,desc,action){return `<button class="choice" onclick="${action}">${title}${desc?'<span>'+desc+'</span>':''}</button>`}
 function update(){
+ if(streaming)return renderStream()
  const task=tasks[s.stage],run=s.run
  const view=run||flow,accuracy=s.won?s.accuracy:view.accuracy
  const stars=s.won?s.reward:view.reward
@@ -92,6 +93,12 @@ function help(){
 }
 function delta(before,after){
  if(after.error)return after.error
+ if(streaming){
+  const a=streamStats(before),b=streamStats(after)
+  if(!b.rate)return 'Соедините ветку с ядром'
+  const gain=b.income-a.income
+  return after.accuracy+'% · '+b.rate.toFixed(1)+' / мин · '+(gain>0?'+':'')+rub(gain)+'/мин'
+ }
  const diff=after.accuracy-before.accuracy
  const time=after.seconds-before.seconds
  const sign=n=>(n>0?'+':'')+n
@@ -110,6 +117,7 @@ function showPreview(){
  el.style.color=next.error||next.accuracy<flow.accuracy?'#ffa39d':next.accuracy>flow.accuracy?'var(--mint)':'var(--gold)'
 }
 function instructions(){
+ if(streaming)return streamHelp()
  modal('Управление',`<p>Сигнал идёт по стрелке от первого узла ко второму. Проведите в обратную сторону между навыками, чтобы развернуть связь. Зрение и слух только отправляют сигнал, ядро только принимает. Можно также коснуться двух узлов по очереди.</p><p>У узла первого уровня два активных соединения. За каждое лишнее сеть теряет 3 п. п. точности и работает медленнее. Каждый уровень добавляет одно соединение.</p>
  <p>Коснитесь линии, чтобы усыпить или включить её. Двойное касание укрепляет связь за 1 ✦. Удерживайте линию полсекунды для удаления.</p>
  <p style="color:#76ffe1">Зелёная · активна, 10 ⚡</p><p style="color:#82abff">Синяя · обучена, 1 ⚡</p><p>Пунктир · спит, 0 ⚡. Ненужные линии со временем исчезают. Обученные сохраняются дольше и возвращаются в работу сами. Усыплённые вручную нужно включить касанием.</p>
@@ -118,6 +126,7 @@ function instructions(){
  <p>Двигайте фон одним пальцем, двумя меняйте масштаб.</p><button class="cta" onclick="dlg.close()">К сети</button>`)
 }
 function evolution(){
+ if(streaming)return shop()
  modal('Эволюция · '+s.points+' ✦','<p>Загрузка '+flow.load+' из '+capacity()+' ⚡. Активных связей — '+flow.live.size+'. Мощность растёт после каждого успешного опыта.</p>'+
  button('Добавить 20 ⚡ · 2 ✦','Улучшений '+s.extra+' из 4','expand()')+
  button('Создать нейрон · 1 ✦','Обычных нейронов '+s.nodes.filter(n=>n.k<6).length+' из 12','newNode()')+
@@ -125,15 +134,16 @@ function evolution(){
  button('Сбросить соединения','Уровни и положение нейронов сохранятся','confirmClear()'))
 }
 function confirmClear(){
- modal('Убрать все связи?','<p>Обучение текущего опыта начнётся заново. Искры и нейроны сохранятся.</p><button class="cta" onclick="clearEdges()">Сбросить связи</button>')
+ modal('Убрать все связи?','<p>Понадобится заново соединить узлы. Баланс и нейроны сохранятся.</p><button class="cta" onclick="clearEdges()">Сбросить связи</button>')
 }
-function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;dlg.close();clearSelection();refresh()}
+function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;if(showingFeed)swapScreens();dlg.close();clearSelection();refresh()}
 function expand(){
  if(s.extra>=4||s.points<2){dlg.close();toast(s.extra>=4?'Лимит уже максимальный':'Нужно 2 искры');return}
  s.extra++;s.points-=2;dlg.close();refresh();buzz()
 }
 function newNode(){
  dlg.close()
+ if(showingFeed)swapScreens()
  const {x,y}=vacant()
  const error=addNode(x,y)
  if(error)return toast(error)
@@ -143,7 +153,7 @@ function inspect(n,linksOnly=false){
  const specialize=n.k===5?button('Сделать памятью','','specialize('+n.id+',2)')+button('Сделать логикой','','specialize('+n.id+',3)'):''
  const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(id).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
  if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
- modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button('Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+ modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button(streaming?'Усилить · 15 ₽':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
 function removeLink(a,b){disconnect(edge(a,b));dlg.close();clearSelection();refresh();buzz()}
@@ -175,14 +185,20 @@ $('result').onclick=()=>{
 }
 function menu(){
  modal('Живой мозг · v'+BRAIN_VERSION,button('Как играть','Жесты и обучение','instructions()')+
+ button(streaming?'Шесть опытов':'Поток номеров','Перейти в другой режим','switchMode()')+
  button('Музыка · '+(sound?'вкл.':'выкл.'),'','toggleSound()')+
  (navigator.vibrate?button('Вибрация · '+(vibration?'вкл.':'выкл.'),'','vibration=!vibration;save();buzz();menu()'):'')+
  button('Установить на Android',navigator.serviceWorker?.controller?'Офлайн-режим готов':'Откройте в Chrome','installApp()')+
  button('Начать заново','','restart()')+'<a href="../cosmos.html">К «Созвездию» ↗</a>')
 }
+function switchMode(){
+ save()
+ location.hash=streaming?'experiments':''
+ location.reload()
+}
 function toggleSound(){sound=!sound;music(sound);save();menu()}
 function restart(){modal('Начать заново?','<p>Текущая сеть будет сброшена. Другие прототипы сохранятся.</p><button class="cta" onclick="reset()">Новая сеть</button>')}
-function reset(){s=fresh();paused=false;dlg.close();clearSelection();center();refresh()}
+function reset(){if(showingFeed)swapScreens();s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
 async function installApp(){
  if(installPrompt){
   const event=installPrompt;installPrompt=null;dlg.close();await event.prompt();return
@@ -415,7 +431,13 @@ function frame(now){
  const dt=clamp((now-last)/1000,0,.12);last=now
  if(!paused&&!document.hidden&&!dlg.open){
   t+=dt
-  if(s.run||s.free){
+  if(streaming){
+   const event=tickStream(dt,flow)
+   if(event){
+    refresh()
+    if(event!=='done')toast(event)
+   }
+  }else if(s.run||s.free){
    if(!drag&&!pinch&&!selected&&!pendingLink)cluster(dt,flow)
    const changes=train(dt,flow)
    if(changes.length){refresh();toast(changes.join(' · '))}
@@ -426,11 +448,12 @@ function frame(now){
    }
   }
  }
- if(now-painted>30||drag||pinch){draw(flow);painted=now}
+ if(!showingFeed&&(now-painted>30||drag||pinch)){draw(flow);painted=now}
  if(now-updated>100){if(drag?.mode!=='wire')$('preview').hidden=true;if(s.free)flow=signals();update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(frame)
 }
+if(streaming)setupStream()
 refresh();resize()
 new ResizeObserver(resize).observe(field)
 requestAnimationFrame(frame)

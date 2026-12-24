@@ -1,10 +1,10 @@
-// Living brain v0.3.4
+// Living brain v0.4.0
 const style = document.createElement('style')
-style.textContent = "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}\n:root{color-scheme:dark;--mint:#76ffe1;--gold:#ffda88;--dim:#abb7d3;--line:#2b3354}\nbody{margin:0;background:#050717;color:#f6f8ff;font:15px/1.35 system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}\nmain{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;max-width:630px;background:#0b1026;box-shadow:0 0 150px #25286566}\nbutton,a{font:inherit;color:inherit;background:none;cursor:pointer;padding:0;border:none;text-align:center;touch-action:manipulation}\nbutton:active{filter:brightness(1.5)}\nbutton:disabled{opacity:.5}\nheader,.row,nav,.choice{display:flex;align-items:center;justify-content:space-between;gap:10px}\nheader{padding:calc(9px + env(safe-area-inset-top)) 16px 6px}\nheader button,.close,#radial button{height:39px;min-width:39px;background:#1b2440;border-radius:13px;display:grid;place-items:center}\n#balance{color:var(--gold);font-weight:700;background:transparent}\nh1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.6px;margin-right:auto}h2{font-size:19px}\nsvg{width:22px;height:22px;vertical-align:middle;pointer-events:none}\n#mission{text-align:left;padding:6px 18px 10px;background:linear-gradient(#0b1026,#101631)}\nsmall,#links,#goal,#hint{font-size:12px;color:var(--dim);font-weight:650}\nsmall{color:var(--mint);text-transform:uppercase;letter-spacing:1.7px;font-size:10px}\n#title{font-size:16px;letter-spacing:-.35px;margin-top:4px}\n#goal{color:var(--mint);white-space:nowrap}\n.bar{display:block;background:#2c3556;height:5px;margin-top:10px;border-radius:5px;overflow:hidden}\n.bar i{display:block;height:100%;background:linear-gradient(90deg,#926fff,#65fff3)}\n#field{position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;touch-action:none;background:#080b1e}\ncanvas,#targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#targets button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none}\n#targets button:focus-visible{outline:2px solid #fff}\n#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}\n#version{display:block;color:var(--mint);font-size:14px;line-height:24px;margin-bottom:4px;font-variant-numeric:tabular-nums}\n#zoom{bottom:9px;right:13px}\n#toast{bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#20294aee;border:1px solid #6172a0;text-align:center;color:white;border-radius:16px;padding:8px 14px}\n#toast:empty{display:none}\n#radial{position:absolute;inset:0;pointer-events:none}\n#radial button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid var(--mint);background:#111a34;box-shadow:0 0 14px #0009;border-radius:50%;width:45px;height:45px}\n#report{padding:9px 18px 11px;border-top:1px solid var(--line);background:linear-gradient(130deg,#151e3a,#0d142b)}\n#result{font-weight:700;color:#f7fcff;font-size:14px}\n#hint{padding:8px 11px;background:#232e50;border-radius:12px;color:#cfd7ff}\n#tip{font-size:13px;color:var(--dim);min-height:2.7em;margin-top:5px}\nnav{background:#0d1227;border-top:1px solid #293252;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}\nnav button{flex:1;padding:3px 0;font-size:11px;color:#bcc9e5;font-weight:600}\nnav svg{display:block;margin:0 auto 4px;width:24px;height:24px}\nnav .active,#hint.active{color:var(--mint)}\ndialog{background:linear-gradient(140deg,#20294e,#0d132d);border:1px solid #4d5d86;color:inherit;padding:18px;border-radius:23px;max-height:90dvh;width:min(92%,440px);overscroll-behavior:contain}\ndialog::backdrop{background:#030517b0;backdrop-filter:blur(5px)}\narticle p{color:#ced9f3;margin:13px 0;font-size:14px}\n.choice,a,.cta{display:block;background:#1e2a4a;border:1px solid #334168;border-radius:14px;margin-top:10px;padding:13px;width:100%;font-weight:600;text-align:left;text-decoration:none}\n.cta{background:var(--mint);color:#10182f;text-align:center}\n.choice span{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:3px}\n@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}#version{line-height:21px}nav svg{width:21px;height:21px}#title{font-size:14px}}\n@media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr auto}#field{grid-column:1;grid-row:1/5}#tip{font-size:12px}header{padding-inline:9px}h1{font-size:16px}}\n#metrics{display:block;color:var(--mint);font-weight:650;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}\n#goal{color:var(--gold);letter-spacing:1px;font-size:16px}\n#preview{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#101933f5;border-radius:15px;border:1px solid #485675;font-size:13px;font-weight:700;width:max-content;max-width:95%;pointer-events:none;text-align:center}\n#result{background:var(--mint);color:#08162a;border-radius:12px;flex:1;min-height:38px;padding:4px;font-size:14px}\n#result.stop{background:#3c2640;color:#ffb7b7}\n#hint{min-height:38px}\n.bar{margin-top:6px}\n@media(max-width:360px){#result{font-size:12px}#title{font-size:14px}}\n"
+style.textContent = "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}\n:root{color-scheme:dark;--mint:#76ffe1;--gold:#ffda88;--dim:#abb7d3;--line:#2b3354}\nbody{margin:0;background:#050717;color:#f6f8ff;font:15px/1.35 system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}\nmain{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;max-width:630px;background:#0b1026;box-shadow:0 0 150px #25286566}\nbutton,a{font:inherit;color:inherit;background:none;cursor:pointer;padding:0;border:none;text-align:center;touch-action:manipulation}\nbutton:active{filter:brightness(1.5)}\nbutton:disabled{opacity:.5}\nheader,.row,nav,.choice{display:flex;align-items:center;justify-content:space-between;gap:10px}\nheader{padding:calc(9px + env(safe-area-inset-top)) 16px 6px}\nheader button,.close,#radial button{height:39px;min-width:39px;background:#1b2440;border-radius:13px;display:grid;place-items:center}\n#balance{color:var(--gold);font-weight:700;background:transparent}\nh1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.6px;margin-right:auto}h2{font-size:19px}\nsvg{width:22px;height:22px;vertical-align:middle;pointer-events:none}\n#mission{text-align:left;padding:6px 18px 10px;background:linear-gradient(#0b1026,#101631)}\nsmall,#links,#goal,#hint{font-size:12px;color:var(--dim);font-weight:650}\nsmall{color:var(--mint);text-transform:uppercase;letter-spacing:1.7px;font-size:10px}\n#title{font-size:16px;letter-spacing:-.35px;margin-top:4px}\n#goal{color:var(--mint);white-space:nowrap}\n.bar{display:block;background:#2c3556;height:5px;margin-top:10px;border-radius:5px;overflow:hidden}\n.bar i{display:block;height:100%;background:linear-gradient(90deg,#926fff,#65fff3)}\n#field{position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;touch-action:none;background:#080b1e}\ncanvas,#targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#targets button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none}\n#targets button:focus-visible{outline:2px solid #fff}\n#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}\n#version{display:block;color:var(--mint);font-size:14px;line-height:24px;margin-bottom:4px;font-variant-numeric:tabular-nums}\n#zoom{bottom:9px;right:13px}\n#toast{bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#20294aee;border:1px solid #6172a0;text-align:center;color:white;border-radius:16px;padding:8px 14px}\n#toast:empty{display:none}\n#radial{position:absolute;inset:0;pointer-events:none}\n#radial button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid var(--mint);background:#111a34;box-shadow:0 0 14px #0009;border-radius:50%;width:45px;height:45px}\n#report{padding:9px 18px 11px;border-top:1px solid var(--line);background:linear-gradient(130deg,#151e3a,#0d142b)}\n#result{font-weight:700;color:#f7fcff;font-size:14px}\n#hint{padding:8px 11px;background:#232e50;border-radius:12px;color:#cfd7ff}\n#tip{font-size:13px;color:var(--dim);min-height:2.7em;margin-top:5px}\nnav{background:#0d1227;border-top:1px solid #293252;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}\nnav button{flex:1;padding:3px 0;font-size:11px;color:#bcc9e5;font-weight:600}\nnav svg{display:block;margin:0 auto 4px;width:24px;height:24px}\nnav .active,#hint.active{color:var(--mint)}\ndialog{background:linear-gradient(140deg,#20294e,#0d132d);border:1px solid #4d5d86;color:inherit;padding:18px;border-radius:23px;max-height:90dvh;width:min(92%,440px);overscroll-behavior:contain}\ndialog::backdrop{background:#030517b0;backdrop-filter:blur(5px)}\narticle p{color:#ced9f3;margin:13px 0;font-size:14px}\n.choice,a,.cta{display:block;background:#1e2a4a;border:1px solid #334168;border-radius:14px;margin-top:10px;padding:13px;width:100%;font-weight:600;text-align:left;text-decoration:none}\n.cta{background:var(--mint);color:#10182f;text-align:center}\n.choice span{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:3px}\n@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}#version{line-height:21px}nav svg{width:21px;height:21px}#title{font-size:14px}}\n@media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr auto}#field{grid-column:1;grid-row:1/5}#tip{font-size:12px}header{padding-inline:9px}h1{font-size:16px}}\n#metrics{display:block;color:var(--mint);font-weight:650;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}\n#goal{color:var(--gold);letter-spacing:1px;font-size:16px}\n#preview{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#101933f5;border-radius:15px;border:1px solid #485675;font-size:13px;font-weight:700;width:max-content;max-width:95%;pointer-events:none;text-align:center}\n#result{background:var(--mint);color:#08162a;border-radius:12px;flex:1;min-height:38px;padding:4px;font-size:14px}\n#result.stop{background:#3c2640;color:#ffb7b7}\n#hint{min-height:38px}\n.bar{margin-top:6px}\n@media(max-width:360px){#result{font-size:12px}#title{font-size:14px}}\nmain.stream{display:grid;grid-template-columns:1fr 126px;grid-template-rows:auto auto minmax(0,1fr) auto auto}\n.stream header,.stream nav,.stream #report,.stream #field,.stream #feed{grid-column:1/-1}\n.stream #field,.stream #feed{grid-row:3}\n.stream #mission{grid-column:1;grid-row:2;background:none;padding:6px 15px 11px;min-width:0}\n.stream #title{font-size:18px}\n.stream #metrics{font-size:13px;color:#d7def9}\n.stream #chapter{font-size:10px}\n.stream #goal,.stream #links{display:none}\n.stream #report{grid-row:4}\n.stream nav{grid-row:5}\n#swap{grid-column:2;grid-row:2;margin:2px 12px 9px 0;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,#223254,#101c32);border:1px solid #495d83;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}\n#swap:after{position:absolute;content:'';bottom:0;left:0;background:var(--mint);height:3px;width:var(--scan)}\n#miniLabel{font-size:11px;letter-spacing:.6px;font-weight:650;color:#b9c9e8}\n#miniPlate{font-size:14px;font-weight:800;border-radius:4px;background:#eef5ff;color:#122040;padding:2px 8px;letter-spacing:.3px}\n#miniPay{font-size:12px}\n#miniMap,.watching #miniPlate,.watching #miniPay,.watching #swap:after{display:none}\n.watching #miniMap{position:static;display:block;width:100%;height:52px}\n#feed{overflow:auto;background:linear-gradient(#182b49,#080e20 66%);padding:10px 16px}\n#camera{background:linear-gradient(#0b1729,#263a52);border:1px solid #445675;border-radius:16px;overflow:hidden}\n#camera svg{display:block;width:100%;height:min(23dvh,220px)}\n.camHead,#stats,#history div{display:flex;align-items:center;justify-content:space-between}\n.camHead{font-size:12px;font-weight:700;color:var(--mint);padding:10px 12px 0}\n#stats{padding:16px 0;font-size:11px;color:var(--dim);text-align:center}\n#stats div{flex:1}\n#stats b{display:block;font-size:14px;color:white;margin-top:4px}\n#history div,#history p{border-top:1px solid var(--line);padding:11px 2px;font-size:13px}\n#history span,#history p{color:var(--dim);font-size:12px}\n#history b{color:var(--mint);min-width:60px;text-align:right}\n#history b.miss{color:#ff9f96}\n@media(max-width:360px){main.stream{grid-template-columns:1fr 111px}.stream #title{font-size:16px}.stream #metrics{font-size:12px}.stream h1{font-size:16px}.stream header{gap:4px;padding-inline:10px}#stats b{font-size:12px}}\n@media(orientation:landscape) and (max-height:600px){\nmain.stream{grid-template-columns:54% 1fr 111px;grid-template-rows:auto auto 1fr auto}\n.stream header,.stream #report,.stream nav{grid-column:2/4}\n.stream #mission{grid-column:2}.stream #swap{grid-column:3}\n.stream #field,.stream #feed{grid-column:1;grid-row:1/5}\n.stream #report{grid-row:3}.stream nav{grid-row:4}\n.stream #metrics{font-size:11px}.stream #title{font-size:14px}\n}\n"
 document.head.append(style)
 document.getElementById('launch').outerHTML = "<main>\n<header><button id=\"menu\" aria-label=\"Меню\"></button><h1>Живой мозг</h1><button id=\"balance\" aria-label=\"Искры\"></button><button id=\"pause\" aria-label=\"Пауза\"></button></header>\n<button id=\"mission\"><span class=\"row\"><small id=\"chapter\"></small><span id=\"links\"></span></span>\n<span class=\"row\"><strong id=\"title\"></strong><span id=\"goal\"></span></span><span id=\"metrics\"></span><span class=\"bar\"><i id=\"fill\"></i></span></button>\n<section id=\"field\" aria-label=\"Нейронная сеть\"><canvas id=\"bg\"></canvas><canvas id=\"net\"></canvas>\n<div id=\"targets\"></div><div id=\"radial\" hidden></div>\n<div id=\"preview\" hidden></div><div id=\"zoom\"></div><div id=\"toast\" role=\"status\"></div>\n</section>\n<section id=\"report\"><div class=\"row\"><button id=\"result\"></button><button id=\"hint\">Подсказка</button></div><div id=\"tip\"></div></section>\n<nav><button id=\"add\"></button><button id=\"evolve\"></button><button id=\"center\"></button><button id=\"release\"><strong id=\"version\"></strong>Версия</button></nav>\n</main>\n<dialog><article></article></dialog>\n"
 // Bump on every release. The game label and the offline cache share this version.
-const BRAIN_VERSION = '0.3.4'
+const BRAIN_VERSION = '0.4.0'
 
 // A small directed network. Signals follow simple paths from a sensor to the core.
 const kinds=['Зрение','Слух','Память','Логика','Ядро','Новый','Свет','Движение','Лица']
@@ -63,9 +63,10 @@ function connect(a,b){
 }
 function disconnect(e){s.edges=s.edges.filter(l=>l!==e)}
 function strengthen(n){
+ const price=s.stream?15:1
  if(n.lv>=3)return 'Достигнут третий уровень'
- if(s.points<1)return 'Нужна 1 искра. Завершите задачу.'
- s.points--;n.lv++;n.xp=0;return ''
+ if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра. Завершите задачу.'
+ s.points-=price;n.lv++;n.xp=0;return ''
 }
 function fuse(a,b){
  if(a===b||a.k!==b.k||a.k===4)return 'Объединяйте нейроны одного цвета'
@@ -82,9 +83,10 @@ function fuse(a,b){
  return ''
 }
 function addNode(x,y){
+ const price=s.stream?15:1
  if(s.nodes.filter(n=>n.k<6).length>=12)return 'Максимум 12 нейронов'
- if(!s.points)return 'Нужна 1 искра'
- s.nodes.push({id:s.serial++,x,y,k:5,xp:0,lv:1});s.points--;return ''
+ if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра'
+ s.nodes.push({id:s.serial++,x,y,k:5,xp:0,lv:1});s.points-=price;return ''
 }
 function vacant(){
  let best=-1,spot
@@ -108,9 +110,10 @@ function advance(){
  s.accuracy=0;s.won=false;s.reward=0;s.run=null
 }
 function reinforce(e){
+ const price=s.stream?15:1
  if(e.w>=.999)return 'Связь уже максимальной силы'
- if(!s.points)return 'Нужна 1 искра'
- s.points--;e.w=Math.min(1,e.w+.45);e.trained=true;e.idle=0
+ if(s.points<price)return s.stream?'Нужно 15 ₽':'Нужна 1 искра'
+ s.points-=price;e.w=Math.min(1,e.w+.45);e.trained=true;e.idle=0
  return ''
 }
 const bandwidth=n=>n.lv+1
@@ -139,6 +142,13 @@ function signals(){
  }
  for(const n of s.nodes)if(sources.has(n.k))visit([n],[],0)
  const found=best.filter(Boolean),used=new Set(found.flatMap(p=>p.links))
+ // A second processor on a separate branch can handle other cars concurrently.
+ const lanes=new Set(found.map(p=>p.path[1]))
+ if(s.stream)for(const [n,input] of adj.get(0)){
+  if(!goals.some(g=>g[1]===n.k))continue
+  const output=adj.get(n.id).find(([target])=>target.k===4)
+  if(output){lanes.add(n.id);used.add(input);used.add(output[1])}
+ }
  for(const e of s.edges){
   if(e.sleep)continue
   if(s.free||used.has(e)||e.manual||(!e.trained&&(e.idle||0)<10)||node(e.b).k===5)live.add(e)
@@ -161,7 +171,7 @@ function signals(){
  const accuracy=reached.size?Math.min(complete?100:45,Math.max(1,Math.round(raw))):0
  const reward=accuracy>=90?3:accuracy>=70?2:accuracy>=50?1:0
  const depth=Math.max(2,...paths.map(p=>p.length-1))
- const branches=new Set(paths.map(p=>p[1])).size
+ const branches=lanes.size
  const seconds=Math.max(5,Math.round(tasks[s.stage][2]*(1+.32*(depth-2)+.14*stress)*
   Math.max(1,load/capacity())/(1+.3*Math.max(0,branches-1)+.35*strength)))
  return {live,active,used,best,load,counts,crowded,accuracy,reward,seconds,ready:reached.size>0,complete}
@@ -358,7 +368,7 @@ function wire(points,color,weight,active){
  ctx.globalAlpha=active?.14:.06;pathLine(points,g,8+weight*4)
  ctx.globalAlpha=active?.92:.52;pathLine(points,g,1.3+weight*2.4)
  ctx.globalAlpha=1
- if(!active||(!s.run&&!s.free))return
+ if(!active||(!s.run&&!s.free&&!s.stream))return
  for(let j=0;j<2;j++){
   const f=(t*.72+j*.5)%1*(points.length-1),i=Math.floor(f)
   const a=points[i],b=points[i+1],x=a.x+(b.x-a.x)*(f-i),y=a.y+(b.y-a.y)*(f-i)
@@ -496,10 +506,202 @@ async function installRelease(version,force=false){
  throw Error('Activation timed out')
 }
 
+// The continuous demo has a separate save. The original six experiments remain playable.
+const streaming=location.hash!=='#experiments'
+const cameras=[
+ {name:'Парковка',price:5,need:0},
+ {name:'Ночная улица',price:10,need:5},
+ {name:'Трасса',price:15,need:15}
+]
+function newStream(){
+ const data=fresh()
+ data.nodes=data.nodes.filter(n=>n.id<=4&&n.id!==1)
+ Object.assign(data.nodes[0],{x:180,y:59})
+ Object.assign(data.nodes[1],{x:77,y:187})
+ Object.assign(data.nodes[2],{x:283,y:187})
+ Object.assign(data.nodes[3],{x:180,y:331})
+ return {...data,stream:true,unlocked:1,points:0,stage:1,done:0,hits:0,earned:0,gpu:0,progress:0,history:[],
+  edges:[{a:0,b:2,w:.1},{a:2,b:4,w:.1}]}
+}
+const rub=n=>n.toLocaleString('ru-RU')+' ₽'
+const gpuCost=()=>20*2**s.gpu
+function buyGPU(){
+ if(s.gpu>=4||s.points<gpuCost())return false
+ s.points-=gpuCost();s.gpu++;return true
+}
+function plate(index){
+ const chars='АВЕКМНОРСТУХ'
+ const letter=i=>chars[(index*i+3*i)%chars.length]
+ return letter(7)+' '+String((index*379+487)%1000).padStart(3,'0')+' '+letter(5)+letter(11)
+}
+function streamStats(f){
+ const active=[...new Set([...f.used].flatMap(e=>[e.a,e.b]))]
+ const levels=active.reduce((v,id)=>v+node(id).lv-1,0)
+ const rate=f.used.size?Math.min(90,120/f.seconds*(1+s.gpu*.65+levels*.09)):0
+ const camera=cameras[s.stage-1]
+ return {rate,camera,income:Math.round(rate*f.accuracy/100*camera.price)}
+}
+function tickStream(dt,f,random=Math.random){
+ const {rate,camera}=streamStats(f)
+ if(!rate)return
+ s.progress+=rate*dt/60
+ if(s.progress<1)return
+ s.progress-=1
+ const ok=random()*100<f.accuracy
+ const paid=ok?camera.price:0
+ s.history.unshift({plate:plate(s.done),paid,name:camera.name})
+ s.history.length=Math.min(6,s.history.length)
+ s.done++;s.points+=paid;s.earned+=paid
+ if(ok)s.hits++
+ for(const n of s.nodes)if(n.k===5){
+  const input=s.edges.find(e=>e.b===n.id&&!e.sleep&&node(e.a).k<4)
+  if(input)n.k=node(input.a).k===3?3:2
+ }
+ for(const e of f.used){e.w=Math.min(1,e.w+.035);e.trained=true}
+ const count=cameras.filter(c=>s.hits>=c.need).length
+ const unlocked=count>s.unlocked
+ s.unlocked=count
+ s.stage=unlocked?count:s.stage%count+1
+ if(unlocked)unlock()
+ return unlocked?'Новая камера · '+cameras[count-1].name:'done'
+}
+let showingFeed=false
+function setupStream(){
+ const main=document.querySelector('main')
+ main.classList.add('stream')
+ $('balance').setAttribute('aria-label','Баланс и улучшения')
+ $('mission').insertAdjacentHTML('afterend',`
+ <button id="swap" aria-label="Поменять экраны местами">
+  <span><span id="miniLabel"></span> <svg width="13" height="13" style="width:13px;height:13px" viewBox="0 0 16 16" fill="none" stroke="#c5d1ee" stroke-width="1.6"><path d="M2 6V2h4m4 0h4v4m0 4v4h-4M6 14H2v-4"/></svg></span><span id="miniPlate"></span><b id="miniPay"></b>
+  <canvas id="miniMap" width="240" height="132"></canvas>
+ </button>
+ <section id="feed" hidden>
+  <div id="camera">
+   <div class="camHead"><span id="camName"></span><span id="camCount"></span></div>
+   <svg viewBox="0 0 360 184" aria-hidden="true">
+    <defs>
+     <linearGradient id="paint" x2="0" y2="1"><stop stop-color="#acdaff"/><stop offset=".43" stop-color="#466c9d"/><stop offset="1" stop-color="#14213b"/></linearGradient>
+     <linearGradient id="glass" x2=".3" y2="1"><stop stop-color="#061329"/><stop offset="1" stop-color="#263952"/></linearGradient>
+    </defs>
+    <path d="M112 0 4 184M248 0l108 184" stroke="#6288af" stroke-width="3" opacity=".5"/>
+    <path d="M95 0 -20 184M265 0l115 184" stroke="#92cffb" stroke-width="4" stroke-dasharray="20 24" id="lanes"/>
+    <ellipse cx="180" cy="162" rx="123" ry="14" fill="#030816"/>
+    <g fill="#060919"><rect x="76" y="118" width="32" height="50" rx="7"/><rect x="252" y="118" width="32" height="50" rx="7"/></g>
+    <path d="M74 145V90Q74 81 94 70L113 35Q119 23 137 23H223Q241 23 247 35L266 70Q286 81 286 90V145Q286 155 270 155H90Q74 155 74 145" fill="url(#paint)" stroke="#9cbfe5"/>
+    <path d="M105 68L122 36Q125 31 140 31H220Q235 31 238 36L255 68Z" fill="url(#glass)"/>
+    <path d="M113 63H247M118 54H242M123 45H237" stroke="#93b6cd" opacity=".19"/>
+    <path d="M78 87Q180 96 282 87L278 113H82Z" fill="#132438"/>
+    <path d="M83 95l47 4 9 8H90ZM277 95l-47 4-9 8h49Z" fill="#ff526d" stroke="#ffabac" stroke-width="2"/>
+    <path d="M87 144H273" stroke="#0a1121" stroke-width="8" stroke-linecap="round"/>
+    <rect x="131" y="111" width="98" height="26" rx="4" fill="#edf6ff"/>
+    <text id="camPlate" x="180" y="130" font-size="17" font-weight="800" text-anchor="middle" fill="#0b1321"></text>
+    <path d="M122 115v-12h14m88 0h14v12m0 18v12h-14m-88 0h-14v-12" stroke="#76ffe1" stroke-width="2" fill="none"/>
+    <path id="laser" d="M113 103H247" stroke="#76ffe1" stroke-width="2"/>
+   </svg>
+  </div>
+  <div id="stats"></div>
+  <div id="history"></div>
+ </section>`)
+ $('swap').onclick=swapScreens
+ $('add').innerHTML=icon('add')+'Нейрон'
+ $('evolve').innerHTML=icon('evolve')+'Поток'
+ $('evolve').onclick=swapScreens
+ $('result').onclick=shop
+ $('hint').onclick=()=>selected?inspect(selected):streamHelp()
+ $('mission').onclick=streamHelp
+ $('center').onclick=()=>{if(showingFeed)swapScreens();clearSelection();center();refresh()}
+}
+function swapScreens(){
+ cancelGesture();clearSelection()
+ showingFeed=!showingFeed
+ document.querySelector('main').classList.toggle('watching',showingFeed)
+ $('feed').hidden=!showingFeed
+ $('field').hidden=showingFeed
+ $('evolve').innerHTML=icon('evolve')+(showingFeed?'Сеть':'Поток')
+ if(!showingFeed)resize()
+ refresh();buzz()
+}
+function paintMini(){
+ const c=$('miniMap').getContext('2d')
+ c.clearRect(0,0,240,132)
+ const xy=n=>[54+n.x*.36,6+n.y*.30]
+ for(const e of s.edges){
+  const [x,y]=xy(node(e.a)),[u,v]=xy(node(e.b))
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineWidth=3
+  c.strokeStyle=e.sleep?'#42466a':'#65c4ba';c.stroke()
+  const f=t%1
+  if(flow.live.has(e)){c.fillStyle='white';c.beginPath();c.arc(x+(u-x)*f,y+(v-y)*f,4,0,7);c.fill()}
+ }
+ for(const n of s.nodes){
+  c.fillStyle=colors[n.k];c.beginPath();c.arc(...xy(n),8,0,7);c.fill()
+ }
+}
+function renderStream(){
+ const {rate,camera,income}=streamStats(flow),last=s.history[0]
+ $('balance').textContent=rub(s.points)
+ $('chapter').textContent=paused?'Пауза':rate?'● В работе':'Нет сигнала'
+ $('title').textContent=camera.name
+ $('goal').textContent=''
+ $('links').textContent=''
+ $('metrics').textContent=(rate?flow.accuracy:0)+'% · '+rate.toFixed(1).replace('.',',')+' ном./мин'
+ $('fill').style.width=s.progress*100+'%'
+ $('zoom').textContent=Math.round(zoom*100)+'%'
+ $('result').textContent='Улучшения · ≈ '+rub(income)+'/мин'
+ $('hint').textContent=selected?'Свойства':'Задачи'
+ $('miniLabel').textContent=showingFeed?'Сеть':'Камера'
+ $('miniPlate').textContent=last?last.plate:plate(s.done)
+ $('miniPay').textContent=last?(last.paid?'+'+rub(last.paid):'Ошибка'):'Сканирование'
+ $('miniPay').style.color=last&&!last.paid?'#ff9f96':'var(--mint)'
+ $('swap').style.setProperty('--scan',s.progress*100+'%')
+ if(showingFeed){
+  paintMini()
+  $('camPlate').textContent=plate(s.done)
+  $('camName').textContent='●  '+camera.name
+  $('camCount').textContent='№ '+(s.done+1)
+  $('laser').setAttribute('transform','translate(0 '+s.progress*42+')')
+  $('lanes').setAttribute('stroke-dashoffset',s.progress*88)
+  const summary='<div>Верно<b>'+s.hits+' / '+s.done+'</b></div><div>Заработано<b>'+rub(s.earned)+'</b></div><div>Прогноз<b>'+rub(income)+'/мин</b></div>'
+  if($('stats').innerHTML!==summary)$('stats').innerHTML=summary
+  if($('history').dataset.total!==String(s.done)){
+   $('history').dataset.total=s.done
+   $('history').innerHTML=s.history.map(h=>'<div><strong>'+h.plate+'</strong><span>'+h.name+'</span><b class="'+(h.paid?'':'miss')+'">'+(h.paid?'+'+rub(h.paid):'Ошибка')+'</b></div>').join('')||'<p>Здесь появятся результаты распознавания</p>'
+  }
+ }
+ let tip=showingFeed?'Коснитесь миниатюры сети, чтобы изменить связи.':'Коснитесь камеры справа вверху, чтобы развернуть результаты.'
+ if(!showingFeed&&s.done>0){
+  const missing=tasks[s.stage][3].filter((g,i)=>!flow.best[i]).sort((a,b)=>b[2]-a[2])[0]
+  tip=missing?'Добавьте ветку · Зрение → '+kinds[missing[1]]+' → Ядро.':'Верный ответ приносит '+rub(camera.price)+'. Прогноз · '+rub(income)+'/мин.'
+ }
+ if(flow.crowded.length)tip='Перегрузка · '+kinds[flow.crowded[0].k]+'. Увеличьте уровень двойным касанием.'
+ if(!rate)tip='Нет пути. Соедините зрение с памятью, затем память с ядром.'
+ if(selected)tip=kinds[selected.k]+' · '+(flow.counts.get(selected.id)||0)+'/'+bandwidth(selected)+' связей. Двойное касание · 15 ₽.'
+ if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
+ $('tip').textContent=tip
+}
+function streamHelp(){
+ modal('Камеры · '+s.hits+' верно','<p>Сеть обрабатывает машины автоматически. Оплачиваются только верные номера. Камеры работают по очереди.</p>'+
+ cameras.map((c,i)=>'<p><b>'+c.name+' · '+rub(c.price)+'</b><br>'+(s.hits>=c.need?'Доступна':'После '+c.need+' верных ответов')+' · '+tasks[i+1][3].map(g=>kinds[g[1]]).join(', ')+'</p>').join('')+
+ '<p>Ведите сигнал от зрения через навыки к ядру. Параллельные ветви ускоряют работу. Логика перед памятью повышает точность. Вторая ветвь того же навыка повышает скорость. Прогноз дохода — среднее для текущей камеры. В меню и в фоне работа приостанавливается.</p>'+
+ '<p>Касание линии отключает её, удержание удаляет. Двойное касание улучшает узел или связь за 15 ₽.</p>')
+}
+function shop(){
+ const max=s.gpu>=4
+ modal('Улучшения · '+rub(s.points),
+ button(max?'Видеокарта · максимум':'Видеокарта · '+rub(gpuCost()),'Уровень '+s.gpu+' из 4 · +65% базовой скорости','purchaseGPU()')+
+ button('Новый нейрон · 15 ₽','Добавьте память или логику','newNode()')+
+ button('Усиление · 15 ₽','Дважды коснитесь нейрона или связи на поле','dlg.close()')+
+ button('Сбросить соединения','Сохранить деньги и оборудование','confirmClear()'))
+}
+function purchaseGPU(){
+ dlg.close()
+ if(!buyGPU())return toast(s.gpu>=4?'Достигнут максимум':'Нужно '+rub(gpuCost()))
+ refresh();buzz();toast('Видеокарта · уровень '+s.gpu)
+}
+
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
 $('version').textContent='v'+BRAIN_VERSION
-const key='living.network.1'
-let s=fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,pendingLink,holdTimer,lastTap,toastTimer,radialNode,installPrompt
+const key=streaming?'living.stream.1':'living.network.1'
+let s=streaming?newStream():fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,pendingLink,holdTimer,lastTap,toastTimer,radialNode,installPrompt
 try{
  const data=JSON.parse(localStorage.getItem(key))
  if(data)({s,sound,vibration}=data)
@@ -540,6 +742,7 @@ function modal(title,html){
 }
 function button(title,desc,action){return `<button class="choice" onclick="${action}">${title}${desc?'<span>'+desc+'</span>':''}</button>`}
 function update(){
+ if(streaming)return renderStream()
  const task=tasks[s.stage],run=s.run
  const view=run||flow,accuracy=s.won?s.accuracy:view.accuracy
  const stars=s.won?s.reward:view.reward
@@ -590,6 +793,12 @@ function help(){
 }
 function delta(before,after){
  if(after.error)return after.error
+ if(streaming){
+  const a=streamStats(before),b=streamStats(after)
+  if(!b.rate)return 'Соедините ветку с ядром'
+  const gain=b.income-a.income
+  return after.accuracy+'% · '+b.rate.toFixed(1)+' / мин · '+(gain>0?'+':'')+rub(gain)+'/мин'
+ }
  const diff=after.accuracy-before.accuracy
  const time=after.seconds-before.seconds
  const sign=n=>(n>0?'+':'')+n
@@ -608,6 +817,7 @@ function showPreview(){
  el.style.color=next.error||next.accuracy<flow.accuracy?'#ffa39d':next.accuracy>flow.accuracy?'var(--mint)':'var(--gold)'
 }
 function instructions(){
+ if(streaming)return streamHelp()
  modal('Управление',`<p>Сигнал идёт по стрелке от первого узла ко второму. Проведите в обратную сторону между навыками, чтобы развернуть связь. Зрение и слух только отправляют сигнал, ядро только принимает. Можно также коснуться двух узлов по очереди.</p><p>У узла первого уровня два активных соединения. За каждое лишнее сеть теряет 3 п. п. точности и работает медленнее. Каждый уровень добавляет одно соединение.</p>
  <p>Коснитесь линии, чтобы усыпить или включить её. Двойное касание укрепляет связь за 1 ✦. Удерживайте линию полсекунды для удаления.</p>
  <p style="color:#76ffe1">Зелёная · активна, 10 ⚡</p><p style="color:#82abff">Синяя · обучена, 1 ⚡</p><p>Пунктир · спит, 0 ⚡. Ненужные линии со временем исчезают. Обученные сохраняются дольше и возвращаются в работу сами. Усыплённые вручную нужно включить касанием.</p>
@@ -616,6 +826,7 @@ function instructions(){
  <p>Двигайте фон одним пальцем, двумя меняйте масштаб.</p><button class="cta" onclick="dlg.close()">К сети</button>`)
 }
 function evolution(){
+ if(streaming)return shop()
  modal('Эволюция · '+s.points+' ✦','<p>Загрузка '+flow.load+' из '+capacity()+' ⚡. Активных связей — '+flow.live.size+'. Мощность растёт после каждого успешного опыта.</p>'+
  button('Добавить 20 ⚡ · 2 ✦','Улучшений '+s.extra+' из 4','expand()')+
  button('Создать нейрон · 1 ✦','Обычных нейронов '+s.nodes.filter(n=>n.k<6).length+' из 12','newNode()')+
@@ -623,15 +834,16 @@ function evolution(){
  button('Сбросить соединения','Уровни и положение нейронов сохранятся','confirmClear()'))
 }
 function confirmClear(){
- modal('Убрать все связи?','<p>Обучение текущего опыта начнётся заново. Искры и нейроны сохранятся.</p><button class="cta" onclick="clearEdges()">Сбросить связи</button>')
+ modal('Убрать все связи?','<p>Понадобится заново соединить узлы. Баланс и нейроны сохранятся.</p><button class="cta" onclick="clearEdges()">Сбросить связи</button>')
 }
-function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;dlg.close();clearSelection();refresh()}
+function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;if(showingFeed)swapScreens();dlg.close();clearSelection();refresh()}
 function expand(){
  if(s.extra>=4||s.points<2){dlg.close();toast(s.extra>=4?'Лимит уже максимальный':'Нужно 2 искры');return}
  s.extra++;s.points-=2;dlg.close();refresh();buzz()
 }
 function newNode(){
  dlg.close()
+ if(showingFeed)swapScreens()
  const {x,y}=vacant()
  const error=addNode(x,y)
  if(error)return toast(error)
@@ -641,7 +853,7 @@ function inspect(n,linksOnly=false){
  const specialize=n.k===5?button('Сделать памятью','','specialize('+n.id+',2)')+button('Сделать логикой','','specialize('+n.id+',3)'):''
  const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(id).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
  if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
- modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button('Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+ modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button(streaming?'Усилить · 15 ₽':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
 function removeLink(a,b){disconnect(edge(a,b));dlg.close();clearSelection();refresh();buzz()}
@@ -673,14 +885,20 @@ $('result').onclick=()=>{
 }
 function menu(){
  modal('Живой мозг · v'+BRAIN_VERSION,button('Как играть','Жесты и обучение','instructions()')+
+ button(streaming?'Шесть опытов':'Поток номеров','Перейти в другой режим','switchMode()')+
  button('Музыка · '+(sound?'вкл.':'выкл.'),'','toggleSound()')+
  (navigator.vibrate?button('Вибрация · '+(vibration?'вкл.':'выкл.'),'','vibration=!vibration;save();buzz();menu()'):'')+
  button('Установить на Android',navigator.serviceWorker?.controller?'Офлайн-режим готов':'Откройте в Chrome','installApp()')+
  button('Начать заново','','restart()')+'<a href="../cosmos.html">К «Созвездию» ↗</a>')
 }
+function switchMode(){
+ save()
+ location.hash=streaming?'experiments':''
+ location.reload()
+}
 function toggleSound(){sound=!sound;music(sound);save();menu()}
 function restart(){modal('Начать заново?','<p>Текущая сеть будет сброшена. Другие прототипы сохранятся.</p><button class="cta" onclick="reset()">Новая сеть</button>')}
-function reset(){s=fresh();paused=false;dlg.close();clearSelection();center();refresh()}
+function reset(){if(showingFeed)swapScreens();s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
 async function installApp(){
  if(installPrompt){
   const event=installPrompt;installPrompt=null;dlg.close();await event.prompt();return
@@ -913,7 +1131,13 @@ function frame(now){
  const dt=clamp((now-last)/1000,0,.12);last=now
  if(!paused&&!document.hidden&&!dlg.open){
   t+=dt
-  if(s.run||s.free){
+  if(streaming){
+   const event=tickStream(dt,flow)
+   if(event){
+    refresh()
+    if(event!=='done')toast(event)
+   }
+  }else if(s.run||s.free){
    if(!drag&&!pinch&&!selected&&!pendingLink)cluster(dt,flow)
    const changes=train(dt,flow)
    if(changes.length){refresh();toast(changes.join(' · '))}
@@ -924,11 +1148,12 @@ function frame(now){
    }
   }
  }
- if(now-painted>30||drag||pinch){draw(flow);painted=now}
+ if(!showingFeed&&(now-painted>30||drag||pinch)){draw(flow);painted=now}
  if(now-updated>100){if(drag?.mode!=='wire')$('preview').hidden=true;if(s.free)flow=signals();update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(frame)
 }
+if(streaming)setupStream()
 refresh();resize()
 new ResizeObserver(resize).observe(field)
 requestAnimationFrame(frame)
