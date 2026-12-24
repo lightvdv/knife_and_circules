@@ -72,7 +72,7 @@ assert.ok(read('update.html').includes('updater.js?v='+version))
 assert.equal(read('play.html'),read('index.html'))
 const bundle=read('game.js')
 assert.ok(bundle.startsWith('// Living brain v'+version+'\n'))
-for(const file of ['version.js','model.js','sky.js','updater.js','scenes.js','stream.js','app.js']){
+for(const file of ['version.js','model.js','sky.js','updater.js','scenes.js','stream.js','computer.js','app.js']){
  assert.ok(bundle.includes(read(file)),'Rebuild with python brain/build.py after editing '+file)
 }
 for(const file of ['style.css','layout.html']){
@@ -89,7 +89,7 @@ function checkStream(){
  assert.equal(first.jobs[0].accuracy,96)
  assert.equal(first.jobs[1].accuracy,40)
  assert.ok(advice(1,first.jobs[1]).includes('списке'))
- assert.ok(!buyGPU())
+ assert.ok(!buyPart('gpu'))
  tickStream(4,first)
  assert.ok(s.jobs.slice(0,2).every(j=>j.progress>0))
  tickStream(6,first,()=>.99)
@@ -127,7 +127,7 @@ function checkStream(){
  assert.equal(s.earned,39)
  assert.equal(s.hits,6)
  assert.equal(s.unlocked,2)
- assert.ok(buyGPU())
+ assert.ok(buyPart('gpu'))
  assert.equal(s.points,14)
  assert.ok(signals().rate>complete.rate)
  for(const c of cameras.slice(2)){
@@ -214,6 +214,45 @@ function checkTraffic(){
  assert.equal(f.crowded.length,0)
  assert.equal(s.nodes.length,5)
 }
-for(const test of [checkStream,checkMigration,checkTraffic])
+function checkHardware(){
+ s=newStream();s.gpu=3;delete s.cpu;delete s.ram
+ prepareStreams()
+ assert.equal(s.cpu,0);assert.equal(s.ram,0);assert.equal(s.gpu,3)
+ assert.equal(buyPart('cpu'),false)
+ assert.equal(buyPart('ram'),false)
+ s.points=100000
+ function install(k){
+  const saved=JSON.stringify(s),forecast=partForecast(k)
+  assert.equal(JSON.stringify(s),saved)
+  const balance=s.points-hardwarePrice(k)
+  assert.ok(buyPart(k))
+  assert.equal(s.points,balance)
+  assert.equal(forecast.income,signals().income)
+  assert.equal(forecast.rate,signals().rate)
+ }
+ const initial=signals()
+ assert.ok(initial.crowded.some(n=>n.k===8))
+ install('cpu')
+ assert.ok(signals().income>initial.income)
+ assert.equal(signals().crowded.length,0)
+ s=newStream();s.gpu=3;s.points=100000
+ disconnect(edge(8,4));connect(8,2);connect(2,4)
+ assert.equal(signals().crowded[0].k,2)
+ assert.equal(queueLimit(),12)
+ const before=signals().rate
+ install('ram')
+ assert.equal(queueLimit(),24)
+ assert.equal(throughput(node(2)),48)
+ assert.equal(signals().crowded.length,0)
+ assert.ok(signals().rate>before)
+ for(const k of Object.keys(parts)){
+  while(hardwarePrice(k))install(k)
+  const balance=s.points
+  assert.equal(partForecast(k),null)
+  assert.equal(buyPart(k),false)
+  assert.equal(s.points,balance)
+ }
+}
+for(const test of [checkStream,checkMigration,checkTraffic,checkHardware])
  vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+test+')()', {assert,s:null,location:{hash:''}})
-console.log('Ordered skill paths, all jobs, payouts, saved networks and traffic passed')
+console.log('Ordered skill paths, all jobs, payouts, saved networks, traffic and PC upgrades passed')

@@ -330,13 +330,6 @@ function neuron(n,active,target){
  ctx.strokeText(label,offset,r+17);ctx.fillStyle='#f8fbff';ctx.fillText(label,offset,r+17)
  ctx.restore()
 }
-function arrow(points,color){
- const p=points[10],q=points[11]
- ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(q.y-p.y,q.x-p.x))
- ctx.beginPath();ctx.moveTo(-5,-6);ctx.lineTo(5,0);ctx.lineTo(-5,6)
- ctx.lineJoin='round';stroke('#090f28',6);stroke(color,2.8)
- ctx.restore()
-}
 function draw(flow){
  ctx.clearRect(0,0,W,H)
  for(const [x,y,z] of dust){
@@ -359,7 +352,6 @@ function draw(flow){
   else{
    ctx.setLineDash([4,6]);pathLine(points,'#b7c6f97a',1.3);ctx.setLineDash([])
   }
-  arrow(points,flow.live.has(e)?meter?.ratio>1?'#ff9670':'#8dffe1':e.sleep?'#9dabc0':'#97baff')
  }
  if(drag?.mode==='wire')wire([position(drag.n),drag.target?position(drag.target):drag.p],colors[drag.n.k],.3,true)
  if(drag?.mode==='line')pathLine(trace(drag.connection),'#e3fffa',3)

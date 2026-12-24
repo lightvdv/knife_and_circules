@@ -191,7 +191,7 @@ $('result').onclick=()=>{
 }
 function menu(){
  modal('Живой мозг · v'+BRAIN_VERSION,button('Как играть','Жесты и обучение','instructions()')+
- (streaming?button(s.hideTip?'Вернуть подсказку':'Скрыть подсказку','','s.hideTip=!s.hideTip;dlg.close();clearSelection();refresh()')+button('Навыки сети','Назначение и нагрузка узлов','areaGuide()')+button('Улучшения · '+usd(s.points),'Видеокарта и связи','shop()')+button('В центр','','dlg.close();clearSelection();center();refresh()'):'')+
+ (streaming?button(s.hideTip?'Вернуть подсказку':'Скрыть подсказку','','s.hideTip=!s.hideTip;dlg.close();clearSelection();refresh()')+button('Навыки сети','Назначение и нагрузка узлов','areaGuide()')+button('Мой ПК · '+usd(s.points),'Видеокарта, процессор и память','shop()')+button('Сбросить соединения','Сохранить деньги и оборудование','confirmClear()')+button('В центр','','dlg.close();clearSelection();center();refresh()'):'')+
  button(streaming?'Шесть опытов':'Поток номеров','Перейти в другой режим','switchMode()')+
  button('Музыка · '+(sound?'вкл.':'выкл.'),'','toggleSound()')+
  (navigator.vibrate?button('Вибрация · '+(vibration?'вкл.':'выкл.'),'','vibration=!vibration;save();buzz();menu()'):'')+
@@ -473,7 +473,7 @@ function frame(now){
    }
   }
  }
- if(now-painted>30||drag||pinch){draw(flow);if(streaming){positionBoost();animateJob()}painted=now}
+ if(now-painted>30||drag||pinch){draw(flow);if(streaming){positionBoost();moveCursors();animateJob()}painted=now}
  if(now-updated>100){if(drag?.mode!=='wire')$('preview').hidden=true;if(s.free)flow=signals();update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(frame)

@@ -98,12 +98,15 @@ article p{color:#ced9f3;margin:13px 0;font-size:14px}
 #shortcuts button:not(.locked) svg{color:white}
 .liquid{position:absolute;z-index:-1;inset:auto -4px 0;height:var(--level,0%);transition:height .45s;background:linear-gradient(currentColor,color-mix(in srgb,currentColor 46%,#051e36));box-shadow:inset 0 1px 0 #fff9}
 .liquid:before{content:"";position:absolute;top:-2px;left:0;width:65%;height:5px;border-radius:50%;background:currentColor;animation:ripple 2.4s ease-in-out alternate infinite}
-.locked .liquid,.stalled.dry .liquid{display:none}
+.locked .liquid,.dry .liquid{display:none}
 @keyframes ripple{to{transform:translate(55%,1px)}}
-#shortcuts .stalled{--alert:#ffbb53}
-#shortcuts .danger{--alert:#ff6d75}
-#shortcuts .stalled span{border-color:var(--alert);box-shadow:0 0 10px color-mix(in srgb,var(--alert) 43%,transparent)}
-#shortcuts .stalled:after{content:"!";display:grid;place-items:center;position:absolute;top:3px;right:3px;border-radius:50%;width:15px;height:15px;font:bold 11px system-ui;background:var(--alert);color:#141427;box-shadow:0 0 0 2px #101833}
+#shortcuts button:not(.locked){color:#45efaa}
+#shortcuts button.danger{color:#ff6477}
+#shortcuts button:not(.locked) span{box-shadow:0 0 9px color-mix(in srgb,currentColor 24%,transparent)}
+#shortcuts .orbit{position:absolute;inset:0;margin:auto;width:39px;height:39px;pointer-events:none}
+#shortcuts .orbit:after{content:"";position:absolute;top:-3px;left:calc(50% - 3px);width:6px;height:6px;background:#fff;border-radius:50%;box-shadow:0 0 0 1.5px currentColor,0 0 7px 2px currentColor}
+#shortcuts .locked .orbit,#shortcuts .stopped .orbit{display:none}
+#shortcuts .danger:after{content:"!";position:absolute;right:2px;top:2px;border-radius:50%;width:13px;height:13px;font:bold 10px/13px system-ui;background:#ff7484;color:#15112a}
 #shortcuts .locked{color:#7483a3}
 #shortcuts .locked:after{position:absolute;content:"";width:9px;height:8px;background:#91a0ba;bottom:7px;right:7px;border-radius:2px;box-shadow:0 0 0 2px #101b33}
 #shortcuts .locked:before{content:"";position:absolute;right:8px;bottom:14px;width:5px;height:5px;border-radius:6px 6px 0 0;border:1px solid #b5c3d9;z-index:1}
@@ -162,9 +165,9 @@ main.stream{grid-template-rows:auto minmax(0,1fr) auto}
 }
 @media(orientation:landscape){
  #shortcuts button{height:clamp(36px,calc((100dvh - 147px)/8),48px)}
- #shortcuts span{width:32px;height:32px}
+ #shortcuts span,#shortcuts .orbit{width:30px;height:30px}
  #shortcuts svg{width:18px;height:18px}
- #shortcuts .stalled:after{top:1px;right:4px;width:13px;height:13px}
+ #shortcuts .danger:after{top:1px;right:4px;width:13px;height:13px}
  .stream #tip{font-size:11px;padding-block:4px}
  .stream #rail{padding-block:0}
 }
@@ -179,3 +182,48 @@ dialog:has(#linkActions) .close{height:32px;min-width:32px}
 #linkActions #linkUp{color:var(--mint);background:#153c42;border-color:#29706c}
 #linkActions #linkDelete{color:#ffb0ac;background:#402639;border-color:#773e55}
 #linkActions small{font-size:11px;text-transform:none;color:inherit;letter-spacing:0}
+
+/* Computer workshop */
+dialog:has(#pc){width:min(94vw,430px);max-height:95dvh;background:linear-gradient(150deg,#1e2b4a,#0b1326 65%);padding:14px}
+dialog:has(#pc) h2{display:flex;align-items:center;flex:1;justify-content:space-between}
+.pcCash{font-size:16px;font-variant-numeric:tabular-nums;color:var(--gold)}
+#pc{display:grid;gap:10px;margin-top:8px}
+.pcVisual{position:relative;width:100%;align-self:center}
+.computer{width:100%;height:auto;display:block;overflow:visible}
+.computer text{text-anchor:middle;font-family:system-ui;font-weight:800;letter-spacing:.8px}
+.computer .rotor{animation:spinFan linear infinite}
+@keyframes spinFan{to{transform:rotate(360deg)}}
+.partSelect{position:absolute;border-radius:10px;border:1px solid transparent}
+.partSelect.cpu{left:23%;top:14.5%;width:29.5%;height:40%}
+.partSelect.ram{left:54%;top:9%;width:21%;height:46%}
+.partSelect.gpu{left:6%;top:58%;width:68%;height:31%}
+.partSelect[aria-pressed=true]{border-color:var(--part);box-shadow:0 0 13px color-mix(in srgb,var(--part) 42%,transparent),inset 0 0 9px color-mix(in srgb,var(--part) 20%,transparent)}
+.installed .partSelect[aria-pressed=true]{animation:mounted .65s ease-out}
+@keyframes mounted{from{background:var(--part)}to{background:transparent}}
+.partTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px}
+.partTabs button{border:1px solid #304061;border-radius:11px;padding:8px 1px;font-size:11px;background:#17223d;color:#cad7f4;font-weight:600}
+.partTabs b{display:block;font-size:14px;margin-top:2px}
+.partTabs [aria-pressed=true]{color:var(--part);border-color:var(--part);background:color-mix(in srgb,var(--part) 11%,#0d162b)}
+.pcDelta{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px;color:#d4e1f9;padding-block:4px}
+.pcDelta b{font-variant-numeric:tabular-nums;color:white;white-space:nowrap}
+.pcDelta strong{color:var(--part)}
+.pcNote{font-size:12px;line-height:1.35;color:#afc3df;margin:1px 0 8px}
+#buyPart{background:var(--part);border-radius:12px;width:100%;padding:12px 2px;font-weight:750;color:#07172a;margin:6px 0}
+#buyPart:disabled{background:#293853;color:#c1cfe8;opacity:1}
+#buyPart+.pcNote{text-align:center;margin:0}
+@media(orientation:landscape) and (min-width:530px){
+ dialog:has(#pc){width:min(96vw,810px);padding:10px 14px}
+ #pc{grid-template-columns:1fr 1fr;gap:16px}
+ .pcOptions{align-self:center}
+}
+@media(max-height:380px){
+ dialog:has(#pc){padding:7px 10px;max-height:98dvh}
+ dialog:has(#pc) .close{height:32px}
+ #pc{margin-top:3px}
+ .partTabs{margin-bottom:4px}
+ .partTabs button{padding-block:4px}
+ .pcDelta{font-size:12px;padding-block:2px}
+ .pcNote{font-size:11px;margin-bottom:4px}
+ #buyPart{padding-block:9px;margin:5px 0}
+}
+@media(prefers-reduced-motion:reduce){.computer .rotor,.installed .partSelect[aria-pressed=true]{animation:none}}

@@ -30,7 +30,7 @@ function area(k,id){
  return {id,k,x,y,lv:1,xp:0}
 }
 function newStream(){
- return {...fresh(),areas:true,nodes:[0,8,2,3,4].map(k=>area(k,k)),stream:true,unlocked:2,points:0,stage:1,done:0,hits:0,earned:0,gpu:0,jobs:cameras.map(counter),
+ return {...fresh(),areas:true,nodes:[0,8,2,3,4].map(k=>area(k,k)),stream:true,unlocked:2,points:0,stage:1,done:0,hits:0,earned:0,gpu:0,cpu:0,ram:0,jobs:cameras.map(counter),
   edges:[{a:0,b:8,w:.1},{a:8,b:4,w:.1}]}
 }
 function mergeAreas(){
@@ -70,6 +70,7 @@ function mergeAreas(){
  s.reference=null;s.areas=true
 }
 function prepareStreams(){
+ s.cpu??=0;s.ram??=0
  if(!s.jobs){
   s.jobs=cameras.map(counter)
   s.jobs[[0,2,3][s.stage-1]].progress=s.progress||0
@@ -130,10 +131,22 @@ const usd=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{maximumFract
 const signed=n=>(n>0?'+':'')+usd(n)
 const tenth=n=>Math.round(n*10)/10
 const speedText=n=>n.toFixed(1).replace('.',',')
-const gpuCost=()=>[25,100,350,1000,4000,12000][s.gpu]
-function buyGPU(){
- if(!gpuCost()||s.points<gpuCost())return false
- s.points-=gpuCost();s.gpu++;return true
+const parts={
+ gpu:{title:'Видеокарта',cost:[25,100,350,1000,4000,12000],color:'#62edff'},
+ cpu:{title:'Процессор',cost:[40,150,500,1600,5500],color:'#c49cff'},
+ ram:{title:'Оперативная память',cost:[20,90,320],color:'#74ffd1'}
+}
+const hardwarePrice=k=>parts[k].cost[s[k]]
+const queueLimit=()=>12*(1+s.ram)
+function buyPart(k){
+ const price=hardwarePrice(k)
+ if(!price||s.points<price)return false
+ s.points-=price;s[k]++;return true
+}
+function partForecast(k){
+ if(!hardwarePrice(k))return null
+ s[k]++
+ try{return parallelFlow()}finally{s[k]--}
 }
 function plate(index){
  const chars='АВЕКМНОРСТУХ'
@@ -143,7 +156,7 @@ function plate(index){
 // Requests per minute. Source and output bandwidth is shared across all feeds.
 function throughput(n){
  const limits=isInput(n)||n.k===4?[125,320,750]:n.k===2?[32,105,310]:[46,135,360]
- return limits[n.lv-1]
+ return Math.round(limits[n.lv-1]*(1+s.cpu*.25)*(n.k===2?1+s.ram*.5:1))
 }
 function parallelFlow(){
  const traffic=new Map(s.nodes.map(n=>[n.id,{limit:throughput(n),demand:0,parts:[],ratio:0}]))
@@ -201,7 +214,7 @@ function tickStream(dt,f,random=Math.random){
   if(!j.demand){job.queue=0;continue}
   const incoming=(job.queue||0)+dt*j.demand/60
   const processed=Math.min(incoming,dt*j.ceiling/60)
-  job.queue=Math.min(12,incoming-processed)
+  job.queue=Math.min(queueLimit(),incoming-processed)
   job.progress+=processed
   while(job.progress>=1){
    job.progress--
@@ -261,7 +274,7 @@ function setupStream(){
  header.insertAdjacentHTML('afterend',`
  <aside id="rail" aria-label="Задания">
   <button id="unfold" aria-label="Развернуть задачи" aria-controls="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 6-6 6 6 6m6-12-6 6 6 6"/></svg></button>
-  <div id="shortcuts">${cameras.map((c,i)=>`<button id="task${i}" style="--ink:${jobColors[i]}" aria-controls="feed" title="${c.name}"><span><i class="liquid"></i>${jobIcon(i)}</span></button>`).join('')}</div>
+  <div id="shortcuts">${cameras.map((c,i)=>`<button id="task${i}" style="--ink:${jobColors[i]}" aria-controls="feed" title="${c.name}"><span><i class="liquid"></i>${jobIcon(i)}</span><i class="orbit" aria-hidden="true"></i></button>`).join('')}</div>
  </aside>
  <button id="shade" aria-label="Свернуть задачи" tabindex="-1" hidden></button>
  <section id="feed" aria-label="Задачи" inert>
@@ -372,7 +385,7 @@ function updateRail(){
   const el=$('task'+i),j=flow.jobs[i]
   el.classList.toggle('locked',!j)
   const issue=j?jobIssue(i,j):''
-  el.classList.toggle('stalled',!!issue)
+  el.classList.toggle('stopped',!j?.rate)
   el.classList.toggle('dry',!j?.accuracy)
   el.classList.toggle('danger',!!j&&(!j.eligible||s.jobs[i].correct===false))
   el.setAttribute('aria-label',c.name+(j?', точность '+j.accuracy+'%'+(issue?', '+issue:''):', откроется после '+c.need+' верных ответов'))
@@ -387,18 +400,11 @@ function jobIssue(i,j){
  if(j.rate+.001<j.demand)return 'Перегрузка'
  return j.best.includes(null)?'Не хватает навыка':''
 }
-function shop(){
- const max=!gpuCost()
- modal('Улучшения · '+usd(s.points),
- button(max?'Видеокарта · максимум':'Видеокарта · '+usd(gpuCost()),'Уровень '+s.gpu+' из 6 · +65% входного потока. Проверьте загрузку узлов.','purchaseGPU()')+
- '<p>Коснитесь узла на поле, затем нажмите ↑ для усиления за $15.</p>'+
- '<p>Коснитесь линии и выберите «Усилить» за $15.</p>'+
- button('Сбросить соединения','Сохранить деньги и оборудование','confirmClear()'))
-}
-function purchaseGPU(){
- dlg.close()
- if(!buyGPU())return toast(!gpuCost()?'Достигнут максимум':'Нужно '+usd(gpuCost()))
- refresh();buzz();toast('Видеокарта · уровень '+s.gpu)
+function moveCursors(){
+ for(let i=0;i<s.unlocked;i++){
+  const marker=$('task'+i).lastElementChild
+  marker.style.transform='rotate('+s.jobs[i].progress+'turn)'
+ }
 }
 let expanded=-1
 function difference(value){
@@ -440,7 +446,7 @@ function renderJobs(){
   if(!open)continue
   let info=details.querySelector('.jobInfo')
   if(!info){info=document.createElement('div');info.className='jobInfo';details.append(info)}
-  const congestion=j&&j.rate+0.001<j.demand?'Поступает '+speedText(j.demand)+'/мин · очередь '+Math.floor(job.queue||0)+' из 12<br>':''
+  const congestion=j&&j.rate+0.001<j.demand?'Поступает '+speedText(j.demand)+'/мин · очередь '+Math.floor(job.queue||0)+' из '+queueLimit()+'<br>':''
   const comparison=ref?'Было · '+speedText(ref.rate)+' ном./мин · '+ref.accuracy+'% · '+usd(ref.income)+'/мин':''
   const routeText=c.skills.map(([k,w,source],index)=>(source?'<br>'+kinds[source]+' → ':index?' → ':'')+'<b class="'+(!j?'':j.best[index]?'gain':'missing')+'">'+(j?.best[index]?'✓ ':'')+kinds[k]+'</b>').join('')
   const step=j&&(!j.rate||j.best.includes(null))?nextLink(i):''
@@ -547,9 +553,9 @@ function focusedJob(){return flow?.jobs?.[focusIndex]}
 function streamHelp(){
  modal('Как устроена сеть','<p>Проведите пальцем от входа через навыки к ядру. Для парковки достаточно распознать номер. Чтобы открыть шлагбаум, передайте номер из распознавания в память, затем в логику и ядро. Сохраните короткий путь для парковки.</p>'+
  '<p>Каждая задача выбирает самый точный путь. Навыки дают очки в порядке, показанном в карточке. Неполный путь до ядра тоже работает. Лишние шаги занимают время.</p>'+
- '<p>Уровень жидкости в значке показывает точность. Красная метка означает ошибку, отсутствие пути или точность ниже порога оплаты. Янтарная предупреждает о перегрузке или недостающем навыке. Коснитесь значка, чтобы увидеть обработку и причину предупреждения.</p>'+
- '<p>Каждый навык представлен одним узлом. Коснитесь узла, затем нажмите ↑ для усиления за $15. Для просмотра нагрузки коснитесь строки «Свойства» внизу или удерживайте узел и выберите ⓘ. Чем выше уровень, тем больше звёзд внутри и больше кадров проходит за минуту. Видеокарта увеличивает входящий поток. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
- '<p>Цвет искр соответствует значку задачи. Чем больше кадров проходит по связи за минуту, тем плотнее и быстрее поток. Красные сигналы скапливаются в очереди.</p>'+
+ '<p>Уровень жидкости в значке показывает точность. За один кадр точка делает полный оборот. Зелёный означает нормальную работу. Красный означает ошибку последнего ответа, отсутствие пути или точность ниже порога оплаты. Коснитесь значка, чтобы увидеть обработку и причину предупреждения.</p>'+
+ '<p>Каждый навык представлен одним узлом. Коснитесь узла, затем нажмите ↑ для усиления за $15. Для просмотра нагрузки коснитесь строки «Свойства» внизу или удерживайте узел и выберите ⓘ. Чем выше уровень, тем больше звёзд внутри и больше кадров проходит за минуту. Видеокарта увеличивает входящий поток. Процессор повышает пропускную способность всех узлов. Оперативная память расширяет очередь и ускоряет сверку с базой. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
+ '<p>Цвет искр соответствует значку в раскрытом списке задач. Чем больше кадров проходит по связи за минуту, тем плотнее и быстрее поток. Красные сигналы скапливаются в очереди.</p>'+
  '<p>Коснитесь линии, затем выберите действие. Связь можно усилить за $15, отключить, включить или удалить. Усиленная связь ускоряет обработку и повышает точность.</p>'+
  '<p>Доход за минуту зависит от скорости, точности и тарифа. Деньги поступают за верные ответы. Изменение дохода считается относительно последней правки.</p>'+button('Навыки сети','','areaGuide()'))
 }
