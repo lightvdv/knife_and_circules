@@ -361,12 +361,7 @@ function draw(flow){
   arrow(points,flow.live.has(e)?meter?.ratio>1?'#ff9670':'#8dffe1':e.sleep?'#9dabc0':'#97baff')
  }
  if(drag?.mode==='wire')wire([position(drag.n),drag.target?position(drag.target):drag.p],colors[drag.n.k],.3,true)
- if(drag?.mode==='line'){
-  const {start,connection:e}=drag
-  pathLine(trace(e),'#ffabb8',3)
-  ctx.beginPath();ctx.arc(start.x,start.y,18,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,(performance.now()-drag.since)/550))
-  stroke('#ff819d',3)
- }
+ if(drag?.mode==='line')pathLine(trace(drag.connection),'#e3fffa',3)
  for(const n of s.nodes){
   neuron(n,(focusedJob()?.ids||flow.active).has(n.id),drag?.target)
  }

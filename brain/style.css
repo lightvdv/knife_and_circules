@@ -98,15 +98,18 @@ article p{color:#ced9f3;margin:13px 0;font-size:14px}
 #rail{min-height:0;background:linear-gradient(155deg,#192342,#0d142b 85%);border-left:1px solid #384661;display:flex;flex-direction:column;align-items:center;padding:4px 0}
 #unfold{color:#b5caef;width:100%;height:39px;flex:none}
 #shortcuts{display:flex;flex-direction:column;align-items:center;overflow:auto;width:100%;scrollbar-width:none;overscroll-behavior:contain}
-#shortcuts button{flex:none;width:100%;height:48px;display:grid;place-items:center;position:relative;color:var(--ink)}
+#shortcuts button{flex:none;width:100%;height:58px;display:grid;place-items:center;position:relative;color:var(--ink)}
 #shortcuts span{width:39px;height:39px;border-radius:50%;padding:2px;display:grid;place-items:center;background:radial-gradient(circle,#111a32 61%,transparent 64%),conic-gradient(currentColor var(--done),#344061 0)}
 #shortcuts svg{width:20px;height:20px}
 #shortcuts .highlight{background:#4adeff18;box-shadow:inset 3px 0 var(--ink)}
 #shortcuts .highlight span{box-shadow:0 0 14px color-mix(in srgb,var(--ink) 40%,transparent)}
 #shortcuts .locked{color:#7483a3}
-#shortcuts .locked:after,#shortcuts .stalled:after{position:absolute;content:"";width:9px;height:8px;background:#91a0ba;bottom:7px;right:7px;border-radius:2px;box-shadow:0 0 0 2px #101b33}
+#shortcuts .locked:after{position:absolute;content:"";width:9px;height:8px;background:#91a0ba;bottom:7px;right:7px;border-radius:2px;box-shadow:0 0 0 2px #101b33}
 #shortcuts .locked:before{content:"";position:absolute;right:8px;bottom:14px;width:5px;height:5px;border-radius:6px 6px 0 0;border:1px solid #b5c3d9;z-index:1}
-#shortcuts .stalled:after{background:#ff8666;border-radius:50%}
+#shortcuts .accuracy{font:700 12px/14px system-ui;font-variant-numeric:tabular-nums;color:#ecf5ff}
+#shortcuts .accuracy:empty{display:none}
+#shortcuts .stalled .accuracy{color:#ffae90}
+#shortcuts button:not(.locked){align-content:center;gap:2px}
 #shade{position:absolute;inset:0;z-index:10;background:#02061773}
 #feed{position:absolute;z-index:11;right:0;top:0;bottom:0;width:min(366px,91%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;display:flex;flex-direction:column;transform:translateX(102%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;background:linear-gradient(155deg,#182748,#0b1126 70%);border-left:1px solid #455779}
 .watching #feed{transform:none;visibility:visible;transition-delay:0s;box-shadow:-10px 0 50px #02031485}
@@ -158,7 +161,7 @@ main.stream{--rail:52px;position:relative;overflow:hidden;display:grid;max-width
 }
 @media(max-width:360px){
  main.stream{--rail:46px}
- #shortcuts button{height:43px}
+ #shortcuts button{height:53px}
  #shortcuts span{width:35px;height:35px}
  #stats b{font-size:12px}
  .stream #tip{font-size:11px}
@@ -169,7 +172,11 @@ main.stream{--rail:52px;position:relative;overflow:hidden;display:grid;max-width
  .stream #balance{grid-column:4;grid-row:1}
  .stream #pause{grid-column:5;grid-row:1}
  #camera svg{height:145px}
+ main.stream{--rail:78px}
  #shortcuts button{height:clamp(36px,calc((100dvh - 99px)/8),48px)}
+ #shortcuts button:not(.locked){grid-template-columns:32px 36px;justify-content:center;gap:2px}
+ #shortcuts .locked:after{right:20px}
+ #shortcuts .locked:before{right:21px}
  #shortcuts span{width:32px;height:32px}
  #shortcuts svg{width:18px;height:18px}
 }
@@ -196,3 +203,14 @@ main.stream{--rail:52px;position:relative;overflow:hidden;display:grid;max-width
  .stream #title{font-size:14px}
  .stream #balance{padding-inline:4px}
 }
+
+dialog:has(#linkActions){position:fixed;inset:clamp(6px,var(--menu-y,6px),calc(100dvh - 176px)) auto auto clamp(6px,var(--menu-x,6px),max(6px,100vw - 330px));margin:0;width:min(324px,96vw);padding:12px;border-radius:18px;box-shadow:0 14px 44px #0008}
+dialog:has(#linkActions)::backdrop{background:#05082070;backdrop-filter:none}
+dialog:has(#linkActions) h2{font-size:14px;line-height:1.2}
+dialog:has(#linkActions) .close{height:32px;min-width:32px}
+#linkActions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.linkStats{grid-column:1/-1;color:#c4d1ed;font-size:12px}
+#linkActions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:650;background:#28395d;border:1px solid #405683;border-radius:12px;min-height:73px}
+#linkActions #linkUp{color:var(--mint);background:#153c42;border-color:#29706c}
+#linkActions #linkDelete{color:#ffb0ac;background:#402639;border-color:#773e55}
+#linkActions small{font-size:11px;text-transform:none;color:inherit;letter-spacing:0}

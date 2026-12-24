@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
 $('version').textContent='v'+BRAIN_VERSION
 const key=streaming?'living.stream.1':'living.network.1'
-let s=streaming?newStream():fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,pendingLink,holdTimer,lastTap,toastTimer,radialNode,installPrompt
+let s=streaming?newStream():fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,holdTimer,lastTap,toastTimer,radialNode,installPrompt
 try{
  const data=JSON.parse(localStorage.getItem(key))
  if(data)({s,sound,vibration}=data)
@@ -34,7 +34,6 @@ const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 for(const [i,text] of Object.entries({add:'Нейрон',evolve:'Эволюция',center:'В центр'}))$(i).innerHTML=icon(i)+text
 $('menu').innerHTML=icon('menu')
 function modal(title,html){
- flushTap()
  closeRadial()
  $('toast').textContent=''
  document.querySelector('dialog article').innerHTML=`<div class="row"><h2>${title}</h2><button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button></div>`+html
@@ -125,8 +124,8 @@ function showPreview(){
 function instructions(){
  if(streaming)return streamHelp()
  modal('Управление',`<p>Сигнал идёт по стрелке от первого узла ко второму. Проведите в обратную сторону между навыками, чтобы развернуть связь. Зрение и слух только отправляют сигнал, ядро только принимает. Можно также коснуться двух узлов по очереди.</p><p>У узла первого уровня два активных соединения. За каждое лишнее сеть теряет 3 п. п. точности и работает медленнее. Каждый уровень добавляет одно соединение.</p>
- <p>Коснитесь линии, чтобы усыпить или включить её. Двойное касание укрепляет связь за 1 ✦. Удерживайте линию полсекунды для удаления.</p>
- <p style="color:#76ffe1">Зелёная · активна, 10 ⚡</p><p style="color:#82abff">Синяя · обучена, 1 ⚡</p><p>Пунктир · спит, 0 ⚡. Ненужные линии со временем исчезают. Обученные сохраняются дольше и возвращаются в работу сами. Усыплённые вручную нужно включить касанием.</p>
+ <p>Коснитесь линии, затем выберите действие. Можно усилить связь за 1 ✦, отключить, включить или удалить её.</p>
+ <p style="color:#76ffe1">Зелёная · активна, 10 ⚡</p><p style="color:#82abff">Синяя · обучена, 1 ⚡</p><p>Пунктир · спит, 0 ⚡. Ненужные линии со временем исчезают. Обученные сохраняются дольше и возвращаются в работу сами. Отключённые вручную связи можно включить в меню линии.</p>
  <p>Сильные связи ускоряют обучение. При перегрузке обучение замедляется. За каждый опыт спонсор даёт ещё 10 ⚡.</p>
  <p>Дважды коснитесь нейрона для усиления. Удерживайте для меню или перетащите на узел того же цвета для слияния. Белые нейроны перенимают память или логику от соседей.</p>
  <p>Двигайте фон одним пальцем, двумя меняйте масштаб.</p><button class="cta" onclick="dlg.close()">К сети</button>`)
@@ -291,7 +290,7 @@ function radialAction(i){
  if(i===2)inspect(n,true)
  if(i===3){clearSelection();refresh()}
 }
-function cancelGesture(){flushTap();clearTimeout(holdTimer);fingers.clear();pinch=drag=null;closeRadial()}
+function cancelGesture(){clearTimeout(holdTimer);fingers.clear();pinch=drag=null;closeRadial()}
 function link(a,b){
  const err=connect(a.id,b.id)
  clearSelection()
@@ -328,25 +327,47 @@ function toggleLink(e){
  e.sleep=streaming?!e.sleep:flow.live.has(e);e.manual=!e.sleep;e.idle=0
  buzz();refresh();toast(e.sleep?'Связь отключена':'Связь включена')
 }
-function flushTap(){
- if(!pendingLink)return
- const {e,timer}=pendingLink
- clearTimeout(timer);pendingLink=null
- toggleLink(e)
-}
-function tapLink(e){
+function tapLink(e,p){
+ linkPress=false
  clearSelection()
- if(pendingLink?.e===e){
-  clearTimeout(pendingLink.timer);pendingLink=null
+ const full=e.w>=.999,price=streaming?15:1
+ const cost=streaming?'$15':'1 ✦'
+ const enabled=streaming?!e.sleep:flow.live.has(e)
+ const label=kinds[node(e.a).k]+' → '+kinds[node(e.b).k]
+ const strength=Math.round(e.w*100)+'%'
+ const after=Math.min(100,Math.round((e.w+.45)*100))+'%'
+ modal(label,`<div id="linkActions">
+  <div class="linkStats">Сила связи · ${strength}${full?' · максимум':' → '+after}</div>
+  <button id="linkUp" ${full||s.points<price?'disabled':''}>${icon('up')}${full?'Максимум':'Усилить'}<small>${full?'100%':(s.points<price?'Нужно ':'')+cost}</small></button>
+  <button id="linkToggle">${icon(enabled?'pause':'play')}${enabled?'Отключить':'Включить'}</button>
+  <button id="linkDelete">${icon('cut')}Удалить</button>
+ </div>`)
+ const bounds=field.getBoundingClientRect()
+ const x=bounds.left+p.x,y=bounds.top+p.y
+ const top=y+dlg.offsetHeight+30<innerHeight?y+20:y-dlg.offsetHeight-20
+ dlg.style.setProperty('--menu-x',clamp(x-dlg.offsetWidth/2,6,innerWidth-dlg.offsetWidth-6)+'px')
+ dlg.style.setProperty('--menu-y',clamp(top,6,innerHeight-dlg.offsetHeight-6)+'px')
+ $('linkUp').onclick=()=>{
+  dlg.close()
   const error=reinforce(e)
   if(!error)buzz(28)
-  toast(error||'Сила связи · '+Math.round(e.w*100)+'%')
-  refresh()
- }else{
-  flushTap()
-  pendingLink={e,timer:setTimeout(flushTap,310)}
+  refresh();toast(error||'Сила связи · '+Math.round(e.w*100)+'%')
  }
+ $('linkToggle').onclick=()=>{dlg.close();toggleLink(e)}
+ $('linkDelete').onclick=()=>{removeLink(e.a,e.b);toast('Связь удалена')}
 }
+// A touch ending on the canvas can send a synthetic click to the new dialog.
+// Accept an action only when the next touch starts inside the menu.
+let linkPress=false
+dlg.addEventListener('pointerdown',()=>{linkPress=true})
+dlg.addEventListener('click',event=>{
+ if(!$('linkActions'))return
+ if(!linkPress&&event.detail){event.stopImmediatePropagation();return}
+ linkPress=false
+ if(event.target!==dlg)return
+ const box=dlg.getBoundingClientRect()
+ if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)dlg.close()
+},true)
 field.addEventListener('contextmenu',e=>e.preventDefault())
 field.addEventListener('pointerdown',e=>{
  if(e.target.closest('#radial,#boost,#center,#release')||paused||s.won||s.run||e.button!==0)return
@@ -360,12 +381,7 @@ field.addEventListener('pointerdown',e=>{
  }
  if(radialNode){clearSelection();refresh();return}
  const n=hit(p),connection=!n&&lineAt(p)
- drag={n,connection,start:p,p,mode:connection?'line':n?'press':'pan',origin:{...pan},since:performance.now()}
- if(connection)holdTimer=setTimeout(()=>{
-  if(drag?.mode!=='line'||!s.edges.includes(connection))return
-  if(pendingLink?.e===connection){clearTimeout(pendingLink.timer);pendingLink=null}
-  disconnect(connection);drag.mode='removed';clearSelection();refresh();buzz(42);toast('Связь удалена')
- },550)
+ drag={n,connection,start:p,p,mode:connection?'line':n?'press':'pan',origin:{...pan}}
  if(n)holdTimer=setTimeout(()=>{
   if(drag?.mode==='press'){drag.mode='held';wheel(n)}
  },420)
@@ -400,7 +416,7 @@ field.addEventListener('pointerup',e=>{
  if(!drag)return
  const {mode,n,start,connection}=drag,p=local(e)
  drag=null
- if(mode==='line'&&s.edges.includes(connection))tapLink(connection)
+ if(mode==='line'&&s.edges.includes(connection))tapLink(connection,p)
  if(mode==='press')tap(n)
  if(mode==='pan'&&dist(p,start)<8){clearSelection();refresh()}
  if(mode==='wire'){
@@ -446,7 +462,7 @@ function frame(now){
     if(event!=='done')toast(event)
    }
   }else if(s.run||s.free){
-   if(!drag&&!pinch&&!selected&&!pendingLink)cluster(dt,flow)
+   if(!drag&&!pinch&&!selected)cluster(dt,flow)
    const changes=train(dt,flow)
    if(changes.length){refresh();toast(changes.join(' · '))}
    if(s.won){cancelGesture();victory()}
