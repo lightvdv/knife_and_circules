@@ -63,6 +63,7 @@ vm.runInNewContext(fs.readFileSync(__dirname+'/model.js','utf8')+'\n('+play+')()
 
 // Fail before publication if the updater, worker and game disagree.
 const read=name=>fs.readFileSync(__dirname+'/'+name,'utf8')
+assert.equal(JSON.parse(read('app.webmanifest')).orientation,'any')
 const version=read('version.js').match(/BRAIN_VERSION = '([^']+)'/)[1]
 assert.ok(read('update.html').includes("const release='"+version+"'"))
 assert.ok(read('sw.js').includes("const BRAIN_VERSION='"+version+"'"))
@@ -194,17 +195,16 @@ function checkTraffic(){
  assert.equal(f.traffic.get(8).parts.length,2)
  tickStream(10,f,()=>.99)
  assert.ok(s.jobs[0].queue>0)
- const frozen=s.jobs[1].progress
+ assert.deepEqual([...f.links.get(edge(0,8))],[0,1])
  s.jobs[1].paused=true
- f=signals()
- assert.equal(f.crowded.length,0)
- tickStream(10,f,()=>.99)
- assert.equal(s.jobs[1].progress,frozen)
- assert.equal(s.jobs[0].queue,0)
- s.jobs[1].paused=false
+ prepareStreams()
+ assert.ok(!s.jobs[1].paused)
+ assert.ok(signals().jobs[1].rate>0)
  assert.equal(strengthen(node(8)),'')
  f=signals()
  assert.ok(f.rate>46)
+ tickStream(10,f,()=>.99)
+ assert.equal(s.jobs[0].queue,0)
  assert.equal(f.crowded.length,0)
  assert.equal(s.nodes.length,5)
 }

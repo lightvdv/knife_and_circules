@@ -45,13 +45,23 @@ let W,H,ctx,dust=[],base=1,t=0,zoom=1,pan={x:0,y:0},flash=[]
 const field=document.getElementById('field'),net=document.getElementById('net')
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
-const project=p=>({x:W/2+(p.x-180)*base*zoom+pan.x,y:H/2+(p.y-210)*base*zoom+pan.y})
-const world=p=>({x:180+(p.x-W/2-pan.x)/base/zoom,y:210+(p.y-H/2-pan.y)/base/zoom})
+let sideways=false,sx=1,sy=1
+function project(p){
+ const x=(p.x-180)*sx*zoom,y=(p.y-210)*sy*zoom
+ return {x:W/2+(sideways?y:x)+pan.x,y:H/2+(sideways?x:y)+pan.y}
+}
+function world(p){
+ const x=p.x-W/2-pan.x,y=p.y-H/2-pan.y
+ return {x:180+(sideways?y:x)/(sx*zoom),y:210+(sideways?x:y)/(sy*zoom)}
+}
 const position=n=>drag?.mode==='move'&&n===drag.n?drag.p:project({x:n.x+2*Math.sin(n.id*4+t*.71),y:n.y+2*Math.cos(n.id*2+t*.55)})
 function resize(){
  W=field.clientWidth;H=field.clientHeight
  if(!W||!H)return
- base=Math.min(W/360,H/420)
+ sideways=streaming&&matchMedia('(orientation:landscape)').matches
+ base=sideways?Math.min(W/420,H/360):Math.min(W/360,H/420)
+ sx=base
+ sy=streaming?Math.min(base*1.65,(sideways?W:H)/420):base
  const dpr=Math.min(2,devicePixelRatio)
  for(const el of [document.getElementById('bg'),net]){
   el.width=W*dpr;el.height=H*dpr
@@ -62,13 +72,13 @@ function resize(){
 }
 function center(){zoom=1;pan={x:0,y:0}}
 function panLimit(){
- pan.x=clamp(pan.x,-165*base*zoom,165*base*zoom)
- pan.y=clamp(pan.y,-195*base*zoom,195*base*zoom)
+ const x=(sideways?195*sy:165*sx)*zoom,y=(sideways?165*sx:195*sy)*zoom
+ pan.x=clamp(pan.x,-x,x);pan.y=clamp(pan.y,-y,y)
 }
 function focusAt(p,origin,z){
  zoom=clamp(z,.72,3.2)
- pan.x=p.x-W/2-(origin.x-180)*base*zoom
- pan.y=p.y-H/2-(origin.y-210)*base*zoom
+ const projected=project(origin)
+ pan.x+=p.x-projected.x;pan.y+=p.y-projected.y
  panLimit()
 }
 const art=[
@@ -202,8 +212,40 @@ function statusRing(n,r,c,m){
  }
  ctx.restore()
 }
-function queueDots(points,m){
- const q=queueSize(m)
+// Flow is measured on each link. Keep phases across changes in speed and focus.
+const streams=new WeakMap()
+function signalWire(e,points,meter){
+ const feeds=flow.links.get(e)
+ const focus=focusedJob()
+ const jobs=focus?[focusIndex]:feeds
+ const rate=jobs.reduce((v,i)=>v+flow.jobs[i].rate,0)
+ const jam=meter.ratio>1
+ const density=Math.min(1,Math.sqrt(rate/165))
+ const color=jam?'#ff795c':jobs.length===1?jobColors[jobs[0]]:'#67e9ff'
+ const width=1.2+2*density+e.w
+ const state=streams.get(e)||{time:t,phase:(e.a*.38+e.b*.71)%1}
+ const speed=(.32+.99*density)/(jam?Math.min(3,meter.ratio*1.4):1)
+ state.phase=(state.phase+Math.min(.15,t-state.time)*speed)%1
+ state.time=t;streams.set(e,state)
+ pathLine(points,color+'24',width+6)
+ pathLine(points,color+'b3',width)
+ const count=Math.min(16,Math.max(jobs.length,Math.ceil(rate**.55*.72)))
+ for(let i=0;i<count;i++){
+  const p=(state.phase+(i+.08*Math.sin(i*4))/count)%1
+  const f=p*20,a=points[Math.floor(f)],b=points[Math.floor(f)+1]
+  const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||1
+  const offset=(i%3-1)*density*3
+  const x=a.x+dx*(f%1)-dy/dist*offset,y=a.y+dy*(f%1)+dx/dist*offset
+  const tint=jam&&p>.53?'#ff835e':jobColors[jobs[i%jobs.length]]
+  const r=1.8+.8*density
+  const tail=points[Math.max(0,Math.floor(f)-1)]
+  line({x,y},tail,tint+'ab',r)
+  halo(x,y,r*4,tint+'cd');dot(x,y,r,tint);dot(x,y,r*.45,'white')
+ }
+ if(jam)queueDots(points,jobs)
+}
+function queueDots(points,jobs){
+ const q=jobs.reduce((sum,i)=>sum+(s.jobs[i].queue||0),0)
  if(q<.08)return
  const count=Math.min(8,Math.ceil(q))
  for(let i=0;i<count;i++){
@@ -280,9 +322,10 @@ function neuron(n,active,target){
  statusRing(n,r,c,m)
  ctx.font='600 '+clamp(12*sz,11,15)+'px system-ui';ctx.textAlign='center'
  ctx.lineWidth=4;ctx.strokeStyle='#080b1dee';ctx.lineJoin='round'
- const label=kinds[n.k]+(n.lv>1?' '+n.lv:'')
+ const compact=sideways&&W<365
+ const label=kinds[n.k]+(n.lv>1&&!compact?' '+n.lv:'')
  if(dim)ctx.globalAlpha=.64
- const offset=clamp(x,ctx.measureText(label).width/2+4,W-ctx.measureText(label).width/2-4)-x
+ const offset=clamp(x+(compact&&n.k===8?10:0),ctx.measureText(label).width/2+4,W-ctx.measureText(label).width/2-4)-x
  ctx.strokeText(label,offset,r+17);ctx.fillStyle='#f8fbff';ctx.fillText(label,offset,r+17)
  ctx.restore()
 }
@@ -308,16 +351,14 @@ function draw(flow){
    continue
   }
   const meter=flow.traffic?.get(e.b)
-  if(flow.live.has(e)&&meter?.ratio>1){
-   wire(points,'#ff9373',e.w,true,Math.min(5,meter.ratio*1.6))
-   queueDots(points,meter)
-  }else if(flow.live.has(e))wire(points,'#54ffcc',e.w,true)
+  if(flow.live.has(e)&&meter)signalWire(e,points,meter)
+  else if(flow.live.has(e))wire(points,'#54ffcc',e.w,true)
   else if(s.stream&&!e.sleep)wire(points,'#81a6de',e.w,false)
   else if(e.trained&&!e.sleep)wire(points,'#438aff',e.w,false)
   else{
    ctx.setLineDash([4,6]);pathLine(points,'#b7c6f97a',1.3);ctx.setLineDash([])
   }
-  arrow(points,flow.live.has(e)?'#8dffe1':e.sleep?'#9dabc0':'#97baff')
+  arrow(points,flow.live.has(e)?meter?.ratio>1?'#ff9670':'#8dffe1':e.sleep?'#9dabc0':'#97baff')
  }
  if(drag?.mode==='wire')wire([position(drag.n),drag.target?position(drag.target):drag.p],colors[drag.n.k],.3,true)
  if(drag?.mode==='line'){

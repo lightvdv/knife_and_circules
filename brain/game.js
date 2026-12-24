@@ -1,10 +1,10 @@
-// Living brain v0.7.0
+// Living brain v0.8.0
 const style = document.createElement('style')
-style.textContent = "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}\n:root{color-scheme:dark;--mint:#76ffe1;--gold:#ffda88;--dim:#abb7d3;--line:#2b3354}\nbody{margin:0;background:#050717;color:#f6f8ff;font:15px/1.35 system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}\nmain{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;max-width:630px;background:#0b1026;box-shadow:0 0 150px #25286566}\nbutton,a{font:inherit;color:inherit;background:none;cursor:pointer;padding:0;border:none;text-align:center;touch-action:manipulation}\nbutton:active{filter:brightness(1.5)}\nbutton:disabled{opacity:.5}\nheader,.row,nav,.choice{display:flex;align-items:center;justify-content:space-between;gap:10px}\nheader{padding:calc(9px + env(safe-area-inset-top)) 16px 6px}\nheader button,.close,#radial button{height:39px;min-width:39px;background:#1b2440;border-radius:13px;display:grid;place-items:center}\n#balance{color:var(--gold);font-weight:700;background:transparent}\nh1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.6px;margin-right:auto}h2{font-size:19px}\nsvg{width:22px;height:22px;vertical-align:middle;pointer-events:none}\n#mission{text-align:left;padding:6px 18px 10px;background:linear-gradient(#0b1026,#101631)}\nsmall,#links,#goal,#hint{font-size:12px;color:var(--dim);font-weight:650}\nsmall{color:var(--mint);text-transform:uppercase;letter-spacing:1.7px;font-size:10px}\n#title{font-size:16px;letter-spacing:-.35px;margin-top:4px}\n#goal{color:var(--mint);white-space:nowrap}\n.bar{display:block;background:#2c3556;height:5px;margin-top:10px;border-radius:5px;overflow:hidden}\n.bar i{display:block;height:100%;background:linear-gradient(90deg,#926fff,#65fff3)}\n#field{position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;touch-action:none;background:#080b1e}\ncanvas,#targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#targets button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none}\n#targets button:focus-visible{outline:2px solid #fff}\n#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}\n#version{display:block;color:var(--mint);font-size:14px;line-height:24px;margin-bottom:4px;font-variant-numeric:tabular-nums}\n#zoom{bottom:9px;right:13px}\n#toast{bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#20294aee;border:1px solid #6172a0;text-align:center;color:white;border-radius:16px;padding:8px 14px}\n#toast:empty{display:none}\n#radial{position:absolute;inset:0;pointer-events:none}\n#radial button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid var(--mint);background:#111a34;box-shadow:0 0 14px #0009;border-radius:50%;width:45px;height:45px}\n#report{padding:9px 18px 11px;border-top:1px solid var(--line);background:linear-gradient(130deg,#151e3a,#0d142b)}\n#result{font-weight:700;color:#f7fcff;font-size:14px}\n#hint{padding:8px 11px;background:#232e50;border-radius:12px;color:#cfd7ff}\n#tip{font-size:13px;color:var(--dim);min-height:2.7em;margin-top:5px}\nnav{background:#0d1227;border-top:1px solid #293252;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}\nnav button{flex:1;padding:3px 0;font-size:11px;color:#bcc9e5;font-weight:600}\nnav svg{display:block;margin:0 auto 4px;width:24px;height:24px}\nnav .active,#hint.active{color:var(--mint)}\ndialog{background:linear-gradient(140deg,#20294e,#0d132d);border:1px solid #4d5d86;color:inherit;padding:18px;border-radius:23px;max-height:90dvh;width:min(92%,440px);overscroll-behavior:contain}\ndialog::backdrop{background:#030517b0;backdrop-filter:blur(5px)}\narticle p{color:#ced9f3;margin:13px 0;font-size:14px}\n.choice,a,.cta{display:block;background:#1e2a4a;border:1px solid #334168;border-radius:14px;margin-top:10px;padding:13px;width:100%;font-weight:600;text-align:left;text-decoration:none}\n.cta{background:var(--mint);color:#10182f;text-align:center}\n.choice span{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:3px}\n@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}#version{line-height:21px}nav svg{width:21px;height:21px}#title{font-size:14px}}\n@media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr auto}#field{grid-column:1;grid-row:1/5}#tip{font-size:12px}header{padding-inline:9px}h1{font-size:16px}}\n#metrics{display:block;color:var(--mint);font-weight:650;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}\n#goal{color:var(--gold);letter-spacing:1px;font-size:16px}\n#preview{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#101933f5;border-radius:15px;border:1px solid #485675;font-size:13px;font-weight:700;width:max-content;max-width:95%;pointer-events:none;text-align:center}\n#result{background:var(--mint);color:#08162a;border-radius:12px;flex:1;min-height:38px;padding:4px;font-size:14px}\n#result.stop{background:#3c2640;color:#ffb7b7}\n#hint{min-height:38px}\n.bar{margin-top:6px}\n@media(max-width:360px){#result{font-size:12px}#title{font-size:14px}}\nmain.stream{display:grid;grid-template-columns:1fr 126px;grid-template-rows:auto auto minmax(0,1fr) auto auto}\n.stream header,.stream nav,.stream #report,.stream #field,.stream #feed{grid-column:1/-1}\n.stream #field,.stream #feed{grid-row:3}\n.stream #mission{grid-column:1;grid-row:2;background:none;padding:6px 15px 11px;min-width:0}\n.stream #title{font-size:18px}\n.stream #metrics{font-size:13px;color:#d7def9}\n.stream #chapter{font-size:10px}\n.stream #goal,.stream #links{display:none}\n.stream #report{grid-row:4}\n.stream nav{grid-row:5}\n#swap{grid-column:2;grid-row:2;margin:2px 12px 9px 0;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,#223254,#101c32);border:1px solid #495d83;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}\n#swap:after{position:absolute;content:'';bottom:0;left:0;background:var(--mint);height:3px;width:var(--scan)}\n#miniLabel{font-size:11px;letter-spacing:.6px;font-weight:650;color:#b9c9e8}\n#miniPlate{font-size:14px;font-weight:800;border-radius:4px;background:#eef5ff;color:#122040;padding:2px 8px;letter-spacing:.3px}\n#miniPay{font-size:12px}\n#miniMap,.watching #miniPlate,.watching #miniPay,.watching #swap:after{display:none}\n.watching #miniMap{position:static;display:block;width:100%;height:52px}\n#feed{overflow:auto;background:linear-gradient(#182b49,#080e20 66%);padding:10px 16px}\n#camera{background:linear-gradient(#0b1729,#263a52);border:1px solid #445675;border-radius:16px;overflow:hidden}\n#camera svg{display:block;width:100%;height:min(23dvh,220px)}\n.camHead,#stats{display:flex;align-items:center;justify-content:space-between}\n.camHead{font-size:12px;font-weight:700;color:var(--mint);padding:10px 12px 0}\n#stats{padding:16px 0;font-size:11px;color:var(--dim);text-align:center}\n#stats div{flex:1}\n#stats b{display:block;font-size:14px;color:white;margin-top:4px}\n@media(max-width:360px){main.stream{grid-template-columns:1fr 111px}.stream #title{font-size:16px}.stream #metrics{font-size:12px}.stream h1{font-size:16px}.stream header{gap:4px;padding-inline:10px}#stats b{font-size:12px}}\n@media(orientation:landscape) and (max-height:600px){\nmain.stream{grid-template-columns:54% 1fr 111px;grid-template-rows:auto auto 1fr auto}\n.stream header,.stream #report,.stream nav{grid-column:2/4}\n.stream #mission{grid-column:2}.stream #swap{grid-column:3}\n.stream #field,.stream #feed{grid-column:1;grid-row:1/5}\n.stream #report{grid-row:3}.stream nav{grid-row:4}\n.stream #metrics{font-size:11px}.stream #title{font-size:14px}\n}\n.stream #goal:not(:empty){display:block;font-size:12px;letter-spacing:0}\n.stream #mission .row{flex-wrap:wrap;gap:0 6px}\n.stream #title{font-size:20px;color:var(--mint);font-variant-numeric:tabular-nums}\n.stream #chapter{color:#b4bfda}\n.stream #feed{min-height:0;padding:0 12px 12px;scrollbar-width:thin}\n.stream #miniPlate{background:none;color:#fff;padding:0;font-size:18px}\n.stream #miniPay{color:var(--mint)}\n#stats{padding:11px 0;gap:8px}\n#stats button{font-size:12px;background:#263758;border:1px solid #475a80;color:#d4f8ff;padding:9px;border-radius:10px;font-weight:600}\n.job{background:#141f39;border:1px solid #293958;border-radius:14px;margin-bottom:8px;overflow:hidden;font-variant-numeric:tabular-nums}\n.job button{width:100%;padding:11px 13px;display:block;text-align:left}\n.jobHead,.jobData{display:flex;align-items:center;justify-content:space-between;gap:5px}\n.jobHead{font-size:14px;font-weight:650}\n.jobHead strong{white-space:nowrap;color:var(--mint);font-size:14px}\n.jobData{color:#bdcbe4;font-size:12px;margin:7px 0}\n.jobData span:last-child{text-align:right}\n.job .track{display:block;height:4px;background:#303f5e;overflow:hidden;border-radius:8px}\n.track i{display:block;height:100%;background:linear-gradient(90deg,#748bff,#6bffdd)}\n.job.locked{background:#0d152a;color:#abb8d4}\n.locked .jobHead strong{color:var(--dim);font-size:12px}\n.locked .track i{background:#6375a8}\n.job.open{border-color:#6b9ddd}\n.jobInfo{font-size:13px;line-height:1.65;color:#d5dff4}\n.details{padding:0 13px 12px}\n#camera{margin-top:10px}\n.gain{color:#70ffd1}.loss{color:#ff968b}\n.change{font-weight:700}\n@media(max-width:360px){.jobHead,.jobHead strong{font-size:12px}.jobData{font-size:11px}.stream #title{font-size:16px}.stream #goal:not(:empty){font-size:11px}.job button{padding:10px}}\n#tip.warning{color:#ffa38e;font-weight:600}\n.loadPanel{background:#101932;border-radius:14px;padding:10px 14px;margin:10px 0}\n.loadRow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;margin:6px 0;color:#bccbe7}\n.loadRow b{color:white}\n.loadRow strong{font-size:19px;color:var(--mint)}\n.meter{background:#2b3953;height:6px;border-radius:8px;overflow:hidden;margin-bottom:12px}\n.meter i{display:block;height:100%;background:var(--mint)}\n.jam .meter i{background:#ff8878}\n.jam .loadRow:first-child b,.jam strong,.jam p{color:#ffac97}\n.job .jobToggle{border:1px solid #516389;background:#223358;text-align:center;border-radius:10px;font-size:13px;font-weight:600;margin-top:10px}\n.stream #mission.focused #chapter{color:var(--mint);letter-spacing:.8px}\n.stream #mission.focused #title{color:#fff;font-size:15px}\n.stream #mission.focused #metrics{font-size:12px}\n.job .focusJob{font-weight:700;text-align:center;color:#04262a;background:var(--mint);border-radius:10px;margin-top:10px;font-size:14px}\n.thought{margin:1px 0 9px;background:#1b3150;border-left:3px solid var(--mint);padding:9px 11px;border-radius:3px 10px 10px 3px;color:#e1fffa;line-height:1.45;font-size:14px}\n.missing{color:#ffca83}\n.stream #tip{line-height:1.3;min-height:3.9em}\n@media(max-width:360px){.stream #mission.focused #title{font-size:13px}.stream #mission.focused #metrics{font-size:11px}}\n.stream #toast{bottom:2%;padding:5px 12px}\n"
+style.textContent = "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}\n:root{color-scheme:dark;--mint:#76ffe1;--gold:#ffda88;--dim:#abb7d3;--line:#2b3354}\nbody{margin:0;background:#050717;color:#f6f8ff;font:15px/1.35 system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}\nmain{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;max-width:630px;background:#0b1026;box-shadow:0 0 150px #25286566}\nbutton,a{font:inherit;color:inherit;background:none;cursor:pointer;padding:0;border:none;text-align:center;touch-action:manipulation}\nbutton:active{filter:brightness(1.5)}\nbutton:disabled{opacity:.5}\nheader,.row,nav,.choice{display:flex;align-items:center;justify-content:space-between;gap:10px}\nheader{padding:calc(9px + env(safe-area-inset-top)) 16px 6px}\nheader button,.close,#radial button{height:39px;min-width:39px;background:#1b2440;border-radius:13px;display:grid;place-items:center}\n#balance{color:var(--gold);font-weight:700;background:transparent}\nh1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.6px;margin-right:auto}h2{font-size:19px}\nsvg{width:22px;height:22px;vertical-align:middle;pointer-events:none}\n#mission{text-align:left;padding:6px 18px 10px;background:linear-gradient(#0b1026,#101631)}\nsmall,#links,#goal,#hint{font-size:12px;color:var(--dim);font-weight:650}\nsmall{color:var(--mint);text-transform:uppercase;letter-spacing:1.7px;font-size:10px}\n#title{font-size:16px;letter-spacing:-.35px;margin-top:4px}\n#goal{color:var(--mint);white-space:nowrap}\n.bar{display:block;background:#2c3556;height:5px;margin-top:10px;border-radius:5px;overflow:hidden}\n.bar i{display:block;height:100%;background:linear-gradient(90deg,#926fff,#65fff3)}\n#field{position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;touch-action:none;background:#080b1e}\ncanvas,#targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#targets button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none}\n#targets button:focus-visible{outline:2px solid #fff}\n#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}\n#version{display:block;color:var(--mint);font-size:14px;line-height:24px;margin-bottom:4px;font-variant-numeric:tabular-nums}\n#zoom{bottom:9px;right:13px}\n#toast{bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#20294aee;border:1px solid #6172a0;text-align:center;color:white;border-radius:16px;padding:8px 14px}\n#toast:empty{display:none}\n#radial{position:absolute;inset:0;pointer-events:none}\n#radial button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid var(--mint);background:#111a34;box-shadow:0 0 14px #0009;border-radius:50%;width:45px;height:45px}\n#report{padding:9px 18px 11px;border-top:1px solid var(--line);background:linear-gradient(130deg,#151e3a,#0d142b)}\n#result{font-weight:700;color:#f7fcff;font-size:14px}\n#hint{padding:8px 11px;background:#232e50;border-radius:12px;color:#cfd7ff}\n#tip{font-size:13px;color:var(--dim);min-height:2.7em;margin-top:5px}\nnav{background:#0d1227;border-top:1px solid #293252;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}\nnav button{flex:1;padding:3px 0;font-size:11px;color:#bcc9e5;font-weight:600}\nnav svg{display:block;margin:0 auto 4px;width:24px;height:24px}\nnav .active,#hint.active{color:var(--mint)}\ndialog{background:linear-gradient(140deg,#20294e,#0d132d);border:1px solid #4d5d86;color:inherit;padding:18px;border-radius:23px;max-height:90dvh;width:min(92%,440px);overscroll-behavior:contain}\ndialog::backdrop{background:#030517b0;backdrop-filter:blur(5px)}\narticle p{color:#ced9f3;margin:13px 0;font-size:14px}\n.choice,a,.cta{display:block;background:#1e2a4a;border:1px solid #334168;border-radius:14px;margin-top:10px;padding:13px;width:100%;font-weight:600;text-align:left;text-decoration:none}\n.cta{background:var(--mint);color:#10182f;text-align:center}\n.choice span{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:3px}\n@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}#version{line-height:21px}nav svg{width:21px;height:21px}#title{font-size:14px}}\n@media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr auto}#field{grid-column:1;grid-row:1/5}#tip{font-size:12px}header{padding-inline:9px}h1{font-size:16px}}\n#metrics{display:block;color:var(--mint);font-weight:650;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}\n#goal{color:var(--gold);letter-spacing:1px;font-size:16px}\n#preview{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#101933f5;border-radius:15px;border:1px solid #485675;font-size:13px;font-weight:700;width:max-content;max-width:95%;pointer-events:none;text-align:center}\n#result{background:var(--mint);color:#08162a;border-radius:12px;flex:1;min-height:38px;padding:4px;font-size:14px}\n#result.stop{background:#3c2640;color:#ffb7b7}\n#hint{min-height:38px}\n.bar{margin-top:6px}\n@media(max-width:360px){#result{font-size:12px}#title{font-size:14px}}\n#camera{background:linear-gradient(#0b1729,#263a52);border:1px solid #445675;border-radius:16px;overflow:hidden}\n#camera svg{display:block;width:100%;height:min(23dvh,220px)}\n.camHead,#stats{display:flex;align-items:center;justify-content:space-between}\n.camHead{font-size:12px;font-weight:700;color:var(--mint);padding:10px 12px 0}\n#stats{padding:16px 0;font-size:11px;color:var(--dim);text-align:center}\n#stats div{flex:1}\n#stats b{display:block;font-size:14px;color:white;margin-top:4px}\n.stream #goal:not(:empty){display:block;font-size:12px;letter-spacing:0}\n.stream #mission .row{flex-wrap:wrap;gap:0 6px}\n.stream #title{font-size:20px;color:var(--mint);font-variant-numeric:tabular-nums}\n.stream #chapter{color:#b4bfda}\n.stream #miniPlate{background:none;color:#fff;padding:0;font-size:18px}\n.stream #miniPay{color:var(--mint)}\n#stats{padding:11px 0;gap:8px}\n#stats button{font-size:12px;background:#263758;border:1px solid #475a80;color:#d4f8ff;padding:9px;border-radius:10px;font-weight:600}\n.job{background:#141f39;border:1px solid #293958;border-radius:14px;margin-bottom:8px;overflow:hidden;font-variant-numeric:tabular-nums}\n.job button{width:100%;padding:11px 13px;display:block;text-align:left}\n.jobHead,.jobData{display:flex;align-items:center;justify-content:space-between;gap:5px}\n.jobHead{font-size:14px;font-weight:650}\n.jobHead strong{white-space:nowrap;color:var(--mint);font-size:14px}\n.jobData{color:#bdcbe4;font-size:12px;margin:7px 0}\n.jobData span:last-child{text-align:right}\n.job .track{display:block;height:4px;background:#303f5e;overflow:hidden;border-radius:8px}\n.track i{display:block;height:100%;background:linear-gradient(90deg,#748bff,#6bffdd)}\n.job.locked{background:#0d152a;color:#abb8d4}\n.locked .jobHead strong{color:var(--dim);font-size:12px}\n.locked .track i{background:#6375a8}\n.job.open{border-color:#6b9ddd}\n.jobInfo{font-size:13px;line-height:1.65;color:#d5dff4}\n.details{padding:0 13px 12px}\n#camera{margin-top:10px}\n.gain{color:#70ffd1}.loss{color:#ff968b}\n.change{font-weight:700}\n@media(max-width:360px){.jobHead,.jobHead strong{font-size:12px}.jobData{font-size:11px}.stream #title{font-size:16px}.stream #goal:not(:empty){font-size:11px}.job button{padding:10px}}\n#tip.warning{color:#ffa38e;font-weight:600}\n.loadPanel{background:#101932;border-radius:14px;padding:10px 14px;margin:10px 0}\n.loadRow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;margin:6px 0;color:#bccbe7}\n.loadRow b{color:white}\n.loadRow strong{font-size:19px;color:var(--mint)}\n.meter{background:#2b3953;height:6px;border-radius:8px;overflow:hidden;margin-bottom:12px}\n.meter i{display:block;height:100%;background:var(--mint)}\n.jam .meter i{background:#ff8878}\n.jam .loadRow:first-child b,.jam strong,.jam p{color:#ffac97}\n.stream #mission.focused #chapter{color:var(--mint);letter-spacing:.8px}\n.stream #mission.focused #title{color:#fff;font-size:15px}\n.stream #mission.focused #metrics{font-size:12px}\n.job .focusJob{font-weight:700;text-align:center;color:#04262a;background:var(--mint);border-radius:10px;margin-top:10px;font-size:14px}\n.thought{margin:1px 0 9px;background:#1b3150;border-left:3px solid var(--mint);padding:9px 11px;border-radius:3px 10px 10px 3px;color:#e1fffa;line-height:1.45;font-size:14px}\n.missing{color:#ffca83}\n.stream #tip{line-height:1.3;min-height:3.9em}\n@media(max-width:360px){.stream #mission.focused #title{font-size:13px}.stream #mission.focused #metrics{font-size:11px}}\n.stream #toast{bottom:2%;padding:5px 12px}\n\n/* The task rail stays within thumb reach while the board stays live. */\nmain.stream{--rail:54px;position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 62px var(--rail);grid-template-rows:auto auto minmax(0,1fr) auto auto;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}\n.stream header,.stream nav,.stream #report{grid-column:1/-1;min-width:0}\n.stream header{grid-row:1}\n.stream #mission{grid-column:1;grid-row:2;padding:6px 15px 11px;min-width:0;background:none}\n.stream #metrics{font-size:13px;color:#d7def9}\n.stream #links,.stream #goal:empty{display:none}\n.stream #field{grid-column:1/3;grid-row:3}\n.stream #report{grid-row:4}\n.stream nav{grid-row:5}\n#swap{grid-column:2/4;grid-row:2;margin:2px 10px 9px 0;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(145deg,#223254,#101c32);border:1px solid #495d83;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}\n#swap:after{position:absolute;content:'';bottom:0;left:0;background:var(--mint);height:3px;width:var(--scan)}\n#miniLabel{font-size:11px;letter-spacing:.6px;font-weight:650;color:#b9c9e8}\n#miniPay{font-size:12px}\n#rail{grid-column:3;grid-row:3;min-height:0;background:linear-gradient(155deg,#192342,#0d142b 85%);border-left:1px solid #384661;display:flex;flex-direction:column;align-items:center;padding:4px 0}\n#unfold{color:#b5caef;width:100%;height:39px;flex:none}\n#shortcuts{display:flex;flex-direction:column;align-items:center;overflow:auto;width:100%;scrollbar-width:none;overscroll-behavior:contain}\n#shortcuts button{flex:none;width:100%;height:48px;display:grid;place-items:center;position:relative;color:var(--ink)}\n#shortcuts span{width:39px;height:39px;border-radius:50%;padding:2px;display:grid;place-items:center;background:radial-gradient(circle,#111a32 61%,transparent 64%),conic-gradient(currentColor var(--done),#344061 0)}\n#shortcuts svg{width:20px;height:20px}\n#shortcuts .highlight{background:#4adeff18;box-shadow:inset 3px 0 var(--ink)}\n#shortcuts .highlight span{box-shadow:0 0 14px color-mix(in srgb,var(--ink) 40%,transparent)}\n#shortcuts .locked{color:#7483a3}\n#shortcuts .locked:after,#shortcuts .stalled:after{position:absolute;content:\"\";width:9px;height:8px;background:#91a0ba;bottom:7px;right:7px;border-radius:2px;box-shadow:0 0 0 2px #101b33}\n#shortcuts .locked:before{content:\"\";position:absolute;right:8px;bottom:14px;width:5px;height:5px;border-radius:6px 6px 0 0;border:1px solid #b5c3d9;z-index:1}\n#shortcuts .stalled:after{background:#ff8666;border-radius:50%}\n#shade{position:absolute;inset:0;z-index:10;background:#02061773}\n#feed{position:absolute;z-index:11;right:0;top:0;bottom:0;width:min(366px,91%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;display:flex;flex-direction:column;transform:translateX(102%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;background:linear-gradient(155deg,#182748,#0b1126 70%);border-left:1px solid #455779}\n.watching #feed{transform:none;visibility:visible;transition-delay:0s;box-shadow:-10px 0 50px #02031485}\n#drawerHead{display:flex;align-items:center;gap:10px;padding:7px 12px 7px 17px;border-bottom:1px solid #374366;font-size:18px}\n#taskCount{color:var(--mint);font-weight:650;font-size:13px}\n#fold{background:#26365a;border-radius:12px;margin-left:auto;width:40px;height:40px}\n#feedScroll{overflow:auto;overscroll-behavior:contain;padding:0 12px 16px;scrollbar-width:thin}\n#feed,#feed button,#rail,#rail button{touch-action:pan-y}\n.taskArt{margin-right:7px}\n.taskArt svg{height:18px;width:18px}\n.jobHead>span:first-child{display:flex;align-items:center;text-align:left}\n.job .focusJob{margin:0 0 10px}\n.thought b{display:block;color:var(--mint);font-size:12px;margin-top:5px}\n@media(max-width:360px){\n main.stream{--rail:46px;grid-template-columns:minmax(0,1fr) 54px var(--rail)}\n #shortcuts button{height:43px}\n #shortcuts span{width:35px;height:35px}\n .stream header{gap:5px;padding-inline:10px}.stream h1{font-size:16px}\n .stream #mission{padding-inline:10px}.stream #title{font-size:16px}.stream #metrics{font-size:12px}\n #stats b{font-size:12px}\n}\n@media(orientation:landscape){\n main.stream{max-width:1500px;grid-template-columns:clamp(210px,30vw,320px) minmax(0,1fr) var(--rail);grid-template-rows:auto auto minmax(0,1fr) auto;background:linear-gradient(155deg,#15203e,#090d21 52%)}\n .stream header,.stream nav,.stream #report,.stream #mission{grid-column:1;padding-inline:12px}\n .stream header{gap:6px;flex-wrap:wrap}.stream h1{font-size:16px}\n .stream #mission{grid-row:2;padding-block:9px 14px}\n .stream #field{grid-column:2;grid-row:1/-1}\n #rail{grid-row:1/-1;padding-block:max(3px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-bottom))}\n .stream #report{grid-row:3;display:flex;flex-direction:column-reverse;justify-content:space-between;gap:6px;overflow:auto;padding-block:10px;scrollbar-width:thin}\n .stream #tip{margin:0;font-size:13px;line-height:1.5;min-height:0;flex:1;color:#c5d6ee}\n .stream #tip.warning{color:#ffa38e}\n .stream #report .row{gap:6px}\n .stream nav{grid-row:4;gap:2px;padding-inline:4px}\n .stream nav button{font-size:10px}\n #swap{display:none}\n #camera svg{height:145px}\n}\n@media(orientation:landscape) and (max-height:450px){\n #shortcuts button{height:clamp(39px,calc((100dvh - 44px)/8),48px)}\n #shortcuts span{width:34px;height:34px}\n #shortcuts svg{width:18px;height:18px}\n .stream #mission{padding-block:4px 8px}.stream #report{padding-block:7px}\n .stream #report .row button{font-size:12px}\n .stream #tip{font-size:12px;line-height:1.36}\n .stream header{flex-wrap:nowrap}\n .stream h1{font-size:14px;line-height:1.1}\n}\n@media(orientation:landscape) and (max-width:760px){\n .stream header h1{display:none}.stream header{gap:4px}\n .stream #balance{margin-inline:auto}\n .stream #report .row button{padding-inline:6px}\n}\n@media(prefers-reduced-motion:reduce){#feed{transition:none}}\n.stream #tip b{color:var(--mint);font-weight:600}\n@media(orientation:landscape){\n .stream #mission:not(.focused) #links{display:block;font-size:11px;letter-spacing:0;color:#c3cff2}\n .stream #chapter{letter-spacing:1px}\n .stream #title{font-size:clamp(18px,2.6vw,27px)}\n .stream #report{background:linear-gradient(145deg,#182643,#0c132b)}\n .stream #tip b{display:block;margin-top:5px}\n .stream #tip{overflow:auto}\n}\n@media(orientation:landscape) and (min-height:380px){\n .stream #tip{font-size:14px;line-height:1.45;padding-top:3px}\n .stream #tip b{margin-top:10px;font-size:13px}\n .stream #report .row button{min-height:42px}\n}\n"
 document.head.append(style)
 document.getElementById('launch').outerHTML = "<main>\n<header><button id=\"menu\" aria-label=\"Меню\"></button><h1>Живой мозг</h1><button id=\"balance\" aria-label=\"Искры\"></button><button id=\"pause\" aria-label=\"Пауза\"></button></header>\n<button id=\"mission\"><span class=\"row\"><small id=\"chapter\"></small><span id=\"links\"></span></span>\n<span class=\"row\"><strong id=\"title\"></strong><span id=\"goal\"></span></span><span id=\"metrics\"></span><span class=\"bar\"><i id=\"fill\"></i></span></button>\n<section id=\"field\" aria-label=\"Нейронная сеть\"><canvas id=\"bg\"></canvas><canvas id=\"net\"></canvas>\n<div id=\"targets\"></div><div id=\"radial\" hidden></div>\n<div id=\"preview\" hidden></div><div id=\"zoom\"></div><div id=\"toast\" role=\"status\"></div>\n</section>\n<section id=\"report\"><div class=\"row\"><button id=\"result\"></button><button id=\"hint\">Подсказка</button></div><div id=\"tip\"></div></section>\n<nav><button id=\"add\"></button><button id=\"evolve\"></button><button id=\"center\"></button><button id=\"release\"><strong id=\"version\"></strong>Версия</button></nav>\n</main>\n<dialog><article></article></dialog>\n"
 // Bump on every release. The game label and the offline cache share this version.
-const BRAIN_VERSION = '0.7.0'
+const BRAIN_VERSION = '0.8.0'
 
 // A small directed network. Signals follow simple paths from a sensor to the core.
 const kinds=['Зрение','Слух','Память','Логика','Ядро','Новый','Свет','Движение','Лица','Текст','Датчики']
@@ -284,13 +284,23 @@ let W,H,ctx,dust=[],base=1,t=0,zoom=1,pan={x:0,y:0},flash=[]
 const field=document.getElementById('field'),net=document.getElementById('net')
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
-const project=p=>({x:W/2+(p.x-180)*base*zoom+pan.x,y:H/2+(p.y-210)*base*zoom+pan.y})
-const world=p=>({x:180+(p.x-W/2-pan.x)/base/zoom,y:210+(p.y-H/2-pan.y)/base/zoom})
+let sideways=false,sx=1,sy=1
+function project(p){
+ const x=(p.x-180)*sx*zoom,y=(p.y-210)*sy*zoom
+ return {x:W/2+(sideways?y:x)+pan.x,y:H/2+(sideways?x:y)+pan.y}
+}
+function world(p){
+ const x=p.x-W/2-pan.x,y=p.y-H/2-pan.y
+ return {x:180+(sideways?y:x)/(sx*zoom),y:210+(sideways?x:y)/(sy*zoom)}
+}
 const position=n=>drag?.mode==='move'&&n===drag.n?drag.p:project({x:n.x+2*Math.sin(n.id*4+t*.71),y:n.y+2*Math.cos(n.id*2+t*.55)})
 function resize(){
  W=field.clientWidth;H=field.clientHeight
  if(!W||!H)return
- base=Math.min(W/360,H/420)
+ sideways=streaming&&matchMedia('(orientation:landscape)').matches
+ base=sideways?Math.min(W/420,H/360):Math.min(W/360,H/420)
+ sx=base
+ sy=streaming?Math.min(base*1.65,(sideways?W:H)/420):base
  const dpr=Math.min(2,devicePixelRatio)
  for(const el of [document.getElementById('bg'),net]){
   el.width=W*dpr;el.height=H*dpr
@@ -301,13 +311,13 @@ function resize(){
 }
 function center(){zoom=1;pan={x:0,y:0}}
 function panLimit(){
- pan.x=clamp(pan.x,-165*base*zoom,165*base*zoom)
- pan.y=clamp(pan.y,-195*base*zoom,195*base*zoom)
+ const x=(sideways?195*sy:165*sx)*zoom,y=(sideways?165*sx:195*sy)*zoom
+ pan.x=clamp(pan.x,-x,x);pan.y=clamp(pan.y,-y,y)
 }
 function focusAt(p,origin,z){
  zoom=clamp(z,.72,3.2)
- pan.x=p.x-W/2-(origin.x-180)*base*zoom
- pan.y=p.y-H/2-(origin.y-210)*base*zoom
+ const projected=project(origin)
+ pan.x+=p.x-projected.x;pan.y+=p.y-projected.y
  panLimit()
 }
 const art=[
@@ -441,8 +451,40 @@ function statusRing(n,r,c,m){
  }
  ctx.restore()
 }
-function queueDots(points,m){
- const q=queueSize(m)
+// Flow is measured on each link. Keep phases across changes in speed and focus.
+const streams=new WeakMap()
+function signalWire(e,points,meter){
+ const feeds=flow.links.get(e)
+ const focus=focusedJob()
+ const jobs=focus?[focusIndex]:feeds
+ const rate=jobs.reduce((v,i)=>v+flow.jobs[i].rate,0)
+ const jam=meter.ratio>1
+ const density=Math.min(1,Math.sqrt(rate/165))
+ const color=jam?'#ff795c':jobs.length===1?jobColors[jobs[0]]:'#67e9ff'
+ const width=1.2+2*density+e.w
+ const state=streams.get(e)||{time:t,phase:(e.a*.38+e.b*.71)%1}
+ const speed=(.32+.99*density)/(jam?Math.min(3,meter.ratio*1.4):1)
+ state.phase=(state.phase+Math.min(.15,t-state.time)*speed)%1
+ state.time=t;streams.set(e,state)
+ pathLine(points,color+'24',width+6)
+ pathLine(points,color+'b3',width)
+ const count=Math.min(16,Math.max(jobs.length,Math.ceil(rate**.55*.72)))
+ for(let i=0;i<count;i++){
+  const p=(state.phase+(i+.08*Math.sin(i*4))/count)%1
+  const f=p*20,a=points[Math.floor(f)],b=points[Math.floor(f)+1]
+  const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||1
+  const offset=(i%3-1)*density*3
+  const x=a.x+dx*(f%1)-dy/dist*offset,y=a.y+dy*(f%1)+dx/dist*offset
+  const tint=jam&&p>.53?'#ff835e':jobColors[jobs[i%jobs.length]]
+  const r=1.8+.8*density
+  const tail=points[Math.max(0,Math.floor(f)-1)]
+  line({x,y},tail,tint+'ab',r)
+  halo(x,y,r*4,tint+'cd');dot(x,y,r,tint);dot(x,y,r*.45,'white')
+ }
+ if(jam)queueDots(points,jobs)
+}
+function queueDots(points,jobs){
+ const q=jobs.reduce((sum,i)=>sum+(s.jobs[i].queue||0),0)
  if(q<.08)return
  const count=Math.min(8,Math.ceil(q))
  for(let i=0;i<count;i++){
@@ -519,9 +561,10 @@ function neuron(n,active,target){
  statusRing(n,r,c,m)
  ctx.font='600 '+clamp(12*sz,11,15)+'px system-ui';ctx.textAlign='center'
  ctx.lineWidth=4;ctx.strokeStyle='#080b1dee';ctx.lineJoin='round'
- const label=kinds[n.k]+(n.lv>1?' '+n.lv:'')
+ const compact=sideways&&W<365
+ const label=kinds[n.k]+(n.lv>1&&!compact?' '+n.lv:'')
  if(dim)ctx.globalAlpha=.64
- const offset=clamp(x,ctx.measureText(label).width/2+4,W-ctx.measureText(label).width/2-4)-x
+ const offset=clamp(x+(compact&&n.k===8?10:0),ctx.measureText(label).width/2+4,W-ctx.measureText(label).width/2-4)-x
  ctx.strokeText(label,offset,r+17);ctx.fillStyle='#f8fbff';ctx.fillText(label,offset,r+17)
  ctx.restore()
 }
@@ -547,16 +590,14 @@ function draw(flow){
    continue
   }
   const meter=flow.traffic?.get(e.b)
-  if(flow.live.has(e)&&meter?.ratio>1){
-   wire(points,'#ff9373',e.w,true,Math.min(5,meter.ratio*1.6))
-   queueDots(points,meter)
-  }else if(flow.live.has(e))wire(points,'#54ffcc',e.w,true)
+  if(flow.live.has(e)&&meter)signalWire(e,points,meter)
+  else if(flow.live.has(e))wire(points,'#54ffcc',e.w,true)
   else if(s.stream&&!e.sleep)wire(points,'#81a6de',e.w,false)
   else if(e.trained&&!e.sleep)wire(points,'#438aff',e.w,false)
   else{
    ctx.setLineDash([4,6]);pathLine(points,'#b7c6f97a',1.3);ctx.setLineDash([])
   }
-  arrow(points,flow.live.has(e)?'#8dffe1':e.sleep?'#9dabc0':'#97baff')
+  arrow(points,flow.live.has(e)?meter?.ratio>1?'#ff9670':'#8dffe1':e.sleep?'#9dabc0':'#97baff')
  }
  if(drag?.mode==='wire')wire([position(drag.n),drag.target?position(drag.target):drag.p],colors[drag.n.k],.3,true)
  if(drag?.mode==='line'){
@@ -692,6 +733,7 @@ function prepareStreams(){
   s.unlocked++;delete s.history;delete s.progress
  }
  if(!s.areas)mergeAreas()
+ for(const job of s.jobs)delete job.paused
  s.unlocked=Math.max(s.unlocked,cameras.filter(c=>s.hits>=c.need).length)
  s.stage=1
  for(const [count,k] of [[3,6],[4,7],[7,1]])if(s.unlocked>=count&&!s.nodes.some(n=>n.k===k))
@@ -763,7 +805,7 @@ function parallelFlow(){
  const jobs=cameras.slice(0,s.unlocked).map((camera,i)=>{
   const f=route(camera)
   const ids=new Set([...f.used].flatMap(e=>[e.a,e.b]))
-  const working=!s.jobs[i].paused&&ids.has(0)
+  const working=ids.has(0)
   if(!working)ids.clear()
   const demand=working?Math.min(90,120/f.seconds*(1+s.gpu*.65)):0
   for(const id of ids){
@@ -787,13 +829,12 @@ function parallelFlow(){
  const rate=total('rate')
  const used=new Set(jobs.flatMap(j=>j.demand?[...j.used]:[]))
  const active=new Set(jobs.flatMap(j=>[...j.ids]))
+ const links=new Map([...used].map(e=>[e,[]]))
+ jobs.forEach((job,i)=>{if(job.rate)for(const e of job.used)links.get(e).push(i)})
  const crowded=s.nodes.filter(n=>traffic.get(n.id).ratio>1.000001)
  crowded.sort((a,b)=>traffic.get(b.id).ratio-traffic.get(a.id).ratio)
- return {...jobs[0],jobs,traffic,crowded,rate,income:tenth(total('income')),live:used,active,used,
+ return {...jobs[0],jobs,links,traffic,crowded,rate,income:tenth(total('income')),live:used,active,used,
   accuracy:rate?Math.round(jobs.reduce((v,j)=>v+j.accuracy*j.rate,0)/rate):0}
-}
-function queueSize(meter){
- return meter.parts.reduce((sum,{i,volume})=>sum+(s.jobs[i].queue||0)*volume/flow.jobs[i].demand,0)
 }
 function loadPercent(m){
  return Math.max(m.ratio>1?101:0,Math.round(100*m.ratio))+'%'
@@ -836,17 +877,37 @@ function tickStream(dt,f,random=Math.random){
  }
  return 'done'
 }
-let showingFeed=false
+const jobColors=['#5deaff','#ad97ff','#ffd484','#70ffc1','#ff96ac','#ffac68','#82b6ff','#e7a0ff']
+const jobArt=[
+ 'M5 21V3h8a5 5 0 0 1 0 10H5',
+ 'M3 19V9h4v10M7 9l13-5 1 4-14 5M12 8l2 2m2-4 2 2M1 20h8',
+ 'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11ZM17 3v6m-3-3h6',
+ 'M8 3 3 21M16 3l5 18M12 3v4m0 4v3m0 4v3',
+ 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6M7 10h6',
+ 'M2 20V12a10 10 0 0 1 20 0v8h-4v-8a6 6 0 0 0-12 0v8ZM12 14v2m0 3v2',
+ 'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 21a8 7 0 0 1 13-5m-1 3 2 2 5-6',
+ 'M12 2 3 6v6q1 6 9 10 8-4 9-10V6ZM8 12l3 3 5-6'
+]
+function jobIcon(i){
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+jobArt[i]+'"/></svg>'
+}
+let showingFeed=false,focusIndex=-1
 function setupStream(){
  const main=document.querySelector('main')
  main.classList.add('stream')
  $('balance').setAttribute('aria-label','Баланс и улучшения')
  $('mission').insertAdjacentHTML('afterend',`
- <button id="swap" aria-label="Поменять экраны местами">
-  <span><span id="miniLabel"></span> <svg width="13" height="13" style="width:13px;height:13px" viewBox="0 0 16 16" fill="none" stroke="#c5d1ee" stroke-width="1.6"><path d="M2 6V2h4m4 0h4v4m0 4v4h-4M6 14H2v-4"/></svg></span><span id="miniPlate"></span><b id="miniPay"></b>
-  <canvas id="miniMap" width="240" height="132"></canvas>
+ <button id="swap" aria-label="Открыть задания" aria-controls="feed">
+  <span id="miniLabel">Задачи</span><b id="miniPlate"></b><span id="miniPay"></span>
  </button>
- <section id="feed" hidden>
+ <aside id="rail" aria-label="Задания">
+  <button id="unfold" aria-label="Развернуть задачи" aria-controls="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 6-6 6 6 6m6-12-6 6 6 6"/></svg></button>
+  <div id="shortcuts">${cameras.map((c,i)=>`<button id="task${i}" style="--ink:${jobColors[i]}" aria-controls="feed" title="${c.name}"><span>${jobIcon(i)}</span></button>`).join('')}</div>
+ </aside>
+ <button id="shade" aria-label="Свернуть задачи" tabindex="-1" hidden></button>
+ <section id="feed" aria-label="Задачи" inert>
+  <div id="drawerHead"><strong>Задачи</strong><span id="taskCount"></span><button id="fold" aria-label="Закрыть панель">✕</button></div>
+  <div id="feedScroll">
   <div id="stats"></div><div id="jobs"></div><div id="camera" hidden>
    <div class="camHead"><span id="camName"></span><span id="camCount"></span></div>
    <svg viewBox="0 0 360 184" aria-hidden="true">
@@ -871,43 +932,71 @@ function setupStream(){
    </svg>
   </div>
 
+  </div>
  </section>`)
- $('swap').onclick=swapScreens
+ $('swap').onclick=$('unfold').onclick=()=>openDrawer()
+ $('shade').onclick=$('fold').onclick=closeDrawer
+ cameras.forEach((_,i)=>$('task'+i).onclick=()=>openDrawer(i))
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&showingFeed&&!dlg.open)closeDrawer()
+ })
+ for(const region of [$('rail'),$('feed')]){
+  let start
+  region.addEventListener('pointerdown',e=>{start={x:e.clientX,y:e.clientY}})
+  region.addEventListener('pointercancel',()=>{start=null})
+  region.addEventListener('pointerup',e=>{
+   if(!start||Math.abs(start.y-e.clientY)>45)return
+   const dx=e.clientX-start.x
+   if(!showingFeed&&dx< -32)openDrawer()
+   else if(showingFeed&&dx>55)closeDrawer()
+   start=null
+  })
+ }
  $('add').innerHTML=icon('evolve')+'Навыки'
  $('add').onclick=areaGuide
  $('evolve').innerHTML=icon('info')+'Правила'
  $('evolve').onclick=streamHelp
  $('result').onclick=shop
- $('hint').onclick=()=>selected?inspect(selected):swapScreens()
- $('mission').onclick=()=>focusedJob()&&!showingFeed?clearFocus():streamHelp()
- $('center').onclick=()=>{if(showingFeed)swapScreens();clearSelection();center();refresh()}
+ $('hint').onclick=()=>selected?inspect(selected):focusedJob()?clearFocus():openDrawer()
+ $('mission').onclick=()=>focusedJob()?clearFocus():streamHelp()
+ $('center').onclick=()=>{clearSelection();center();refresh()}
 }
-function swapScreens(){
- cancelGesture();clearSelection()
- showingFeed=!showingFeed
- document.querySelector('main').classList.toggle('watching',showingFeed)
- $('feed').hidden=!showingFeed
- $('field').hidden=showingFeed
-
- if(!showingFeed)resize()
+function setDrawer(open){
+ showingFeed=open
+ document.querySelector('main').classList.toggle('watching',open)
+ $('shade').hidden=!open
+ $('feed').inert=!open
+ for(const el of document.querySelectorAll('main > :not(#feed):not(#shade)'))el.inert=open
+ $('unfold').setAttribute('aria-expanded',open)
+ $('swap').setAttribute('aria-expanded',open)
  refresh();buzz()
 }
-function paintMini(){
- const c=$('miniMap').getContext('2d')
- c.clearRect(0,0,240,132)
- c.globalAlpha=1
- const xy=n=>[54+n.x*.36,6+n.y*.30]
- for(const e of s.edges){
-  const [x,y]=xy(node(e.a)),[u,v]=xy(node(e.b))
-  c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.lineWidth=3
-  c.globalAlpha=focusedJob()&&!focusedJob().used.has(e)?.14:1
-  c.strokeStyle=e.sleep?'#42466a':'#65c4ba';c.stroke()
-  const f=t%1
-  if(flow.live.has(e)){c.fillStyle='white';c.beginPath();c.arc(x+(u-x)*f,y+(v-y)*f,4,0,7);c.fill()}
- }
- for(const n of s.nodes){
-  c.globalAlpha=focusedJob()&&!focusedJob().ids.has(n.id)?.28:1
-  c.fillStyle=focusedJob()?areaColor(n):colors[n.k];c.beginPath();c.arc(...xy(n),8,0,7);c.fill()
+function openDrawer(i=-1){
+ cancelGesture();clearSelection()
+ expanded=i
+ setDrawer(true)
+ $('fold').focus({preventScroll:true})
+ scrollJob()
+}
+function closeDrawer(){
+ setDrawer(false)
+ $('unfold').focus({preventScroll:true})
+}
+function scrollJob(){
+ const list=$('feedScroll')
+ if(expanded<0){list.scrollTop=0;return}
+ const y=$('job'+expanded).getBoundingClientRect().top-list.getBoundingClientRect().top
+ list.scrollTop+=y-5
+}
+function updateRail(){
+ $('taskCount').textContent=s.unlocked+' / '+cameras.length
+ for(const [i,c] of cameras.entries()){
+  const el=$('task'+i),j=flow.jobs[i]
+  el.classList.toggle('locked',!j)
+  el.classList.toggle('highlight',focusIndex===i)
+  el.classList.toggle('stalled',!!j&&!j.rate)
+  el.setAttribute('aria-label',c.name+(j?', точность '+j.accuracy+'%':', откроется после '+c.need+' верных ответов'))
+  el.style.setProperty('--done',Math.round(360*(j?s.jobs[i].progress:s.hits/c.need))+'deg')
  }
 }
 function shop(){
@@ -936,14 +1025,14 @@ function expandJob(i){
  expanded=expanded===i?-1:i
  $('camera').hidden=expanded<0
  renderJobs()
- if(expanded>=0)$('job'+i).scrollIntoView({block:'nearest',behavior:'smooth'})
+ if(expanded>=0)scrollJob()
 }
 function renderJobs(){
  const list=$('jobs')
  if(list.childElementCount!==cameras.length){
   list.innerHTML=cameras.map((c,i)=>`<article class="job" id="job${i}">
   <button onclick="expandJob(${i})" aria-expanded="false">
-   <span class="jobHead"><span>${c.name}</span><strong></strong></span>
+   <span class="jobHead"><span><i class="taskArt" style="color:${jobColors[i]}">${jobIcon(i)}</i>${c.name}</span><strong></strong></span>
    <span class="jobData"></span><span class="track"><i></i></span>
   </button><div class="details" hidden></div></article>`).join('')
  }
@@ -960,11 +1049,11 @@ function renderJobs(){
   const revenue=j?usd(j.income)+'/мин':c.need+' верных'
   if(amount.textContent!==revenue)amount.textContent=revenue
   const stats=row.querySelector('.jobData')
-  const line=j&&job.paused?'<span>На паузе</span><span>Возобновить ↓</span>':j?'<span>'+speedText(j.rate)+' ном./мин</span><span>'+j.accuracy+'%</span>'+
+  const line=j?'<span>'+speedText(j.rate)+' ном./мин</span><span>'+j.accuracy+'%</span>'+
    (ref?difference(tenth(j.income-ref.income)):j.eligible?'<span>'+usd(c.price)+' / шт.</span>':'<span class="loss">'+(j.rate?'Нужно '+c.min+'%':'Нет пути')+'</span>'):
    '<span>Осталось '+(c.need-s.hits)+'</span><span>'+usd(c.price)+' / шт.</span>'
   if(stats.innerHTML!==line)stats.innerHTML=line
-  row.querySelector('i').style.width=(j?job.progress:s.hits/c.need)*100+'%'
+  row.querySelector('.track i').style.width=(j?job.progress:s.hits/c.need)*100+'%'
   const details=row.querySelector('.details')
   details.hidden=!open
   if(!open)continue
@@ -973,29 +1062,23 @@ function renderJobs(){
   const congestion=j&&j.rate+0.001<j.demand?'Поступает '+speedText(j.demand)+'/мин · очередь '+Math.floor(job.queue||0)+' из 12<br>':''
   const comparison=ref?'Было · '+speedText(ref.rate)+' ном./мин · '+ref.accuracy+'% · '+usd(ref.income)+'/мин':''
   const routeText=c.skills.map(([k,w,source],index)=>(source?'<br>'+kinds[source]+' → ':index?' → ':'')+'<b class="'+(!j?'':j.best[index]?'gain':'missing')+'">'+(j?.best[index]?'✓ ':'')+kinds[k]+'</b>').join('')
-  const text=(j?'<div class="thought">'+advice(i,j)+'</div>':'')+congestion+c.hint+'<br>'+routeText+
+  const step=j&&(!j.rate||j.best.includes(null))?nextLink(i):''
+  const text=(j?'<div class="thought">'+advice(i,j)+(step?'<b>Следующий шаг · '+step+'</b>':'')+'</div>':'')+congestion+c.hint+'<br>'+routeText+
    '<br>'+usd(c.price)+' за верный номер'+(j?'<br>Верно '+job.hits+' из '+job.done+' · '+usd(job.earned):'')+
    (comparison?'<br>'+comparison:'')
   if(info.innerHTML!==text)info.innerHTML=text
   if(!j){$('camera').hidden=true;continue}
-  let control=details.querySelector('.jobToggle')
-  if(!control){
+  if(!details.querySelector('.focusJob')){
    const focusButton=document.createElement('button')
    focusButton.className='focusJob'
-   focusButton.textContent='Показать путь в сети →'
-   focusButton.onclick=swapScreens
-   details.append(focusButton)
-   control=document.createElement('button')
-   control.className='jobToggle'
-   control.onclick=()=>toggleCamera(i)
-   details.append(control)
+   focusButton.textContent='Показать путь →'
+   focusButton.onclick=()=>{focusIndex=i;center();closeDrawer()}
+   details.insertBefore(focusButton,info)
   }
-  const action=job.paused?'Возобновить задачу':'Приостановить задачу'
-  if(control.textContent!==action)control.textContent=action
   if($('camera').parentElement!==details)details.append($('camera'))
   $('camera').hidden=false
   $('camPlate').textContent=plate(job.done+37*i)
-  $('camName').textContent=job.paused?'Пауза':!j.rate?'Нет сигнала':job.done?(job.last?'+'+usd(job.last):'Без оплаты'):'● Сканирование'
+  $('camName').textContent=!j.rate?'Нет сигнала':job.done?(job.last?'+'+usd(job.last):'Без оплаты'):'● Сканирование'
   $('camCount').textContent='№ '+(job.done+1)
   $('laser').setAttribute('transform','translate(0 '+job.progress*42+')')
   $('lanes').setAttribute('stroke-dashoffset',job.progress*88)
@@ -1006,6 +1089,7 @@ function renderStream(){
  const before=s.reference?.reduce((v,j)=>v+j.income,0)
  const gain=tenth(flow.income-(before??flow.income))
  $('balance').textContent=usd(s.points)
+ $('links').textContent=next?s.hits+' / '+next.need+' ✓':'8 из 8'
  $('chapter').textContent=paused?'Пауза':flow.rate?'Доход · прогноз':'Нет сигнала'
  $('title').textContent=usd(flow.income)+'/мин'
  $('goal').textContent=before==null?'':gain?signed(gain):'±$0'
@@ -1014,40 +1098,41 @@ function renderStream(){
  $('fill').style.width=(next?s.hits/next.need*100:100)+'%'
  $('zoom').textContent=Math.round(zoom*100)+'%'
  $('result').textContent='Улучшения'
- $('hint').textContent=selected?'Свойства':showingFeed?'К сети':'Все задачи'
- $('miniLabel').textContent=showingFeed?'Сеть':'Задачи'
+ $('hint').textContent=selected?'Свойства':focusedJob()?'Вся сеть':'Все задачи'
+ updateRail()
  $('miniPlate').textContent=s.unlocked+' из '+cameras.length
  $('miniPay').textContent=next?s.hits+' / '+next.need+' ✓':'Все открыты'
  $('swap').style.setProperty('--scan',(next?s.hits/next.need*100:100)+'%')
- if(showingFeed){paintMini();renderJobs()}
+ if(showingFeed)renderJobs()
  const chosen=focusedJob()
- const focus=chosen&&!showingFeed
+ const focus=chosen
  $('mission').classList.toggle('focused',!!focus)
  if(focus){
-  $('chapter').textContent='Показать всю сеть  ×'
-  $('title').textContent=cameras[expanded].name
+  $('chapter').textContent=paused?'Пауза':'Показать всю сеть  ×'
+  $('title').textContent=cameras[focusIndex].name
   $('goal').textContent=''
-  $('metrics').textContent=s.jobs[expanded].paused?'Задача на паузе':chosen.accuracy+'% · '+speedText(chosen.rate)+'/мин · '+usd(chosen.income)+'/мин'
+  $('metrics').textContent=chosen.accuracy+'% · '+speedText(chosen.rate)+'/мин · '+usd(chosen.income)+'/мин'
   $('fill').style.width=chosen.accuracy+'%'
  }
- let tip=chosen?'Откройте путь в сети, чтобы увидеть, как меняются точность и доход задачи.':'Коснитесь задачи, чтобы узнать, что мешает мне её выполнить.'
+ let tip='',step=''
  const bottleneck=flow.crowded.find(n=>!focus||chosen.ids.has(n.id))
- if(!showingFeed){
-  const i=focus?expanded:flow.jobs.findIndex((j,k)=>!s.jobs[k].paused&&(!j.rate||j.best.includes(null)))
+ {
+  const i=focus?focusIndex:flow.jobs.findIndex((j,k)=>(!j.rate||j.best.includes(null)))
   if(i>=0){
    const j=flow.jobs[i]
-   const step=!s.jobs[i].paused&&(!j.rate||j.best.includes(null))?nextLink(i):''
-   tip=(focus?'':cameras[i].name+' · ')+advice(i,j)+(step?' '+step:'')
-  }else tip=flow.rate?'Все навыки подключены. Усильте связи для роста точности.':'Все задачи на паузе. Возобновите любую в списке.'
-  if(bottleneck&&(!focus||!chosen.best.includes(null)))tip='Перегрузка · '+kinds[bottleneck.k]+' '+loadPercent(flow.traffic.get(bottleneck.id))+'. Откройте «Свойства» узла.'
+   step=(!j.rate||j.best.includes(null))?nextLink(i):''
+   tip=(focus?'':cameras[i].name+' · ')+advice(i,j)
+  }else tip=flow.rate?'Все навыки подключены. Усильте связи для роста точности.':'Соедините зрение с ядром.'
+  if(bottleneck&&!step)tip='Перегрузка · '+kinds[bottleneck.k]+' '+loadPercent(flow.traffic.get(bottleneck.id))+'. Откройте «Свойства» узла.'
  }
  if(selected)tip=nodeTip(selected)
- $('tip').classList.toggle('warning',!showingFeed&&!paused&&!!bottleneck&&(!selected||flow.crowded.includes(selected)))
+ if(selected||paused)step=''
+ $('tip').classList.toggle('warning',!step&&!paused&&!!bottleneck&&(!selected||flow.crowded.includes(selected)))
  if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
- $('tip').textContent=tip
+ const message=tip+(step?' <b>'+step+'</b>':'')
+ if($('tip').innerHTML!==message)$('tip').innerHTML=message
 }
 function advice(i,j){
- if(s.jobs[i].paused)return 'Я жду возобновления задачи.'
  if(!j.rate)return 'Сигнал от зрения не доходит до ядра.'
  const missing=cameras[i].skills.find((g,index)=>!j.best[index])
  if(missing){
@@ -1079,23 +1164,18 @@ function nextLink(i){
 function areaGuide(){
  modal('Навыки сети',s.nodes.map(n=>button(kinds[n.k]+' · '+n.lv+' ур.',details[n.k],'inspect(node('+n.id+'))')).join(''))
 }
-function focusedJob(){return flow?.jobs?.[expanded]}
+function focusedJob(){return flow?.jobs?.[focusIndex]}
 function clearFocus(){
- expanded=-1;clearSelection();refresh()
+ focusIndex=-1;clearSelection();refresh()
 }
 function streamHelp(){
  modal('Как устроена сеть','<p>Проведите пальцем от входа через навыки к ядру. Для парковки достаточно распознать номер. Чтобы открыть шлагбаум, передайте номер из распознавания в память, затем в логику и ядро. Сохраните короткий путь для парковки.</p>'+
  '<p>Каждая задача выбирает самый точный путь. Навыки дают очки в порядке, показанном в карточке. Неполный путь до ядра тоже работает. Лишние шаги занимают время.</p>'+
- '<p>Откройте задачу и нажмите «Показать путь». Зелёные узлы работают, оранжевые загружены более чем на 90%, красные перегружены. Остальные приглушены. Чтобы вернуться ко всей сети, коснитесь названия задачи вверху.</p>'+
- '<p>Каждый навык представлен одним узлом. Двойное касание усиливает его за $15. Чем выше уровень, тем больше звёзд внутри и больше кадров проходит за минуту. Видеокарта увеличивает входящий поток. При перегрузке можно приостановить одну из задач.</p>'+
+ '<p>Коснитесь значка справа или потяните панель влево. Выберите задачу и нажмите «Показать путь». Зелёные узлы работают, оранжевые загружены более чем на 90%, красные перегружены. Остальные приглушены. Чтобы вернуться ко всей сети, коснитесь названия задачи вверху.</p>'+
+ '<p>Каждый навык представлен одним узлом. Двойное касание усиливает его за $15. Чем выше уровень, тем больше звёзд внутри и больше кадров проходит за минуту. Видеокарта увеличивает входящий поток. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
+ '<p>Цвет искр соответствует значку задачи. Чем больше кадров проходит по связи за минуту, тем плотнее и быстрее поток. Красные сигналы скапливаются в очереди.</p>'+
  '<p>Касание линии отключает её, удержание удаляет, двойное касание усиливает за $15. Усиленная связь ускоряет обработку и повышает точность.</p>'+
  '<p>Доход за минуту зависит от скорости, точности и тарифа. Деньги поступают за верные ответы. «Запомнить» сохраняет показатели для сравнения.</p>'+button('Навыки сети','','areaGuide()'))
-}
-function toggleCamera(i){
- const job=s.jobs[i]
- job.paused=!job.paused
- if(job.paused)job.queue=0
- refresh();buzz()
 }
 function loadPanel(n){
  const m=flow.traffic.get(n.id)
@@ -1108,7 +1188,7 @@ function loadPanel(n){
   <div class="loadRow"><span>Поток / предел</span><b>${speedText(m.demand)} / ${m.limit} в мин</b></div>
   <div class="loadRow"><span>Входящих · ${incoming}</span><span>Исходящих · ${around(n.id).length-incoming}</span></div>
   ${rows}
-  ${jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+'Можно приостановить задачу в списке.</p>':''}
+  ${jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+'Попробуйте провести часть сигналов в обход этого узла.</p>':''}
  </section>`
 }
 function nodeTip(n){
@@ -1217,8 +1297,8 @@ function delta(before,after){
  if(after.error)return after.error
  if(streaming){
   if(focusedJob()){
-   const j=after.jobs[expanded]
-   return before.jobs[expanded].accuracy+'% → '+j.accuracy+'% · '+usd(j.income)+'/мин'
+   const j=after.jobs[focusIndex]
+   return before.jobs[focusIndex].accuracy+'% → '+j.accuracy+'% · '+usd(j.income)+'/мин'
   }
   if(!after.rate)return 'Нет пути к ядру'
   return usd(before.income)+' → '+usd(after.income)+'/мин · '+signed(tenth(after.income-before.income))
@@ -1261,14 +1341,14 @@ function evolution(){
 function confirmClear(){
  modal('Убрать все связи?','<p>Понадобится заново соединить узлы. Баланс и нейроны сохранятся.</p><button class="cta" onclick="clearEdges()">Сбросить связи</button>')
 }
-function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;if(showingFeed)swapScreens();dlg.close();clearSelection();refresh()}
+function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;if(showingFeed)closeDrawer();dlg.close();clearSelection();refresh()}
 function expand(){
  if(s.extra>=4||s.points<2){dlg.close();toast(s.extra>=4?'Лимит уже максимальный':'Нужно 2 искры');return}
  s.extra++;s.points-=2;dlg.close();refresh();buzz()
 }
 function newNode(){
  dlg.close()
- if(showingFeed)swapScreens()
+ if(showingFeed)closeDrawer()
  const {x,y}=vacant()
  const error=addNode(x,y)
  if(error)return toast(error)
@@ -1323,7 +1403,7 @@ function switchMode(){
 }
 function toggleSound(){sound=!sound;music(sound);save();menu()}
 function restart(){modal('Начать заново?','<p>Текущая сеть будет сброшена. Другие прототипы сохранятся.</p><button class="cta" onclick="reset()">Новая сеть</button>')}
-function reset(){expanded=-1;if(showingFeed)swapScreens();flow=null;s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
+function reset(){focusIndex=expanded=-1;if(showingFeed)closeDrawer();flow=null;s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
 async function installApp(){
  if(installPrompt){
   const event=installPrompt;installPrompt=null;dlg.close();await event.prompt();return
@@ -1573,7 +1653,7 @@ function frame(now){
    }
   }
  }
- if(!showingFeed&&(now-painted>30||drag||pinch)){draw(flow);painted=now}
+ if(now-painted>30||drag||pinch){draw(flow);painted=now}
  if(now-updated>100){if(drag?.mode!=='wire')$('preview').hidden=true;if(s.free)flow=signals();update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(frame)

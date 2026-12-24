@@ -1,2 +1,2 @@
 // Bump on every release. The game label and the offline cache share this version.
-const BRAIN_VERSION = '0.7.0'
+const BRAIN_VERSION = '0.8.0'

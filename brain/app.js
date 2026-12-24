@@ -98,8 +98,8 @@ function delta(before,after){
  if(after.error)return after.error
  if(streaming){
   if(focusedJob()){
-   const j=after.jobs[expanded]
-   return before.jobs[expanded].accuracy+'% → '+j.accuracy+'% · '+usd(j.income)+'/мин'
+   const j=after.jobs[focusIndex]
+   return before.jobs[focusIndex].accuracy+'% → '+j.accuracy+'% · '+usd(j.income)+'/мин'
   }
   if(!after.rate)return 'Нет пути к ядру'
   return usd(before.income)+' → '+usd(after.income)+'/мин · '+signed(tenth(after.income-before.income))
@@ -142,14 +142,14 @@ function evolution(){
 function confirmClear(){
  modal('Убрать все связи?','<p>Понадобится заново соединить узлы. Баланс и нейроны сохранятся.</p><button class="cta" onclick="clearEdges()">Сбросить связи</button>')
 }
-function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;if(showingFeed)swapScreens();dlg.close();clearSelection();refresh()}
+function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;if(showingFeed)closeDrawer();dlg.close();clearSelection();refresh()}
 function expand(){
  if(s.extra>=4||s.points<2){dlg.close();toast(s.extra>=4?'Лимит уже максимальный':'Нужно 2 искры');return}
  s.extra++;s.points-=2;dlg.close();refresh();buzz()
 }
 function newNode(){
  dlg.close()
- if(showingFeed)swapScreens()
+ if(showingFeed)closeDrawer()
  const {x,y}=vacant()
  const error=addNode(x,y)
  if(error)return toast(error)
@@ -204,7 +204,7 @@ function switchMode(){
 }
 function toggleSound(){sound=!sound;music(sound);save();menu()}
 function restart(){modal('Начать заново?','<p>Текущая сеть будет сброшена. Другие прототипы сохранятся.</p><button class="cta" onclick="reset()">Новая сеть</button>')}
-function reset(){expanded=-1;if(showingFeed)swapScreens();flow=null;s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
+function reset(){focusIndex=expanded=-1;if(showingFeed)closeDrawer();flow=null;s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
 async function installApp(){
  if(installPrompt){
   const event=installPrompt;installPrompt=null;dlg.close();await event.prompt();return
@@ -454,7 +454,7 @@ function frame(now){
    }
   }
  }
- if(!showingFeed&&(now-painted>30||drag||pinch)){draw(flow);painted=now}
+ if(now-painted>30||drag||pinch){draw(flow);painted=now}
  if(now-updated>100){if(drag?.mode!=='wire')$('preview').hidden=true;if(s.free)flow=signals();update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(frame)
