@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id),dlg=document.querySelector('dialog')
+$('version').textContent='v'+BRAIN_VERSION
 const key='living.network.1'
 let s=fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,pendingLink,holdTimer,lastTap,toastTimer,radialNode,installPrompt
 try{

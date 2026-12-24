@@ -1,5 +1,6 @@
-const prefix='living-neurons-',cacheName=prefix+'2'
-const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./style.css','./model.js','./sky.js','./app.js','../src/music.js']
+importScripts('./version.js')
+const prefix='living-neurons-',cacheName=prefix+BRAIN_VERSION
+const files=['./','./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./style.css','./version.js','./model.js','./sky.js','./app.js','../src/music.js']
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheName)
  await cache.addAll(files.map(url=>new Request(url,{cache:'reload'})))
