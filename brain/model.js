@@ -1,4 +1,4 @@
-// A small undirected network. Signals follow simple paths from a sensor to the core.
+// A small directed network. Signals follow simple paths from a sensor to the core.
 const kinds=['Зрение','Слух','Память','Логика','Ядро','Новый','Свет','Движение','Лица']
 const colors=['#57dfff','#ff996e','#72f4b7','#c59aff','#ffdb85','#e5ebff','#ff87bf','#a6da63','#8aa6ff']
 const details=[
@@ -12,18 +12,29 @@ const details=[
  'Сравнивает положение объектов в соседних кадрах.',
  'Выделяет черты лица для сравнения с памятью.'
 ]
-// Each pair specifies a source and a capability. Branches may share any part of a path.
+// Title, answer, base seconds, [sensor, skill, contribution], sample description.
 const tasks=[
- ['Прочитать цифры','4 8 7',80,[[0,2]],'Соедините глаз с памятью, затем память с ядром.'],
- ['Прочитать номер авто','А 487 КХ',84,[[0,2],[0,3]],'Сохраните память цифр. Добавьте логику для разбора номера.'],
- ['Прочитать номер ночью','А 487 КХ',88,[[0,2],[0,3],[0,6]],'Подключите розовый узел «Свет», чтобы различить цифры в темноте.'],
- ['Отследить авто на видео','КАМЕРА 04',90,[[0,2],[0,3],[0,6],[0,7]],'Сравните кадры с помощью узла «Движение».'],
- ['Узнать голос водителя','АННА',93,[[1,2],[1,3]],'Направьте звук в знакомые области памяти и логики. Зрение пока отдыхает.'],
- ['Сверить лицо и голос','СОВПАДЕНИЕ',96,[[0,2],[0,6],[0,8],[1,2],[1,3]],'Добавьте распознавание лица. Для сверки нужны и голос, и изображение.']
+ ['Прочитать цифры','4 8 7',9,[[0,2,54]],'На снимке три рукописные цифры. Сравните их форму с примерами из памяти.'],
+ ['Прочитать номер авто','А 487 КХ',12,[[0,2,23],[0,3,23]],'Буквы похожи на цифры. Логика проверяет формат номера, память узнаёт символы.'],
+ ['Прочитать номер ночью','А 487 КХ',15,[[0,2,16],[0,3,12],[0,6,23]],'Блики фар скрывают буквы. Восстановите контраст до распознавания.'],
+ ['Отследить авто на видео','КАМЕРА 04',18,[[0,2,10],[0,3,9],[0,6,10],[0,7,24]],'Тёмная машина пропадает между кадрами. Сравните её траекторию на соседних кадрах.'],
+ ['Узнать голос водителя','АННА',19,[[1,2,27],[1,3,26]],'Запись заглушает шум дороги. Очистите звук и сравните голос со знакомыми образцами.'],
+ ['Сверить лицо и голос','СОВПАДЕНИЕ',24,[[0,2,9],[0,6,9],[0,8,21],[1,2,11],[1,3,9]],'Ночная запись и звонок. Сопоставьте черты лица и голос с образцами одного человека.']
 ]
+function migrate(){
+ if(s.version===3)return
+ // Old undirected links have no intrinsic direction. Orient sources and sinks first.
+ for(const e of s.edges){
+  const a=node(e.a),b=node(e.b)
+  if(a.k===4||b.k<2)[e.a,e.b]=[e.b,e.a]
+ }
+ s.version=3;s.run=null
+ if(!s.won)s.accuracy=0
+ else s.reward=2
+}
 function fresh(){
  const layout=[[0,92,48],[1,268,48],[2,53,160],[3,307,160],[4,180,207],[3,102,288],[2,262,288],[5,180,108],[5,183,372]]
- return {version:2,nodes:layout.map(([k,x,y],id)=>({id,k,x,y,lv:1,xp:0})),edges:[],stage:0,points:2,age:0,accuracy:0,extra:0,serial:9,won:false,free:false}
+ return {version:3,nodes:layout.map(([k,x,y],id)=>({id,k,x,y,lv:1,xp:0})),edges:[],stage:0,points:2,age:0,accuracy:0,extra:0,serial:9,won:false,free:false}
 }
 const node=id=>s.nodes.find(n=>n.id===id)
 const edge=(a,b)=>s.edges.find(e=>e.a===a&&e.b===b||e.b===a&&e.a===b)
@@ -31,9 +42,12 @@ const around=id=>s.edges.filter(e=>e.a===id||e.b===id).map(e=>e.a===id?e.b:e.a)
 const capacity=()=>100+20*s.extra+10*s.stage
 function connect(a,b){
  if(a===b||!node(a)||!node(b))return 'Выберите другой нейрон'
+ if(node(a).k===4)return 'Ядро принимает сигнал. Проведите к нему.'
+ if(node(b).k<2)return 'Начните со зрения или слуха'
  const old=edge(a,b)
  if(old){
-  if(!old.sleep)return 'Связь уже есть'
+  if(!old.sleep&&old.a===a)return 'Связь уже есть'
+  old.a=a;old.b=b
   old.sleep=false;old.manual=true;old.idle=0;return ''
  }
  s.edges.push({a,b,w:.1,idle:0})
@@ -52,7 +66,8 @@ function fuse(a,b){
  const ids=[...new Set([...around(a.id),...around(b.id)])].filter(i=>i!==a.id&&i!==b.id)
  const links=ids.map(i=>{
   const pair=[edge(i,a.id),edge(i,b.id)].filter(Boolean)
-  return {...pair.sort((x,y)=>y.w-x.w)[0],a:b.id,b:i,sleep:pair.every(e=>e.sleep)}
+  const best=pair.sort((x,y)=>y.w-x.w)[0]
+  return {...best,a:best.a===i?i:b.id,b:best.b===i?i:b.id,sleep:pair.every(e=>e.sleep)}
  })
  s.edges=s.edges.filter(e=>![e.a,e.b].some(i=>i===a.id||i===b.id)).concat(links)
  s.nodes=s.nodes.filter(n=>n!==a);b.lv++;b.xp=0
@@ -82,7 +97,7 @@ function advance(){
  if(s.stage===tasks.length-1){s.free=true;s.points+=5}
  else s.stage++
  unlock()
- s.accuracy=0;s.won=false
+ s.accuracy=0;s.won=false;s.reward=0;s.run=null
 }
 function reinforce(e){
  if(e.w>=.999)return 'Связь уже максимальной силы'
@@ -90,45 +105,71 @@ function reinforce(e){
  s.points--;e.w=Math.min(1,e.w+.45);e.trained=true;e.idle=0
  return ''
 }
+const bandwidth=n=>n.lv+1
 function signals(){
  const goals=tasks[s.stage][3],best=goals.map(()=>null)
+ const sources=new Set(goals.map(g=>g[0])),reached=new Set()
  const live=new Set(),active=new Set(),adj=new Map(s.nodes.map(n=>[n.id,[]]))
- for(const e of s.edges)if(!e.sleep){
-  adj.get(e.a).push([node(e.b),e]);adj.get(e.b).push([node(e.a),e])
- }
- // Only complete sensor-to-core paths count. Prefer strong, compact paths.
+ for(const e of s.edges)if(!e.sleep)adj.get(e.a).push([node(e.b),e])
+ // Pick one useful path per skill. Duplicate skills never multiply the score.
  function visit(path,links,quality){
   const last=path.at(-1)
   if(last.k===4){
-   const score=quality/links.length-.12*(links.length-2)
-   goals.forEach(([source,k],i)=>{
-    if(source===path[0].k&&path.some(n=>n.k===k)&&(!best[i]||best[i].score<score))
+   const source=path[0].k
+   reached.add(source)
+   const score=quality/links.length-.18*(links.length-2)
+   goals.forEach(([sensor,k],i)=>{
+    if(sensor===source&&path.some(n=>n.k===k)&&(!best[i]||best[i].score<score))
      best[i]={score,links,path:path.map(n=>n.id)}
    })
    return
   }
   for(const [n,e] of adj.get(last.id)){
-   if(n.k<2||n.k===5||path.includes(n)||(links.length>=3&&n.k!==4))continue
+   if(n.k<2||n.k===5||path.includes(n)||(links.length>=4&&n.k!==4))continue
    visit([...path,n],[...links,e],quality+e.w+.1*(n.lv-1))
   }
  }
- for(const n of s.nodes)if(goals.some(g=>g[0]===n.k))visit([n],[],0)
- const found=best.filter(Boolean)
- for(const p of found)for(const e of p.links)live.add(e)
+ for(const n of s.nodes)if(sources.has(n.k))visit([n],[],0)
+ const found=best.filter(Boolean),used=new Set(found.flatMap(p=>p.links))
  for(const e of s.edges){
   if(e.sleep)continue
-  const a=node(e.a),b=node(e.b)
-  if(s.free||e.manual||(!e.trained&&(e.idle||0)<10)||
-   (a.k===5&&b.k<4)||(b.k===5&&a.k<4))live.add(e)
+  if(s.free||used.has(e)||e.manual||(!e.trained&&(e.idle||0)<10)||node(e.b).k===5)live.add(e)
  }
- for(const e of live){active.add(e.a);active.add(e.b)}
+ const counts=new Map()
+ for(const e of live)for(const id of [e.a,e.b]){
+  active.add(id);counts.set(id,(counts.get(id)||0)+1)
+ }
  const load=live.size*10+s.edges.filter(e=>e.trained&&!e.sleep&&!live.has(e)).length
- return {paths:found.map(p=>p.path),live,active,load,best,used:new Set(found.flatMap(p=>p.links))}
+ const excess=n=>Math.max(0,(counts.get(n.id)||0)-bandwidth(n))
+ const crowded=s.nodes.filter(excess)
+ const stress=crowded.reduce((v,n)=>v+excess(n),0)
+ const complete=reached.size===sources.size
+ const skills=goals.reduce((v,g,i)=>v+(best[i]?g[2]:0),0)
+ const paths=found.map(p=>p.path)
+ const sequence=paths.some(p=>p.some((id,i)=>[3,6,8].includes(node(id).k)&&p.slice(i+1).some(j=>node(j).k===2)))
+ const strength=[...used].reduce((v,e)=>v+e.w-.1,0)/(used.size||1)
+ const base=[40,40,36,34,34,30][s.stage]
+ const raw=base+skills+(sequence?8:0)+strength*6-stress*3
+ const accuracy=reached.size?Math.min(complete?100:45,Math.max(1,Math.round(raw))):0
+ const reward=accuracy>=90?3:accuracy>=70?2:accuracy>=50?1:0
+ const depth=Math.max(2,...paths.map(p=>p.length-1))
+ const branches=new Set(paths.map(p=>p[1])).size
+ const seconds=Math.max(5,Math.round(tasks[s.stage][2]*(1+.32*(depth-2)+.14*stress)*
+  Math.max(1,load/capacity())/(1+.3*Math.max(0,branches-1)+.35*strength)))
+ return {live,active,used,best,load,counts,crowded,accuracy,reward,seconds,ready:reached.size>0,complete}
 }
-function speed(flow){
- const strength=[...flow.used].reduce((v,e)=>v+e.w,0)/(flow.used.size||1)
- const bonus=[...flow.active].reduce((v,id)=>v+node(id).lv-1,0)
- return (7-.65*s.stage)*(1+strength*.65+bonus*.025)*Math.min(1,capacity()/Math.max(1,flow.load))
+function preview(a,b){
+ const original=s.edges
+ try{
+  s.edges=original.map(e=>({...e}))
+  const error=connect(a,b)
+  return error?{error}:signals()
+ }finally{s.edges=original}
+}
+function startRun(flow){
+ if(!flow.ready||s.won||s.run||s.free)return
+ const {seconds,accuracy,reward,load}=flow
+ s.run={seconds,accuracy,reward,load,elapsed:0}
 }
 function cluster(dt,flow){
  for(const e of flow.used){
@@ -144,7 +185,7 @@ function cluster(dt,flow){
  }
 }
 function train(dt,flow){
- if(s.won&&!s.free)return []
+ if(!s.free&&(!s.run||s.won))return []
  const changes=[]
  s.age+=dt
  for(const e of s.edges){
@@ -166,13 +207,13 @@ function train(dt,flow){
    n.xp=0;n.lv++;changes.push(kinds[n.k]+' · уровень '+n.lv)
   }
  }
- if(!s.free){
-  const task=tasks[s.stage],ratio=flow.paths.length/task[3].length
-  const confidence=[...flow.used].reduce((v,e)=>v+e.w,0)/(flow.used.size||1)
-  const ceiling=Math.min(task[2],ratio*(64+confidence*52))
-  if(s.accuracy<ceiling)s.accuracy=Math.min(ceiling,s.accuracy+dt*speed(flow))
-  else if(s.accuracy>ceiling)s.accuracy=Math.max(ceiling,s.accuracy-dt*4)
-  if(s.accuracy>=task[2]&&ratio===1){s.won=true;s.points+=2}
+ if(s.run){
+  const run=s.run
+  run.elapsed+=dt
+  if(run.elapsed>=run.seconds){
+   s.accuracy=run.accuracy;s.reward=run.reward;s.points+=run.reward
+   s.won=run.reward>0;s.run=null
+  }
  }
  return changes
 }

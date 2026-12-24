@@ -12,6 +12,7 @@ if(!s.version){
  for(const e of s.edges)e.trained=e.w>.2
  s.version=2
 }
+migrate()
 unlock()
 function save(){try{localStorage.setItem(key,JSON.stringify({s,sound,vibration}))}catch{}}
 function buzz(ms=18){if(vibration&&navigator.vibrate)navigator.vibrate(ms)}
@@ -41,51 +42,75 @@ function modal(title,html){
 }
 function button(title,desc,action){return `<button class="choice" onclick="${action}">${title}${desc?'<span>'+desc+'</span>':''}</button>`}
 function update(){
- tips()
- const task=tasks[s.stage]
- $('links').textContent='⚡ '+flow.load+' / '+capacity()+(flow.load>capacity()?' · замедление':'')
- $('links').style.color=flow.load>capacity()?'#ffa58a':''
- $('goal').textContent=s.free?'∞':Math.floor(s.accuracy)+' / '+task[2]+'%'
- $('fill').style.width=(s.free?100:100*s.accuracy/task[2])+'%'
- const visible=Math.floor(task[1].length*s.accuracy/task[2]+.0001)
- $('result').textContent=s.free?'Свободная сеть':s.won?'✓ '+task[1]:'Ответ · '+[...task[1]].map((v,i)=>i<visible||v===' '?v:'?').join('')
+ const task=tasks[s.stage],run=s.run
+ const view=run||flow,accuracy=s.won?s.accuracy:view.accuracy
+ const stars=s.won?s.reward:view.reward
+ $('links').textContent='⚡ '+view.load+' / '+capacity()
+ $('links').style.color=view.load>capacity()?'#ffa58a':''
+ $('goal').textContent=s.free?'∞':'★'.repeat(stars)+'☆'.repeat(3-stars)
+ $('metrics').textContent=s.free?'Свободная сеть':(s.won?'Итог':run?'Обучение':'Точность')+' · '+accuracy+'%'+(s.won?'':run?' · осталось '+Math.ceil(run.seconds-run.elapsed)+' с':flow.ready?' · '+flow.seconds+' с':'')
+ $('fill').style.width=(s.free?100:run?run.elapsed/run.seconds*100:accuracy)+'%'
+ $('result').textContent=s.free?'Свободный режим':s.won?'✓ '+task[1]:run?'Остановить':paused?'Продолжить':'Запустить обучение'
+ $('result').disabled=s.free||(!paused&&!run&&!s.won&&!flow.ready)
+ $('result').classList.toggle('stop',!!run)
  $('zoom').textContent=Math.round(zoom*100)+'%'
+ tips()
 }
 function refresh(){
  flow=signals()
  $('pause').innerHTML=icon(paused?'play':'pause')
  $('balance').textContent=s.points+' ✦'
  $('chapter').textContent=s.free?'Песочница':'Опыт 0'+(s.stage+1)+' / 0'+tasks.length
-
- $('title').textContent=s.free?'Свободное обучение':tasks[s.stage][0]
-
+ $('title').textContent=tasks[s.stage][0]
  $('hint').classList.toggle('active',s.won||!!selected)
- $('hint').textContent=s.won?'Дальше →':selected?'Свойства':s.free?'Правила':'Подсказка'
+ $('hint').textContent=s.won?'Дальше →':selected?'Свойства':s.free?'Правила':'Задача'
+ for(const id of ['evolve','add','balance'])$(id).disabled=!!s.run||s.won
  $('targets').innerHTML=s.nodes.map(n=>`<button id="node${n.id}" aria-label="${kinds[n.k]}, уровень ${n.lv}" onclick="if(event.detail===0)tap(node(${n.id}))"></button>`).join('')
  update();save()
 }
 function tips(){
- const task=tasks[s.stage]
- let tip=task[4]
- if(!s.stage)tip=s.edges.some(e=>!e.sleep&&[e.a,e.b].includes(0)&&[e.a,e.b].some(i=>node(i).k===2))?'От этой же памяти проведите линию к золотому ядру.':'Проведите от голубого глаза к зелёной памяти.'
- if(flow.paths.length===task[3].length)tip=flow.load>capacity()?'Перегрузка. Коснитесь лишней связи, чтобы усыпить её.':'Сеть обучается. Удерживайте связь для удаления.'
- else if(s.stage){
-  const [source,k]=task[3][flow.best.indexOf(null)]
-  tip='Подключите навык · '+[source,k,4].map(i=>kinds[i]).join(' → ')
- }
- if(s.free)tip='Экспериментируйте со связями. Удерживайте нейрон для перемещения.'
- if(selected)tip=kinds[selected.k]+' · ур. '+selected.lv+' · '+around(selected.id).length+' связей. '+details[selected.k]
- if(s.won)tip='Результат подтверждён. Получено 2 искры на развитие сети.'
+ const goals=tasks[s.stage][3]
+ const missing=goals.filter((g,i)=>!flow.best[i]).sort((a,b)=>b[2]-a[2])[0]
+ let tip=flow.reward===3?'Отличный прогноз. Запустите обучение, чтобы получить 3 искры.':'Навыки подключены. Попробуйте поставить логику перед памятью.'
+ if(missing)tip=kinds[missing[0]]+' → '+kinds[missing[1]]+' → Ядро · навык даёт +'+missing[2]+' п. п. Можно добавить другие узлы.'
+ if(!s.stage&&!flow.best[0])tip=s.edges.some(e=>!e.sleep&&e.a===0&&node(e.b).k===2)?'Теперь проведите от этой памяти к золотому ядру.':'Проведите от голубого глаза к зелёной памяти.'
+ if(s.stage===5&&!flow.complete)tip='В ядро должны прийти и изображение, и звук.'
+ if(flow.crowded.length)tip='Перегрузка · '+kinds[flow.crowded[0].k]+'. Усильте узел или усыпите лишнюю связь.'
+ if(flow.load>capacity())tip='Не хватает мощности. Усыпите лишние связи или купите мощность.'
+ if(flow.ready&&!flow.reward)tip='Провал ниже 50%. '+tip
+ if(selected)tip=kinds[selected.k]+' · нагрузка '+(flow.counts.get(selected.id)||0)+'/'+bandwidth(selected)+'. '+details[selected.k]
+ if(s.free)tip='Экспериментируйте со связями. Направление задаёт ваш жест.'
+ if(s.run)tip='Обучение запущено. Чтобы изменить сеть, остановите запуск.'
+ if(s.won)tip='Результат подтверждён. Награда · '+s.reward+' ✦'
  if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
  if($('tip').textContent!==tip)$('tip').textContent=tip
 }
 function help(){
  const [name,,,goals,hint]=tasks[s.stage]
- const rows=goals.map(([a,b],i)=>'<p>'+(flow.best[i]?'✓ ':'○ ')+[a,b,4].map(k=>'<b style="color:'+colors[k]+'">'+kinds[k]+'</b>').join(' → ')+'</p>').join('')
- modal(name,'<p>'+hint+'</p>'+rows+'<p>Каждая строка показывает нужный навык. Можно провести сигнал через несколько навыков подряд или собрать параллельные ветви. До ядра помещаются три промежуточных узла.</p>'+button('Жесты и мощность','','instructions()'))
+ const rows=goals.map(([a,b,w],i)=>'<p>'+(flow.best[i]?'✓ ':'○ ')+kinds[a]+' · <b style="color:'+colors[b]+'">'+kinds[b]+'</b> · +'+w+' п. п.</p>').join('')
+ modal(name,'<p>'+hint+'</p><b>Вклад в точность</b>'+rows+'<p>Начните со зрения или слуха и доведите сигнал до ядра. Учитывается лучший путь для каждого навыка. Повторы не дают очков.</p><p>Логика, свет или лица перед памятью дают +8 п. п. Параллельные ветви ускоряют обработку. Допустимо до четырёх промежуточных узлов.</p><p>От 50% — 1 ✦ · от 70% — 2 ✦ · от 90% — 3 ✦. Ниже 50% можно повторить опыт без награды.</p>'+button('Жесты и мощность','','instructions()'))
+}
+function delta(before,after){
+ if(after.error)return after.error
+ const diff=after.accuracy-before.accuracy
+ const time=after.seconds-before.seconds
+ const sign=n=>(n>0?'+':'')+n
+ if(!after.ready)return before.ready?'Путь к ядру потерян':'Продолжите путь к ядру'
+ if(!before.ready)return 'Точность '+after.accuracy+'% · '+after.seconds+' с'
+ if(!diff&&!time)return 'Прогноз без изменений'
+ return sign(diff)+' п. п. · '+after.accuracy+'% · '+(before.ready?sign(time):after.seconds)+' с'
+}
+function showPreview(){
+ const el=$('preview')
+ const target=drag?.mode==='wire'&&drag.target
+ el.hidden=!target
+ if(!target)return
+ const next=preview(drag.n.id,target.id)
+ el.textContent=delta(flow,next)
+ el.style.color=next.error||next.accuracy<flow.accuracy?'#ffa39d':next.accuracy>flow.accuracy?'var(--mint)':'var(--gold)'
 }
 function instructions(){
- modal('Управление',`<p>Проведите от нейрона к нейрону. Можно также коснуться их по очереди.</p>
+ modal('Управление',`<p>Сигнал идёт по стрелке от первого узла ко второму. Проведите в обратную сторону между навыками, чтобы развернуть связь. Зрение и слух только отправляют сигнал, ядро только принимает. Можно также коснуться двух узлов по очереди.</p><p>У узла первого уровня два активных соединения. За каждое лишнее сеть теряет 3 п. п. точности и работает медленнее. Каждый уровень добавляет одно соединение.</p>
  <p>Коснитесь линии, чтобы усыпить или включить её. Двойное касание укрепляет связь за 1 ✦. Удерживайте линию полсекунды для удаления.</p>
  <p style="color:#76ffe1">Зелёная · активна, 10 ⚡</p><p style="color:#82abff">Синяя · обучена, 1 ⚡</p><p>Пунктир · спит, 0 ⚡. Ненужные линии со временем исчезают. Обученные сохраняются дольше и возвращаются в работу сами. Усыплённые вручную нужно включить касанием.</p>
  <p>Сильные связи ускоряют обучение. При перегрузке обучение замедляется. За каждый опыт спонсор даёт ещё 10 ⚡.</p>
@@ -118,7 +143,7 @@ function inspect(n,linksOnly=false){
  const specialize=n.k===5?button('Сделать памятью','','specialize('+n.id+',2)')+button('Сделать логикой','','specialize('+n.id+',3)'):''
  const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(id).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
  if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
- modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+around(n.id).length+' связей'+(n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button('Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+ modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p><p>'+'Нагрузка · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>'+specialize+(n.lv<3?button('Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
 function removeLink(a,b){disconnect(edge(a,b));dlg.close();clearSelection();refresh();buzz()}
@@ -136,9 +161,17 @@ function next(){
 function victory(){
  clearSelection();refresh();chime();buzz([30,50,30])
  const end=s.stage===tasks.length-1
- modal(end?'Разум пробудился':'Опыт завершён',`<p>${tasks[s.stage][0]} · ${tasks[s.stage][2]}%</p><h2 style="color:var(--mint)">${tasks[s.stage][1]}</h2>
- <p>+2 ✦ ${end?'':'· +10 ⚡'} · ${s.nodes.length} нейронов · ${s.edges.length} связей</p>
+ modal(end?'Разум пробудился':'Опыт завершён',`<p>${tasks[s.stage][0]} · ${s.accuracy}%</p><h2 style="color:var(--mint)">${tasks[s.stage][1]}</h2>
+ <p>+${s.reward} ✦ ${end?'':'· +10 ⚡'} · ${s.nodes.length} нейронов · ${s.edges.length} связей</p>
  <button class="cta" onclick="next()">${end?'Свободный режим':'Дальше · '+tasks[s.stage+1][0]}</button>`)
+}
+$('result').onclick=()=>{
+ if(s.won)return next()
+ if(paused){paused=false;refresh();return}
+ cancelGesture();clearSelection()
+ if(s.run){s.run=null;toast('Запуск остановлен')}
+ else startRun(signals())
+ refresh()
 }
 function menu(){
  modal('Живой мозг · v'+BRAIN_VERSION,button('Как играть','Жесты и обучение','instructions()')+
@@ -224,11 +257,11 @@ function link(a,b){
  const err=connect(a.id,b.id)
  clearSelection()
  if(err)toast(err)
- else{buzz();pop(b);if(playing)tone(68+b.k*2,ac.currentTime,.4,.055)}
+ else{buzz();pop(b);toast(delta(flow,signals()));if(playing)tone(68+b.k*2,ac.currentTime,.4,.055)}
  refresh()
 }
 function tap(n){
- if(paused||s.won)return
+ if(paused||s.won||s.run)return
  if(lastTap?.id===n.id&&performance.now()-lastTap.time<330){upgrade(n);return}
  if(selected&&selected!==n){link(selected,n);return}
  selected=n;lastTap={id:n.id,time:performance.now()};refresh()
@@ -276,7 +309,7 @@ function tapLink(e){
 }
 field.addEventListener('contextmenu',e=>e.preventDefault())
 field.addEventListener('pointerdown',e=>{
- if(e.target.closest('#radial')||paused||s.won||e.button!==0)return
+ if(e.target.closest('#radial')||paused||s.won||s.run||e.button!==0)return
  e.preventDefault();field.setPointerCapture(e.pointerId)
  const p=local(e);fingers.set(e.pointerId,p)
  clearTimeout(holdTimer)
@@ -309,13 +342,16 @@ field.addEventListener('pointermove',e=>{
  if(dist(drag.start,p)>8){
   clearTimeout(holdTimer)
   if(drag.mode==='line')drag.mode='pan'
-  if(drag.mode==='press')drag.mode='wire'
+  if(drag.mode==='press'){drag.mode='wire';$('toast').textContent=''}
   if(drag.mode==='held'){closeRadial();drag.mode='move'}
  }
  if(drag.mode==='pan'){
   pan={x:drag.origin.x+p.x-drag.start.x,y:drag.origin.y+p.y-drag.start.y};panLimit()
  }
- if(drag.mode==='wire'||drag.mode==='move')drag.target=hit(p,drag.n,drag.mode==='wire'?10:2)
+ if(drag.mode==='wire'||drag.mode==='move'){
+  const target=hit(p,drag.n,drag.mode==='wire'?10:2)
+  if(target!==drag.target){drag.target=target;showPreview()}
+ }
 })
 field.addEventListener('pointerup',e=>{
  if(!fingers.delete(e.pointerId))return
@@ -328,6 +364,7 @@ field.addEventListener('pointerup',e=>{
  if(mode==='press')tap(n)
  if(mode==='pan'&&dist(p,start)<8){clearSelection();refresh()}
  if(mode==='wire'){
+  showPreview()
   const end=hit(p,n,10)
   if(end)link(n,end)
   else toast('Доведите линию до другого нейрона')
@@ -362,15 +399,19 @@ function frame(now){
  const dt=clamp((now-last)/1000,0,.12);last=now
  if(!paused&&!document.hidden&&!dlg.open){
   t+=dt
-  if(!s.won){
+  if(s.run||s.free){
    if(!drag&&!pinch&&!selected&&!pendingLink)cluster(dt,flow)
    const changes=train(dt,flow)
    if(changes.length){refresh();toast(changes.join(' · '))}
    if(s.won){cancelGesture();victory()}
+   else if(!s.free&&!s.run){
+    refresh()
+    modal('Точность · '+s.accuracy+'%', '<p>Нужно хотя бы 50%. Измените путь сигнала и повторите опыт. Искры не списаны.</p>'+button('Разобрать задачу','','help()'))
+   }
   }
  }
  if(now-painted>30||drag||pinch){draw(flow);painted=now}
- if(now-updated>150){flow=signals();update();updated=now}
+ if(now-updated>100){if(drag?.mode!=='wire')$('preview').hidden=true;if(s.free)flow=signals();update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(frame)
 }

@@ -130,7 +130,7 @@ function wire(points,color,weight,active){
  ctx.globalAlpha=active?.14:.06;pathLine(points,g,8+weight*4)
  ctx.globalAlpha=active?.92:.52;pathLine(points,g,1.3+weight*2.4)
  ctx.globalAlpha=1
- if(!active)return
+ if(!active||(!s.run&&!s.free))return
  for(let j=0;j<2;j++){
   const f=(t*.72+j*.5)%1*(points.length-1),i=Math.floor(f)
   const a=points[i],b=points[i+1],x=a.x+(b.x-a.x)*(f-i),y=a.y+(b.y-a.y)*(f-i)
@@ -183,6 +183,13 @@ function neuron(n,active,target){
  ctx.strokeText(label,0,r+17);ctx.fillStyle='#f8fbff';ctx.fillText(label,0,r+17)
  ctx.restore()
 }
+function arrow(points,color){
+ const p=points[10],q=points[11]
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(q.y-p.y,q.x-p.x))
+ ctx.beginPath();ctx.moveTo(-5,-6);ctx.lineTo(5,0);ctx.lineTo(-5,6)
+ ctx.lineJoin='round';stroke('#090f28',6);stroke(color,2.8)
+ ctx.restore()
+}
 function draw(flow){
  ctx.clearRect(0,0,W,H)
  for(const [x,y,z] of dust){
@@ -192,12 +199,13 @@ function draw(flow){
  ctx.globalAlpha=1
  for(const e of [...s.edges].sort((a,b)=>Number(flow.live.has(a))-Number(flow.live.has(b)))){
   const points=trace(e)
-  if(flow.paths.some(path=>path.includes(e.b)&&path.indexOf(e.a)===path.indexOf(e.b)+1))points.reverse()
+
   if(flow.live.has(e))wire(points,'#54ffcc',e.w,true)
   else if(e.trained&&!e.sleep)wire(points,'#438aff',e.w,false)
   else{
    ctx.setLineDash([4,6]);pathLine(points,'#b7c6f97a',1.3);ctx.setLineDash([])
   }
+  arrow(points,flow.live.has(e)?'#8dffe1':e.sleep?'#9dabc0':'#97baff')
  }
  if(drag?.mode==='wire')wire([position(drag.n),drag.target?position(drag.target):drag.p],colors[drag.n.k],.3,true)
  if(drag?.mode==='line'){
@@ -206,7 +214,14 @@ function draw(flow){
   ctx.beginPath();ctx.arc(start.x,start.y,18,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,(performance.now()-drag.since)/550))
   stroke('#ff819d',3)
  }
- for(const n of s.nodes)neuron(n,flow.active.has(n.id),drag?.target)
+ for(const n of s.nodes){
+  neuron(n,flow.active.has(n.id),drag?.target)
+  if(flow.crowded.includes(n)){
+   const p=position(n),r=(n.k===4?26:20)*clamp(base*zoom,.74,2.4)
+   dot(p.x+r,p.y-r,8,'#ff946d')
+   ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#10122a';ctx.fillText('!',p.x+r,p.y-r+4)
+  }
+ }
  flash=flash.filter(f=>t-f.ts<.65)
  for(const f of flash){
   const v=(t-f.ts)/.65
