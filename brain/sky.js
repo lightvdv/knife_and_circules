@@ -181,8 +181,8 @@ function statusRing(n,r,c,m){
   }
  }
  ctx.font='bold 10px system-ui';ctx.textAlign='center'
- if((portal||end||jam)&&ctx.globalAlpha===1){
-  const role=portal?'ВХОД':end?'ВЫХОД':''
+ if((portal||end||jam)&&ctx.globalAlpha===1&&!(s.stream&&drag?.mode==="wire")){
+  const role=portal?'ВХОД':end?(s.stream?'АВТО':'ВЫХОД'):''
   const load=m?loadPercent(m):(flow.counts.get(n.id)||0)+'/'+bandwidth(n)
   const text=jam?(role?role+' · ':'')+load:role
   const w=ctx.measureText(text).width+12
@@ -272,6 +272,47 @@ function starGroup(r,level,c){
   ctx.closePath();ctx.fillStyle='white';ctx.fill();ctx.restore()
  }
 }
+function actionLabel(a,b){
+ const from=a.k
+ if(b.k===4)return 'Автоматически'
+ if(b.k===2)return ({0:'Запомнить кадр',1:'Сверить голос',8:'Сверить номер',3:'Запомнить выбор',6:'Запомнить детали',7:'Запомнить прогноз'})[from]
+ if(b.k===3)return ({0:'Оценить кадр',1:'Оценить звук',2:'Решить по базе',7:'Оценить риск'})[from]||'Принять решение'
+ if(b.k===8)return from===2?'Узнать образец':from===1?'Разобрать звук':'Прочитать номер'
+ if(b.k===6)return from===1?'Выделить голос':'Найти детали'
+ if(b.k===7)return 'Предсказать путь'
+ return ''
+}
+function previewLabel(n,r,c){
+ if(!s.stream||drag?.mode!=='wire'||n===drag.n||isInput(n)||drag.n.k===4)return false
+ const old=edge(drag.n.id,n.id)
+ if(n.k===4||old&&!old.sleep&&old.a===drag.n.id)return true
+ const compact=sideways?H<340:W<310
+ const text=compact?({2:drag.n.k===8?'Сверить':'Запомнить',3:'Решить',8:'Распознать',6:'Выделить',7:'Предсказать'})[n.k]:actionLabel(drag.n,n)
+ if(!text)return false
+ const {x,y}=position(n)
+ const w=ctx.measureText(text).width+10
+ const left=clamp(x-w/2,2,W-w-2)-x
+ const top=clamp(sideways&&y<H*.4||y+r+27>=H?-r-26:r+6,2-y,H-y-21)
+ ctx.beginPath();ctx.roundRect(left,top,w,19,6)
+ ctx.fillStyle='#09132cf5';ctx.fill();stroke(c+'b0',1)
+ ctx.fillStyle='white';ctx.fillText(text,left+w/2,top+13)
+ return true
+}
+const outputLines=new Map()
+function drawOutputs(flow){
+ for(const id of flow.outputs){
+  if(focusedJob()&&!focusedJob().ids.has(id))continue
+  if(!outputLines.has(id))outputLines.set(id,{a:id,b:4})
+  const points=trace(outputLines.get(id))
+  const active=flow.active.has(id)
+  const speed=.46+Math.min(1.2,flow.traffic.get(id).demand/120)
+  pathLine(points,active?'#ffdc8570':'#ffe6ab36',1.25)
+  const f=((t*speed+id*.34)%1)*20,i=Math.floor(f)
+  const a=points[i],b=points[i+1]
+  const x=a.x+(b.x-a.x)*(f-i),y=a.y+(b.y-a.y)*(f-i)
+  halo(x,y,9,'#ffca5680');dot(x,y,active?2:1.3,'#ffe69e')
+ }
+}
 function neuron(n,active,target){
  const m=flow.traffic?.get(n.id),jam=m?.ratio>1
  const pulse=jam?1+.045*Math.sin(t*8)+.025*Math.cos(t*13):1+.02*Math.sin(t*3+n.id)
@@ -323,8 +364,18 @@ function neuron(n,active,target){
  statusRing(n,r,c,m)
  ctx.font='600 '+clamp(12*sz,11,15)+'px system-ui';ctx.textAlign='center'
  ctx.lineWidth=4;ctx.strokeStyle='#080b1dee';ctx.lineJoin='round'
+ if(previewLabel(n,r,c)){ctx.restore();return}
+ if(flow.combined?.has(n.id)){
+  ctx.save();ctx.rotate(t*.85)
+  for(let i=0;i<2;i++){
+   ctx.rotate(Math.PI)
+   ctx.beginPath();ctx.arc(0,0,r+10,-.64,.64);stroke('#ffda86',1.6)
+   halo(r+10,0,10,'#ffb940bd');dot(r+10,0,2.5,'#fff9be')
+  }
+  ctx.restore()
+ }
  const compact=sideways&&W<365
- const label=kinds[n.k]+(n.lv>1&&!compact?' '+n.lv:'')
+ const label=(flow.combined?.has(n.id)?'✦ ':'')+kinds[n.k]+(n.lv>1&&!compact?' '+n.lv:'')
  if(dim)ctx.globalAlpha=.64
  const offset=clamp(x+(compact&&n.k===8?10:0),ctx.measureText(label).width/2+4,W-ctx.measureText(label).width/2-4)-x
  ctx.strokeText(label,offset,r+17);ctx.fillStyle='#f8fbff';ctx.fillText(label,offset,r+17)
@@ -337,6 +388,7 @@ function draw(flow){
   dot((W+x+pan.x*.08)%W,(H+y+pan.y*.08)%H,1,'#d4eeff')
  }
  ctx.globalAlpha=1
+ if(s.stream)drawOutputs(flow)
  for(const e of [...s.edges].sort((a,b)=>Number(flow.live.has(a))-Number(flow.live.has(b)))){
   const points=trace(e)
 

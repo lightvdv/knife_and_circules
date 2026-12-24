@@ -227,3 +227,7 @@ dialog:has(#pc) h2{display:flex;align-items:center;flex:1;justify-content:space-
  #buyPart{padding-block:9px;margin:5px 0}
 }
 @media(prefers-reduced-motion:reduce){.computer .rotor,.installed .partSelect[aria-pressed=true]{animation:none}}
+.stream #preview{white-space:pre-line;line-height:1.4;box-shadow:0 4px 18px #040716aa;border-color:#6b80a5;z-index:2}
+.stream #preview.below{top:auto;bottom:7px}
+@media(orientation:landscape){.stream #preview,.stream #preview.below{position:fixed;top:3px;bottom:auto;max-width:96vw;line-height:1.25;font-size:12px;padding:5px 12px;z-index:10}}
+.combo{background:#372e33;border:1px solid #71583a;color:#ffde9d;font-size:12px;font-weight:600;line-height:1.5;margin:8px 0;border-radius:10px;padding:8px 10px}

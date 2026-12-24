@@ -59,7 +59,11 @@ function update(){
 }
 function refresh(changedLink){
  const nextFlow=signals()
- if(streaming&&changedLink&&flow)incomeFloat(changedLink,tenth(nextFlow.income-flow.income))
+ if(streaming&&changedLink&&flow){
+  const combined=[...nextFlow.combined].find(id=>!flow.combined.has(id))
+  if(combined!==undefined)pop(node(combined))
+  incomeFloat(changedLink,tenth(nextFlow.income-flow.income),combined!==undefined)
+ }
  if(streaming)rememberChange(flow,nextFlow)
  flow=nextFlow
  $('pause').innerHTML=icon(paused?'play':'pause')
@@ -97,12 +101,15 @@ function help(){
 function delta(before,after){
  if(after.error)return after.error
  if(streaming){
-  if(focusedJob()){
-   const j=after.jobs[focusIndex]
-   return before.jobs[focusIndex].accuracy+'% → '+j.accuracy+'% · '+usd(j.income)+'/мин'
-  }
-  if(!after.rate)return 'Нет пути к ядру'
-  return usd(before.income)+' → '+usd(after.income)+'/мин · '+signed(tenth(after.income-before.income))
+  const gain=tenth(after.income-before.income)
+  const i=after.jobs.reduce((best,j,k)=>{
+   const change=x=>Math.abs(after.jobs[x].accuracy-before.jobs[x].accuracy)
+   return change(k)>change(best)?k:best
+  },0)
+  const j=after.jobs[i],old=before.jobs[i]
+  const bonus=after.jobs.some((job,k)=>job.synergy&&!before.jobs[k].synergy)
+  const result=old.accuracy!==j.accuracy?cameras[i].name+' · '+old.accuracy+'% → '+j.accuracy+'%':'Точность без изменений'
+  return result+'\n'+(bonus?'✦ Синергия · ':'')+usd(after.income)+'/мин ('+(gain?signed(gain):'±$0')+')'
  }
  const diff=after.accuracy-before.accuracy
  const time=after.seconds-before.seconds
@@ -118,13 +125,16 @@ function showPreview(){
  el.hidden=!target
  if(!target)return
  const next=preview(drag.n.id,target.id)
- el.textContent=delta(flow,next)
+ if(streaming){
+  el.classList.toggle('below',position(target).y<H/2)
+  el.textContent=next.error||(sideways?'':actionLabel(drag.n,target)+'\n')+delta(flow,next)
+ }else el.textContent=delta(flow,next)
  const metric=streaming?'income':'accuracy'
  el.style.color=next.error||next[metric]<flow[metric]?'#ffa39d':next[metric]>flow[metric]?'var(--mint)':'var(--gold)'
 }
 function instructions(){
  if(streaming)return streamHelp()
- modal('Управление',`<p>Сигнал идёт по стрелке от первого узла ко второму. Проведите в обратную сторону между навыками, чтобы развернуть связь. Зрение и слух только отправляют сигнал, ядро только принимает. Можно также коснуться двух узлов по очереди.</p><p>У узла первого уровня два активных соединения. За каждое лишнее сеть теряет 3 п. п. точности и работает медленнее. Каждый уровень добавляет одно соединение.</p>
+ modal('Управление',`<p>Искры движутся от первого узла ко второму. Проведите в обратную сторону между навыками, чтобы развернуть связь. Зрение и слух только отправляют сигнал, ядро только принимает. Можно также коснуться двух узлов по очереди.</p><p>У узла первого уровня два активных соединения. За каждое лишнее сеть теряет 3 п. п. точности и работает медленнее. Каждый уровень добавляет одно соединение.</p>
  <p>Коснитесь линии, затем выберите действие. Можно усилить связь за 1 ✦, отключить, включить или удалить её.</p>
  <p style="color:#76ffe1">Зелёная · активна, 10 ⚡</p><p style="color:#82abff">Синяя · обучена, 1 ⚡</p><p>Пунктир · спит, 0 ⚡. Ненужные линии со временем исчезают. Обученные сохраняются дольше и возвращаются в работу сами. Отключённые вручную связи можно включить в меню линии.</p>
  <p>Сильные связи ускоряют обучение. При перегрузке обучение замедляется. За каждый опыт спонсор даёт ещё 10 ⚡.</p>

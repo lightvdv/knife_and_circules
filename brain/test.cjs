@@ -96,15 +96,14 @@ function checkStream(){
  assert.ok(s.jobs.slice(0,2).every(j=>j.done===1))
  assert.equal(s.points,0)
  assert.equal(jobIssue(0,first.jobs[0]),'Ошибка в последнем ответе')
- assert.equal(nextLink(1),'Распознавание → Память')
- connect(8,2);connect(2,4)
+ assert.equal(nextLink(1),'Зрение → Память')
+ connect(8,2)
  const memory=signals()
  assert.equal(memory.jobs[1].accuracy,68)
  assert.ok(advice(1,memory.jobs[1]).includes('шлагбаум'))
+ const predicted=preview(2,3)
+ assert.equal(s.edges.length,2)
  connect(2,3)
- const predicted=preview(3,4)
- assert.equal(s.edges.length,5)
- connect(3,4)
  const complete=signals()
  assert.equal(complete.jobs[1].accuracy,96)
  assert.equal(complete.income,predicted.income)
@@ -146,10 +145,10 @@ function checkStream(){
  assert.equal(s.points,cash)
  // One graph can serve all eight customers without changing or duplicating nodes.
  const id=k=>s.nodes.find(n=>n.k===k).id
- for(const [a,b] of [[0,6],[6,8],[8,7],[7,4],[7,3],[1,2]])assert.equal(connect(id(a),id(b)),'')
+ for(const [a,b] of [[0,6],[6,8],[8,7],[7,3],[1,2]])assert.equal(connect(id(a),id(b)),'')
  assert.ok(connect(2,id(1)))
  const all=signals()
- assert.ok(all.jobs.every(j=>j.accuracy===96&&j.eligible&&j.income>0))
+ assert.ok(all.jobs.every(j=>j.accuracy>=96&&j.eligible&&j.income>0))
  assert.ok(all.jobs[6].ids.has(id(1)))
  assert.ok(!all.jobs[4].ids.has(3))
  assert.ok(all.jobs[7].ids.has(3))
@@ -157,10 +156,10 @@ function checkStream(){
  const before=s.done
  tickStream(100,signals(),()=>0)
  assert.equal(before,s.done)
- // Wrong order should lose the decision bonus.
- for(const [a,b] of [[0,8],[8,3],[3,2],[2,4]])connect(a,b)
- assert.equal(signals().jobs[1].accuracy,68)
- assert.equal(nextLink(1),'Распознавание → Память')
+ // Each connected skill contributes, even when the order changes.
+ for(const [a,b] of [[0,8],[8,3],[3,2]])connect(a,b)
+ assert.equal(signals().jobs[1].accuracy,96)
+ assert.equal(nextLink(1),'')
  s=newStream();delete s.jobs
  Object.assign(s,{unlocked:3,stage:3,progress:.62,hits:18,points:80})
  prepareStreams()
@@ -175,10 +174,11 @@ function checkMigration(){
  s.serial=14;s.hits=3000;s.points=50;s.gpu=4;s.jobs[3].earned=135
  node(2).lv=3;node(9).lv=2
  s.edges=[]
- connect(0,2);connect(2,4);connect(0,9);connect(9,4);connect(12,3)
+ connect(0,2);connect(0,9);connect(12,3)
+ s.edges.push({a:2,b:4,w:.55},{a:9,b:4,w:.1})
  edge(0,9).w=1;edge(12,3).w=.55
  prepareStreams()
- assert.equal(s.points,125)
+ assert.equal(s.points,140)
  assert.equal(s.nodes.length,8)
  assert.equal(node(2).lv,3)
  assert.equal(node(3).lv,2)
@@ -236,7 +236,7 @@ function checkHardware(){
  assert.ok(signals().income>initial.income)
  assert.equal(signals().crowded.length,0)
  s=newStream();s.gpu=3;s.points=100000
- disconnect(edge(8,4));connect(8,2);connect(2,4)
+ connect(8,2);connect(0,2);s.gpu=5;node(8).lv=2
  assert.equal(signals().crowded[0].k,2)
  assert.equal(queueLimit(),12)
  const before=signals().rate
@@ -253,6 +253,45 @@ function checkHardware(){
   assert.equal(s.points,balance)
  }
 }
-for(const test of [checkStream,checkMigration,checkTraffic,checkHardware])
+function checkAutomatic(){
+ s=newStream()
+ s.edges.push({a:8,b:4,w:1})
+ prepareStreams()
+ prepareStreams()
+ assert.equal(s.points,30)
+ assert.ok(!s.edges.some(e=>e.b===4))
+ s=newStream()
+ s.edges=[]
+ assert.equal(signals().rate,0)
+ const first=preview(0,2)
+ assert.equal(s.edges.length,0)
+ connect(0,2)
+ const photo=signals()
+ assert.equal(photo.income,first.income)
+ assert.ok(photo.rate>0&&photo.jobs[1].accuracy===44)
+ assert.ok(photo.active.has(4)&&photo.outputs.includes(2))
+ assert.ok(connect(2,4))
+ connect(0,8)
+ const both=signals()
+ assert.equal(both.jobs[1].accuracy,68)
+ const forecast=preview(8,2)
+ connect(8,2)
+ const combo=signals()
+ assert.equal(combo.income,forecast.income)
+ assert.ok(combo.combined.has(2))
+ assert.equal(combo.jobs[1].accuracy,72)
+ assert.ok(Math.abs(combo.jobs[1].rate/both.jobs[1].rate-1.15)<.001)
+ assert.ok(!combo.jobs[0].synergy)
+ assert.equal(combo.traffic.get(2).parts.length,1)
+ edge(0,2).sleep=true
+ assert.equal(signals().combined.size,0)
+ disconnect(edge(0,2))
+ connect(2,3);connect(3,8)
+ assert.equal(signals().combined.size,0)
+ connect(0,2);connect(0,3)
+ assert.equal(signals().jobs[1].accuracy,100)
+ assert.equal(signals().jobs[1].rate,120/18*1.16*1.15)
+}
+for(const test of [checkAutomatic,checkStream,checkMigration,checkTraffic,checkHardware])
  vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+test+')()', {assert,s:null,location:{hash:''}})
-console.log('Ordered skill paths, all jobs, payouts, saved networks, traffic and PC upgrades passed')
+console.log('Automatic outputs, synergy, all jobs, payouts, saved networks, traffic and PC upgrades passed')
