@@ -1,0 +1,166 @@
+// Layered value noise creates a stationary band of interstellar dust.
+function galaxy(c){
+ let seed=7331
+ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+ let table=Float32Array.from({length:65536},rand)
+ function noise(x,y){
+  const ix=Math.floor(x),iy=Math.floor(y),k=(ix+iy*256)&65535
+  x-=ix;y-=iy;x*=x*(3-2*x);y*=y*(3-2*y)
+  return (table[k]*(1-x)+table[(k+1)&65535]*x)*(1-y)+(table[(k+256)&65535]*(1-x)+table[(k+257)&65535]*x)*y
+ }
+ const w=Math.floor(W),h=Math.floor(H),off=document.createElement('canvas')
+ off.width=w;off.height=h
+ const g=off.getContext('2d'),im=g.createImageData(w,h)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  let u=x/w,v=y/h,f=0
+  for(let k=1;k<=64;k*=2)f+=(noise(u*k*4+24,v*k*4+4)-.5)/k**.7
+  const d=v+.65*u-.8+f*.36
+  const a=.52*Math.exp(-d*d*14)*(.58+f)**2
+  const b=.42*Math.exp(-Math.abs(d)*10)*(.5+rand()*.45)
+  const j=(x+w*y)*4,grain=rand()*4
+  im.data[j]=5+grain+a*(20+80*u)+b*33
+  im.data[j+1]=8+grain+a*(50-35*u)+b*42
+  im.data[j+2]=26+grain+a*104+b*86
+  im.data[j+3]=255
+ }
+ g.putImageData(im,0,0);c.drawImage(off,0,0,W,H)
+ for(let i=0;i<w*h/65;i++){
+  c.fillStyle='rgba(220,229,255,'+rand()**2*.85+')'
+  const z=rand()**4*1.15+.45;c.fillRect(rand()*w,rand()*h,z,z)
+ }
+ dust=Array.from({length:100},()=>[rand()*W,rand()*H,rand()*5])
+ const shade=c.createLinearGradient(0,0,0,H)
+ shade.addColorStop(0,'#090d22e0');shade.addColorStop(.18,'transparent');shade.addColorStop(.8,'transparent');shade.addColorStop(1,'#0c1028ee')
+ c.fillStyle=shade;c.fillRect(0,0,W,H)
+}
+function halo(x,y,r,color){
+ let g=ctx.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
+ ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)
+}
+function dot(x,y,r,color){
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
+}
+let W,H,ctx,dust=[],base=1,t=0,zoom=1,pan={x:0,y:0},flash=[]
+const field=document.getElementById('field'),net=document.getElementById('net')
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
+const dist=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
+const project=p=>({x:W/2+(p.x-180)*base*zoom+pan.x,y:H/2+(p.y-210)*base*zoom+pan.y})
+const world=p=>({x:180+(p.x-W/2-pan.x)/base/zoom,y:210+(p.y-H/2-pan.y)/base/zoom})
+const position=n=>drag?.mode==='move'&&n===drag.n?drag.p:project({x:n.x+2*Math.sin(n.id*4+t*.71),y:n.y+2*Math.cos(n.id*2+t*.55)})
+function resize(){
+ W=field.clientWidth;H=field.clientHeight
+ if(!W||!H)return
+ base=Math.min(W/360,H/420)
+ const dpr=Math.min(2,devicePixelRatio)
+ for(const el of [document.getElementById('bg'),net]){
+  el.width=W*dpr;el.height=H*dpr
+  ctx=el.getContext('2d');ctx.scale(dpr,dpr)
+ }
+ galaxy(document.getElementById('bg').getContext('2d'))
+ center()
+}
+function center(){zoom=1;pan={x:0,y:0}}
+function panLimit(){
+ pan.x=clamp(pan.x,-165*base*zoom,165*base*zoom)
+ pan.y=clamp(pan.y,-195*base*zoom,195*base*zoom)
+}
+function focusAt(p,origin,z){
+ zoom=clamp(z,.72,3.2)
+ pan.x=p.x-W/2-(origin.x-180)*base*zoom
+ pan.y=p.y-H/2-(origin.y-210)*base*zoom
+ panLimit()
+}
+const art=[
+ 'M2 12Q12 -2 22 12Q12 26 2 12Z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ 'M2 10v4m5-9v14m5-17v20m5-16v12m5-9v6',
+ 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ 'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10',
+ 'M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z',
+ 'M12 5v14M5 12h14'
+]
+const marks=art.map(p=>new Path2D(p))
+function stroke(c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
+function line(p,q,c,w=1){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);stroke(c,w)}
+function pop(n){const p=position(n);flash.push({...p,ts:t,c:colors[n.k]})}
+function wire(p,q,color,weight,active){
+ const g=ctx.createLinearGradient(p.x,p.y,q.x,q.y)
+ g.addColorStop(0,color);g.addColorStop(1,'#b8beff')
+ ctx.globalAlpha=.15;line(p,q,g,8+weight*4)
+ ctx.globalAlpha=active?.92:.52;line(p,q,g,1.3+weight*2.4)
+ ctx.globalAlpha=1
+ if(!active)return
+ for(let j=0;j<2;j++){
+  const f=(t*.72+j*.5)%1,x=p.x+(q.x-p.x)*f,y=p.y+(q.y-p.y)*f
+  halo(x,y,15,color);dot(x,y,2.6,'white')
+ }
+}
+function neuron(n,active,target){
+ const {x,y}=position(n),c=colors[n.k],sz=clamp(base*zoom,.74,2.4)
+ const r=(n.k===4?27:n.k===5?15:20)*sz*(1+.02*Math.sin(t*3+n.id))+(n.lv-1)*1.3
+ const chosen=selected===n||target===n
+ const el=document.getElementById('node'+n.id)
+ if(el){el.style.left=x+'px';el.style.top=y+'px'}
+ if(x< -100||x>W+100||y< -100||y>H+100)return
+ ctx.save();ctx.translate(x,y)
+ ctx.globalCompositeOperation='lighter'
+ halo(0,0,r*3.4,c+(active?'82':'47'))
+ // Fine branching dendrites around the cell membrane.
+ for(let i=0;i<13;i++){
+  const a=i*2.4+n.id+.06*Math.sin(i+t),l=r*(1.65+.55*Math.sin(i*9+n.id))
+  ctx.save();ctx.rotate(a)
+  ctx.beginPath();ctx.moveTo(r*.82,0);ctx.quadraticCurveTo(r*1.3,-r*.27,l,r*.12);stroke(c+'69',.8)
+  ctx.beginPath();ctx.moveTo(l*.82,-r*.045);ctx.lineTo(l*.98,-r*.23);stroke(c+'55',.65)
+  dot(l,r*.12,1+Math.sin(t+i)*.44,c+'ae')
+  ctx.restore()
+ }
+ if(active||chosen){
+  ctx.beginPath();ctx.arc(0,0,r+5+(t*12%12),0,Math.PI*2)
+  ctx.globalAlpha=1-(t%1);stroke(c,1.4);ctx.globalAlpha=1
+ }
+ ctx.globalCompositeOperation='source-over'
+ const g=ctx.createRadialGradient(-r*.2,-r*.25,0,0,0,r)
+ g.addColorStop(0,'#101330');g.addColorStop(.62,'#171934');g.addColorStop(.88,c+'c0');g.addColorStop(1,c)
+ dot(0,0,r,g)
+ ctx.beginPath();ctx.arc(0,0,r,0,2*Math.PI);stroke(chosen?'white':c,chosen?3:1)
+ if(chosen){ctx.beginPath();ctx.arc(0,0,r+6,0,Math.PI*2);stroke('#fff',1.5)}
+ if(n.k===4){
+  ctx.beginPath();ctx.ellipse(0,0,r*1.6,r*.45,-.4,0,2*Math.PI);stroke(c+'ac')
+ }
+ ctx.save();ctx.scale(r/18,r/18);ctx.translate(-12,-12);ctx.strokeStyle='#fff';ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=1.75;ctx.stroke(marks[n.k]);ctx.restore()
+ for(let i=0;i<n.lv;i++)dot((i-(n.lv-1)/2)*6,-r-6,2,c)
+ if(zoom>1.45){
+  for(let i=0;i<12;i++){
+   const a=t*.6+i*.524
+   dot(Math.cos(a)*r*.78,Math.sin(a)*r*.78,1.8,'#fff')
+  }
+ }
+ ctx.font='600 '+clamp(12*sz,11,15)+'px system-ui';ctx.textAlign='center'
+ ctx.lineWidth=4;ctx.strokeStyle='#080b1dee';ctx.lineJoin='round'
+ const label=kinds[n.k]+(n.lv>1?' '+n.lv:'')
+ ctx.strokeText(label,0,r+17);ctx.fillStyle='#f8fbff';ctx.fillText(label,0,r+17)
+ ctx.restore()
+}
+function draw(flow){
+ ctx.clearRect(0,0,W,H)
+ for(const [x,y,z] of dust){
+  ctx.globalAlpha=.45+.4*Math.cos(t+z*4)
+  dot((W+x+pan.x*.08)%W,(H+y+pan.y*.08)%H,1,'#d4eeff')
+ }
+ ctx.globalAlpha=1
+ for(const e of s.edges){
+  let a=node(e.a),b=node(e.b)
+  if(flow.paths.some(path=>path.includes(a.id)&&path.indexOf(a.id)===path.indexOf(b.id)+1)) [a,b]=[b,a]
+  wire(position(a),position(b),colors[a.k],e.w,flow.live.has(e))
+ }
+ if(drag?.mode==='wire')wire(position(drag.n),drag.target?position(drag.target):drag.p,colors[drag.n.k],.3,true)
+ if(drag?.mode==='cut')line(drag.start,drag.p,'#ff8e9e',3)
+ for(const n of s.nodes)neuron(n,flow.active.has(n.id),drag?.target)
+ flash=flash.filter(f=>t-f.ts<.65)
+ for(const f of flash){
+  const v=(t-f.ts)/.65
+  ctx.globalAlpha=1-v
+  for(let i=0;i<16;i++)dot(f.x+Math.cos(i*2.4)*v*80,f.y+Math.sin(i*2.4)*v*80,2,f.c)
+ }
+ ctx.globalAlpha=1
+}

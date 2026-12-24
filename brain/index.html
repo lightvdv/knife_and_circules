@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b20">
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>Живой мозг · Пока ты спал</title>
+<main>
+<header><button id="menu" aria-label="Меню"></button><h1>Живой мозг</h1><button id="balance" aria-label="Искры"></button><button id="pause" aria-label="Пауза"></button></header>
+<button id="mission"><span class="row"><small id="chapter"></small><span id="links"></span></span>
+<span class="row"><strong id="title"></strong><span id="goal"></span></span><span class="bar"><i id="fill"></i></span></button>
+<section id="field" aria-label="Нейронная сеть"><canvas id="bg"></canvas><canvas id="net"></canvas>
+<div id="targets"></div><div id="radial" hidden></div>
+<div id="zoom"></div><div id="toast" role="status"></div>
+</section>
+<section id="report"><div class="row"><span id="result"></span><button id="hint">Подсказка</button></div><div id="tip"></div></section>
+<nav><button id="add"></button><button id="cut"></button><button id="evolve"></button><button id="center"></button></nav>
+</main>
+<dialog><article></article></dialog>
+<script src="../src/music.js"></script>
+<script src="model.js"></script><script src="sky.js"></script><script src="app.js"></script>
+</html>
