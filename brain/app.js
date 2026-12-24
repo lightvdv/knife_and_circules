@@ -141,7 +141,7 @@ function victory(){
  <button class="cta" onclick="next()">${end?'Свободный режим':'Дальше · '+tasks[s.stage+1][0]}</button>`)
 }
 function menu(){
- modal('Живой мозг',button('Как играть','Жесты и обучение','instructions()')+
+ modal('Живой мозг · v'+BRAIN_VERSION,button('Как играть','Жесты и обучение','instructions()')+
  button('Музыка · '+(sound?'вкл.':'выкл.'),'','toggleSound()')+
  (navigator.vibrate?button('Вибрация · '+(vibration?'вкл.':'выкл.'),'','vibration=!vibration;save();buzz();menu()'):'')+
  button('Установить на Android',navigator.serviceWorker?.controller?'Офлайн-режим готов':'Откройте в Chrome','installApp()')+
@@ -157,7 +157,30 @@ async function installApp(){
  modal('Установка',matchMedia('(display-mode: standalone)').matches?'<p>Вы уже в приложении.</p>':'<p>Откройте игру в Chrome на Android. Нажмите ⋮ → «Добавить на главный экран» → «Установить». Названия пунктов зависят от версии Chrome.</p><p>Для игры без сети дождитесь первого запуска с интернетом. Прогресс хранится в этом браузере.</p>')
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e})
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Офлайн-режим пока недоступен'))
+let newerVersion
+$('release').onclick=()=>{
+ modal('Живой мозг · v'+BRAIN_VERSION,
+  '<p>Игра сохраняет прогресс на этом устройстве.</p>'+
+  (newerVersion?button('Открыть v'+newerVersion,'','save();location.reload()'):
+  button('Проверить обновления','Требуется интернет', "save();location.href='./update.html'")))
+}
+if('serviceWorker' in navigator){
+ const sw=navigator.serviceWorker
+ function checkVersion(){
+  if(!sw.controller)return
+  const channel=new MessageChannel()
+  channel.port1.onmessage=({data})=>{
+   channel.port1.close()
+   if(data===BRAIN_VERSION)return
+   newerVersion=data
+   $('release').lastChild.textContent='Обновить'
+   toast('Доступна v'+data+' · нажмите «Обновить»')
+  }
+  sw.controller.postMessage('version',[channel.port2])
+ }
+ sw.addEventListener('controllerchange',checkVersion)
+ sw.register('./sw.js',{updateViaCache:'none'}).then(checkVersion).catch(()=>toast('Офлайн-режим пока недоступен'))
+}
 $('menu').onclick=menu
 $('hint').onclick=()=>s.won?next():selected?inspect(selected):s.free?instructions():help()
 $('mission').onclick=()=>s.free?instructions():help()
@@ -336,7 +359,7 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',save)
 let last=performance.now(),painted=0,updated=0,saved=0
 function frame(now){
- const dt=Math.min(.12,(now-last)/1000);last=now
+ const dt=clamp((now-last)/1000,0,.12);last=now
  if(!paused&&!document.hidden&&!dlg.open){
   t+=dt
   if(!s.won){

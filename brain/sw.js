@@ -17,3 +17,6 @@ self.addEventListener('fetch',e=>{
   return await cache.match(e.request,{ignoreSearch:true})||fetch(e.request)
  })())
 })
+self.addEventListener('message',event=>{
+ if(event.data==='version')event.ports[0]?.postMessage(BRAIN_VERSION)
+})

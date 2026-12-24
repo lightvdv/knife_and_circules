@@ -22,8 +22,8 @@ small{color:var(--mint);text-transform:uppercase;letter-spacing:1.7px;font-size:
 canvas,#targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #targets button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none}
 #targets button:focus-visible{outline:2px solid #fff}
-#version,#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}
-#version{bottom:9px;left:13px;font-variant-numeric:tabular-nums}
+#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}
+#version{display:block;color:var(--mint);font-size:14px;line-height:24px;margin-bottom:4px;font-variant-numeric:tabular-nums}
 #zoom{bottom:9px;right:13px}
 #toast{bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#20294aee;border:1px solid #6172a0;text-align:center;color:white;border-radius:16px;padding:8px 14px}
 #toast:empty{display:none}
@@ -43,5 +43,5 @@ article p{color:#ced9f3;margin:13px 0;font-size:14px}
 .choice,a,.cta{display:block;background:#1e2a4a;border:1px solid #334168;border-radius:14px;margin-top:10px;padding:13px;width:100%;font-weight:600;text-align:left;text-decoration:none}
 .cta{background:var(--mint);color:#10182f;text-align:center}
 .choice span{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:3px}
-@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}nav svg{width:21px;height:21px}#title{font-size:14px}}
+@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}#version{line-height:21px}nav svg{width:21px;height:21px}#title{font-size:14px}}
 @media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr auto}#field{grid-column:1;grid-row:1/5}#tip{font-size:12px}header{padding-inline:9px}h1{font-size:16px}}
