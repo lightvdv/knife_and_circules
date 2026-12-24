@@ -1,5 +1,5 @@
 // The worker itself changes on each release, even for an older registration URL.
-const BRAIN_VERSION='0.3.2'
+const BRAIN_VERSION='0.3.3'
 const prefix='living-neurons-',cacheName=prefix+BRAIN_VERSION
 const files=['./index.html','./app.webmanifest','./icon-192.png','./icon-512.png','./style.css','./version.js','./model.js','./sky.js','./updater.js','./app.js','../src/music.js']
 self.addEventListener('install',event=>event.waitUntil((async()=>{
