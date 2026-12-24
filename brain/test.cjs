@@ -72,7 +72,7 @@ assert.ok(read('update.html').includes('updater.js?v='+version))
 assert.equal(read('play.html'),read('index.html'))
 const bundle=read('game.js')
 assert.ok(bundle.startsWith('// Living brain v'+version+'\n'))
-for(const file of ['version.js','model.js','sky.js','updater.js','stream.js','app.js']){
+for(const file of ['version.js','model.js','sky.js','updater.js','scenes.js','stream.js','app.js']){
  assert.ok(bundle.includes(read(file)),'Rebuild with python brain/build.py after editing '+file)
 }
 for(const file of ['style.css','layout.html']){
@@ -84,6 +84,8 @@ function checkStream(){
  const first=signals()
  assert.equal(first.jobs.length,2)
  assert.equal(first.income,69.3)
+ assert.equal(jobIssue(0,first.jobs[0]),'')
+ assert.equal(jobIssue(1,first.jobs[1]),'Не хватает навыка')
  assert.equal(first.jobs[0].accuracy,96)
  assert.equal(first.jobs[1].accuracy,40)
  assert.ok(advice(1,first.jobs[1]).includes('списке'))
@@ -93,6 +95,7 @@ function checkStream(){
  tickStream(6,first,()=>.99)
  assert.ok(s.jobs.slice(0,2).every(j=>j.done===1))
  assert.equal(s.points,0)
+ assert.equal(jobIssue(0,first.jobs[0]),'Ошибка в последнем ответе')
  assert.equal(nextLink(1),'Распознавание → Память')
  connect(8,2);connect(2,4)
  const memory=signals()
@@ -192,6 +195,7 @@ function checkMigration(){
 function checkTraffic(){
  s=newStream();s.gpu=3;s.points=200
  let f=signals()
+ assert.equal(jobIssue(0,f.jobs[0]),'Перегрузка')
  assert.equal(f.crowded[0].id,8)
  assert.ok(Math.abs(f.rate-46)<1e-8)
  assert.equal(f.traffic.get(8).parts.length,2)

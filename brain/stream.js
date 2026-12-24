@@ -210,7 +210,7 @@ function tickStream(dt,f,random=Math.random){
    job.done++;s.done++
    if(ok){job.hits++;s.hits++}
    job.earned+=paid;s.earned+=paid;s.points+=paid
-   job.last=paid
+   job.last=paid;job.correct=ok
    changed=true
   }
  }
@@ -241,12 +241,12 @@ function setupStream(){
  const main=document.querySelector('main')
  main.classList.add('stream')
  const header=main.querySelector('header')
- const adviceButton=document.createElement('button')
- adviceButton.id='tip'
- $('tip').replaceWith(adviceButton)
- header.querySelector('h1').replaceWith($('mission'),adviceButton)
- $('balance').setAttribute('aria-label','Баланс и улучшения')
- $('balance').title='Улучшения'
+ header.querySelector('h1').replaceWith($('mission'))
+ $('balance').outerHTML='<div id="wallet"><b id="balance"></b><span id="perMinute"></span></div><button id="upgrades">'+icon('up')+' Улучшения</button>'
+ $('upgrades').onclick=shop
+ $('tip').remove()
+ main.insertAdjacentHTML('beforeend','<div id="advice"><button id="tip"></button><button id="hideTip" aria-label="Скрыть подсказку">✕</button></div>')
+ $('hideTip').onclick=()=>{s.hideTip=true;clearSelection();refresh()}
  $('release').replaceChildren($('version'))
  $('release').setAttribute('aria-label','Проверить обновления')
  field.append($('release'),$('center'))
@@ -261,15 +261,16 @@ function setupStream(){
  header.insertAdjacentHTML('afterend',`
  <aside id="rail" aria-label="Задания">
   <button id="unfold" aria-label="Развернуть задачи" aria-controls="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 6-6 6 6 6m6-12-6 6 6 6"/></svg></button>
-  <div id="shortcuts">${cameras.map((c,i)=>`<button id="task${i}" style="--ink:${jobColors[i]}" aria-controls="feed" title="${c.name}"><span>${jobIcon(i)}</span><b class="accuracy"></b></button>`).join('')}</div>
+  <div id="shortcuts">${cameras.map((c,i)=>`<button id="task${i}" style="--ink:${jobColors[i]}" aria-controls="feed" title="${c.name}"><span><i class="liquid"></i>${jobIcon(i)}</span></button>`).join('')}</div>
  </aside>
  <button id="shade" aria-label="Свернуть задачи" tabindex="-1" hidden></button>
  <section id="feed" aria-label="Задачи" inert>
   <div id="drawerHead"><strong>Задачи</strong><span id="taskCount"></span><button id="fold" aria-label="Закрыть панель">✕</button></div>
   <div id="feedScroll">
-  <div id="stats"></div><div id="jobs"></div><div id="camera" hidden>
+  <div id="jobs"></div><div id="camera" hidden>
    <div class="camHead"><span id="camName"></span><span id="camCount"></span></div>
-   <svg viewBox="0 0 360 184" aria-hidden="true">
+   <canvas id="scene" width="720" height="368" hidden></canvas>
+   <svg id="parking" viewBox="0 0 360 184" aria-hidden="true">
     <defs>
      <linearGradient id="paint" x2="0" y2="1"><stop stop-color="#acdaff"/><stop offset=".43" stop-color="#466c9d"/><stop offset="1" stop-color="#14213b"/></linearGradient>
      <linearGradient id="glass" x2=".3" y2="1"><stop stop-color="#061329"/><stop offset="1" stop-color="#263952"/></linearGradient>
@@ -311,8 +312,8 @@ function setupStream(){
    start=null
   })
  }
- $('tip').onclick=()=>selected?inspect(selected):openDrawer(focusedJob()?focusIndex:-1)
- $('mission').onclick=()=>focusedJob()?clearFocus():openDrawer()
+ $('tip').onclick=()=>selected?inspect(selected):openDrawer(Number($('tip').dataset.job))
+ $('mission').onclick=()=>openDrawer()
  $('center').onclick=()=>{clearSelection();center();refresh()}
 }
 function positionBoost(){
@@ -338,6 +339,7 @@ function positionBoost(){
 }
 function setDrawer(open){
  showingFeed=open
+ focusIndex=open?expanded:-1
  document.querySelector('main').classList.toggle('watching',open)
  $('shade').hidden=!open
  $('feed').inert=!open
@@ -369,14 +371,21 @@ function updateRail(){
  for(const [i,c] of cameras.entries()){
   const el=$('task'+i),j=flow.jobs[i]
   el.classList.toggle('locked',!j)
-  el.classList.toggle('highlight',focusIndex===i)
-  const badge=el.querySelector('.accuracy')
-  const value=j?j.accuracy+'%':''
-  if(badge.textContent!==value)badge.textContent=value
-  el.classList.toggle('stalled',!!j&&!j.eligible)
-  el.setAttribute('aria-label',c.name+(j?', точность '+j.accuracy+'%':', откроется после '+c.need+' верных ответов'))
-  el.style.setProperty('--done',Math.round(360*(j?s.jobs[i].progress:s.hits/c.need))+'deg')
+  const issue=j?jobIssue(i,j):''
+  el.classList.toggle('stalled',!!issue)
+  el.classList.toggle('dry',!j?.accuracy)
+  el.classList.toggle('danger',!!j&&(!j.eligible||s.jobs[i].correct===false))
+  el.setAttribute('aria-label',c.name+(j?', точность '+j.accuracy+'%'+(issue?', '+issue:''):', откроется после '+c.need+' верных ответов'))
+  el.title=c.name+(issue?' · '+issue:'')
+  el.style.setProperty('--level',(j?j.accuracy:0)+'%')
  }
+}
+function jobIssue(i,j){
+ if(!j.rate)return 'Нет пути к ядру'
+ if(!j.eligible)return 'Для оплаты нужно '+cameras[i].min+'%'
+ if(s.jobs[i].correct===false)return 'Ошибка в последнем ответе'
+ if(j.rate+.001<j.demand)return 'Перегрузка'
+ return j.best.includes(null)?'Не хватает навыка':''
 }
 function shop(){
  const max=!gpuCost()
@@ -397,6 +406,7 @@ function difference(value){
 }
 function expandJob(i){
  expanded=expanded===i?-1:i
+ focusIndex=expanded
  $('camera').hidden=expanded<0
  renderJobs()
  if(expanded>=0)scrollJob()
@@ -410,8 +420,6 @@ function renderJobs(){
    <span class="jobData"></span><span class="track"><i></i></span>
   </button><div class="details" hidden></div></article>`).join('')
  }
- const overview='<div>Верно<b>'+s.hits+' / '+s.done+'</b></div><div>Заработано<b>'+usd(s.earned)+'</b></div>'
- if($('stats').innerHTML!==overview)$('stats').innerHTML=overview
  for(const [i,c] of cameras.entries()){
   const row=$('job'+i),btn=row.querySelector('button'),j=flow.jobs[i],job=s.jobs[i]
   const ref=s.reference?.[i],open=expanded===i
@@ -437,40 +445,43 @@ function renderJobs(){
   const routeText=c.skills.map(([k,w,source],index)=>(source?'<br>'+kinds[source]+' → ':index?' → ':'')+'<b class="'+(!j?'':j.best[index]?'gain':'missing')+'">'+(j?.best[index]?'✓ ':'')+kinds[k]+'</b>').join('')
   const step=j&&(!j.rate||j.best.includes(null))?nextLink(i):''
   const text=(j?'<div class="thought">'+advice(i,j)+(step?'<b>Следующий шаг · '+step+'</b>':'')+'</div>':'')+congestion+c.hint+'<br>'+routeText+
-   '<br>'+usd(c.price)+' за верный номер'+(j?'<br>Верно '+job.hits+' из '+job.done+' · '+usd(job.earned):'')+
+   '<br>'+usd(c.price)+' за верный ответ'+
    (comparison?'<br>'+comparison:'')
   if(info.innerHTML!==text)info.innerHTML=text
   if(!j){$('camera').hidden=true;continue}
-  if(!details.querySelector('.focusJob')){
-   const focusButton=document.createElement('button')
-   focusButton.className='focusJob'
-   focusButton.textContent='Показать путь →'
-   focusButton.onclick=()=>{focusIndex=i;center();closeDrawer()}
-   details.insertBefore(focusButton,info)
-  }
-  if($('camera').parentElement!==details)details.append($('camera'))
+  if($('camera').parentElement!==details)details.prepend($('camera'))
   $('camera').hidden=false
-  $('camPlate').textContent=plate(job.done+37*i)
-  $('camName').textContent=!j.rate?'Нет сигнала':job.done?(job.last?'+'+usd(job.last):'Без оплаты'):'● Сканирование'
-  $('camCount').textContent='№ '+(job.done+1)
-  $('laser').setAttribute('transform','translate(0 '+job.progress*42+')')
-  $('lanes').setAttribute('stroke-dashoffset',job.progress*88)
+  $('parking').style.display=i?'none':'block'
+  $('scene').hidden=i===0
+  const issue=jobIssue(i,j)
+  $('camName').textContent=issue||'● Обработка'
+  $('camName').className=issue?(j.eligible&&job.correct!==false?'caution':'loss'):''
+  $('camCount').textContent=job.last?'+'+usd(job.last):'№ '+(job.done+1)
  }
 }
+function animateJob(){
+ if(!showingFeed||expanded<0||!flow.jobs[expanded])return
+ const job=s.jobs[expanded]
+ if(expanded)return drawScene($('scene'),expanded,job)
+ $('camPlate').textContent=plate(job.done)
+ $('laser').setAttribute('transform','translate(0 '+job.progress*42+')')
+ $('lanes').setAttribute('stroke-dashoffset',job.progress*88)
+}
+function incomeFloat(e,gain){
+ const p=e===true?{x:W/2,y:H/2}:trace(e)[10]
+ const el=document.createElement('div')
+ el.className='incomeFloat '+(gain>0?'gain':gain<0?'loss':'')
+ el.textContent=(gain?signed(gain):'±$0')+'/мин'
+ el.style.left=clamp(p.x,69,W-69)+'px'
+ el.style.top=clamp(p.y,85,H-28)+'px'
+ field.append(el)
+ el.onanimationend=()=>el.remove()
+ setTimeout(()=>el.remove(),1900)
+}
 function renderStream(){
- const next=cameras[s.unlocked]
- const before=s.reference?.reduce((v,j)=>v+j.income,0)
- const gain=tenth(flow.income-(before??flow.income))
  $('balance').textContent=s.points>=1000000?'$'+tenth(s.points/1000000)+' млн':usd(s.points)
- $('balance').setAttribute('aria-label','Улучшения · '+usd(s.points))
- $('links').textContent=''
- $('chapter').textContent=paused?'Пауза':flow.rate?'Доход · прогноз':'Нет сигнала'
- $('title').textContent=usd(flow.income)+'/мин'
- $('goal').textContent=before==null?'':gain?signed(gain):'±$0'
- $('goal').style.color=gain<0?'#ff9f96':'var(--mint)'
- $('metrics').textContent=speedText(flow.rate)+'/мин · '+flow.accuracy+'%'
- $('fill').style.width=(next?s.hits/next.need*100:100)+'%'
- $('zoom').textContent=Math.round(zoom*100)+'%'
+ $('perMinute').textContent=usd(flow.income)+'/мин'
+ $('advice').hidden=!!s.hideTip
  $('center').hidden=zoom===1&&!pan.x&&!pan.y
  $('zoom').hidden=true
  $('tip').classList.toggle('inspectable',!!selected)
@@ -481,24 +492,15 @@ function renderStream(){
  positionBoost()
  updateRail()
  if(showingFeed)renderJobs()
- const chosen=focusedJob()
- const focus=chosen
- $('mission').classList.toggle('focused',!!focus)
- if(focus){
-  $('chapter').textContent=paused?'Пауза':cameras[focusIndex].name+' ×'
-  $('title').textContent=usd(chosen.income)+'/мин'
-  $('goal').textContent=''
-  $('metrics').textContent=speedText(chosen.rate)+'/мин · '+chosen.accuracy+'%'
-  $('fill').style.width=chosen.accuracy+'%'
- }
  let tip='',step=''
- const bottleneck=flow.crowded.find(n=>!focus||chosen.ids.has(n.id))
+ const bottleneck=flow.crowded[0]
  {
-  const i=focus?focusIndex:flow.jobs.findIndex((j,k)=>(!j.rate||j.best.includes(null)))
+  const i=flow.jobs.findIndex(j=>!j.rate||j.best.includes(null))
+  $('tip').dataset.job=i
   if(i>=0){
    const j=flow.jobs[i]
    step=(!j.rate||j.best.includes(null))?nextLink(i):''
-   tip=(focus?'':cameras[i].name+' · ')+advice(i,j)
+   tip=cameras[i].name+' · '+advice(i,j)
   }else tip=flow.rate?'Все навыки подключены. Усильте связи для роста точности.':'Соедините зрение с ядром.'
   if(bottleneck&&!step)tip='Перегрузка · '+kinds[bottleneck.k]+' '+loadPercent(flow.traffic.get(bottleneck.id))+'. Откройте «Свойства» узла.'
  }
@@ -542,14 +544,11 @@ function areaGuide(){
  modal('Навыки сети',s.nodes.map(n=>button(kinds[n.k]+' · '+n.lv+' ур.',details[n.k],'inspect(node('+n.id+'))')).join(''))
 }
 function focusedJob(){return flow?.jobs?.[focusIndex]}
-function clearFocus(){
- focusIndex=-1;clearSelection();refresh()
-}
 function streamHelp(){
  modal('Как устроена сеть','<p>Проведите пальцем от входа через навыки к ядру. Для парковки достаточно распознать номер. Чтобы открыть шлагбаум, передайте номер из распознавания в память, затем в логику и ядро. Сохраните короткий путь для парковки.</p>'+
  '<p>Каждая задача выбирает самый точный путь. Навыки дают очки в порядке, показанном в карточке. Неполный путь до ядра тоже работает. Лишние шаги занимают время.</p>'+
- '<p>Процент у значка справа показывает точность, кольцо — прогресс текущего кадра. Коснитесь значка или потяните панель влево. Выберите задачу и нажмите «Показать путь». Зелёные узлы работают, оранжевые загружены более чем на 90%, красные перегружены. Остальные приглушены. Чтобы вернуться ко всей сети, коснитесь названия задачи вверху.</p>'+
- '<p>Каждый навык представлен одним узлом. Коснитесь узла, затем нажмите ↑ для усиления за $15. Коснитесь строки «Свойства» вверху, чтобы узнать нагрузку и назначение узла. Чем выше уровень, тем больше звёзд внутри и больше кадров проходит за минуту. Видеокарта увеличивает входящий поток. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
+ '<p>Уровень жидкости в значке показывает точность. Красная метка означает ошибку, отсутствие пути или точность ниже порога оплаты. Янтарная предупреждает о перегрузке или недостающем навыке. Коснитесь значка, чтобы увидеть обработку и причину предупреждения.</p>'+
+ '<p>Каждый навык представлен одним узлом. Коснитесь узла, затем нажмите ↑ для усиления за $15. Для просмотра нагрузки коснитесь строки «Свойства» внизу или удерживайте узел и выберите ⓘ. Чем выше уровень, тем больше звёзд внутри и больше кадров проходит за минуту. Видеокарта увеличивает входящий поток. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
  '<p>Цвет искр соответствует значку задачи. Чем больше кадров проходит по связи за минуту, тем плотнее и быстрее поток. Красные сигналы скапливаются в очереди.</p>'+
  '<p>Коснитесь линии, затем выберите действие. Связь можно усилить за $15, отключить, включить или удалить. Усиленная связь ускоряет обработку и повышает точность.</p>'+
  '<p>Доход за минуту зависит от скорости, точности и тарифа. Деньги поступают за верные ответы. Изменение дохода считается относительно последней правки.</p>'+button('Навыки сети','','areaGuide()'))

@@ -57,8 +57,9 @@ function update(){
  $('zoom').textContent=Math.round(zoom*100)+'%'
  tips()
 }
-function refresh(){
+function refresh(changedLink){
  const nextFlow=signals()
+ if(streaming&&changedLink&&flow)incomeFloat(changedLink,tenth(nextFlow.income-flow.income))
  if(streaming)rememberChange(flow,nextFlow)
  flow=nextFlow
  $('pause').innerHTML=icon(paused?'play':'pause')
@@ -141,7 +142,7 @@ function evolution(){
 function confirmClear(){
  modal('Убрать все связи?','<p>Понадобится заново соединить узлы. Баланс и нейроны сохранятся.</p><button class="cta" onclick="clearEdges()">Сбросить связи</button>')
 }
-function clearEdges(){s.edges=[];if(!s.won)s.accuracy=0;if(showingFeed)closeDrawer();dlg.close();clearSelection();refresh()}
+function clearEdges(){const hadLinks=s.edges.length>0;s.edges=[];if(!s.won)s.accuracy=0;if(showingFeed)closeDrawer();dlg.close();clearSelection();refresh(hadLinks)}
 function expand(){
  if(s.extra>=4||s.points<2){dlg.close();toast(s.extra>=4?'Лимит уже максимальный':'Нужно 2 искры');return}
  s.extra++;s.points-=2;dlg.close();refresh();buzz()
@@ -161,7 +162,7 @@ function inspect(n,linksOnly=false){
  modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p>'+(streaming?loadPanel(n):'<p>Активные связи · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>')+specialize+(n.lv<3?button(streaming?'Усилить · $15':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
-function removeLink(a,b){disconnect(edge(a,b));dlg.close();clearSelection();refresh();buzz()}
+function removeLink(a,b){const e=edge(a,b);disconnect(e);dlg.close();clearSelection();refresh(e);buzz()}
 function upgrade(n){
  const error=strengthen(n)
  dlg.close();clearSelection()
@@ -190,7 +191,7 @@ $('result').onclick=()=>{
 }
 function menu(){
  modal('Живой мозг · v'+BRAIN_VERSION,button('Как играть','Жесты и обучение','instructions()')+
- (streaming?button('Навыки сети','Назначение и нагрузка узлов','areaGuide()')+button('Улучшения · '+usd(s.points),'Видеокарта и связи','shop()')+button('В центр','','dlg.close();clearSelection();center();refresh()'):'')+
+ (streaming?button(s.hideTip?'Вернуть подсказку':'Скрыть подсказку','','s.hideTip=!s.hideTip;dlg.close();clearSelection();refresh()')+button('Навыки сети','Назначение и нагрузка узлов','areaGuide()')+button('Улучшения · '+usd(s.points),'Видеокарта и связи','shop()')+button('В центр','','dlg.close();clearSelection();center();refresh()'):'')+
  button(streaming?'Шесть опытов':'Поток номеров','Перейти в другой режим','switchMode()')+
  button('Музыка · '+(sound?'вкл.':'выкл.'),'','toggleSound()')+
  (navigator.vibrate?button('Вибрация · '+(vibration?'вкл.':'выкл.'),'','vibration=!vibration;save();buzz();menu()'):'')+
@@ -295,8 +296,8 @@ function link(a,b){
  const err=connect(a.id,b.id)
  clearSelection()
  if(err)toast(err)
- else{buzz();pop(b);toast(delta(flow,signals()));if(playing)tone(68+b.k*2,ac.currentTime,.4,.055)}
- refresh()
+ else{buzz();pop(b);if(!streaming)toast(delta(flow,signals()));if(playing)tone(68+b.k*2,ac.currentTime,.4,.055)}
+ refresh(!err&&edge(a.id,b.id))
 }
 function tap(n){
  if(paused||s.won||s.run)return
@@ -325,7 +326,7 @@ function lineAt(p){
 function toggleLink(e){
  if(!s.edges.includes(e)||s.won)return
  e.sleep=streaming?!e.sleep:flow.live.has(e);e.manual=!e.sleep;e.idle=0
- buzz();refresh();toast(e.sleep?'Связь отключена':'Связь включена')
+ buzz();refresh(e);toast(e.sleep?'Связь отключена':'Связь включена')
 }
 function tapLink(e,p){
  linkPress=false
@@ -351,7 +352,7 @@ function tapLink(e,p){
   dlg.close()
   const error=reinforce(e)
   if(!error)buzz(28)
-  refresh();toast(error||'Сила связи · '+Math.round(e.w*100)+'%')
+  refresh(!error&&e);toast(error||'Сила связи · '+Math.round(e.w*100)+'%')
  }
  $('linkToggle').onclick=()=>{dlg.close();toggleLink(e)}
  $('linkDelete').onclick=()=>{removeLink(e.a,e.b);toast('Связь удалена')}
@@ -472,7 +473,7 @@ function frame(now){
    }
   }
  }
- if(now-painted>30||drag||pinch){draw(flow);if(streaming)positionBoost();painted=now}
+ if(now-painted>30||drag||pinch){draw(flow);if(streaming){positionBoost();animateJob()}painted=now}
  if(now-updated>100){if(drag?.mode!=='wire')$('preview').hidden=true;if(s.free)flow=signals();update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(frame)

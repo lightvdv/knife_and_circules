@@ -56,10 +56,11 @@ function world(p){
 }
 const position=n=>drag?.mode==='move'&&n===drag.n?drag.p:project({x:n.x+2*Math.sin(n.id*4+t*.71),y:n.y+2*Math.cos(n.id*2+t*.55)})
 function resize(){
+ const previousWidth=W,previousOrientation=sideways
  W=field.clientWidth;H=field.clientHeight
  if(!W||!H)return
  sideways=streaming&&matchMedia('(orientation:landscape)').matches
- base=sideways?Math.min(W/420,H/360):Math.min(W/360,H/420)
+ base=sideways?Math.min(W/420,H/360,Math.max(.4,(H-86)/252)):Math.min(W/360,H/420)
  sx=base
  sy=streaming?Math.min(base*1.65,(sideways?W:H)/420):base
  const dpr=Math.min(2,devicePixelRatio)
@@ -68,7 +69,7 @@ function resize(){
   ctx=el.getContext('2d');ctx.scale(dpr,dpr)
  }
  galaxy(document.getElementById('bg').getContext('2d'))
- center()
+ if(!streaming||previousWidth!==W||previousOrientation!==sideways)center()
 }
 function center(){zoom=1;pan={x:0,y:0}}
 function panLimit(){
