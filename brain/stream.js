@@ -67,7 +67,7 @@ function mergeAreas(){
  }
  if(!edge(0,rec))connect(0,rec)
  if(!edge(rec,4))connect(rec,4)
- s.reference=null;s.pinned=false;s.areas=true
+ s.reference=null;s.areas=true
 }
 function prepareStreams(){
  if(!s.jobs){
@@ -76,6 +76,8 @@ function prepareStreams(){
   s.unlocked++;delete s.history;delete s.progress
  }
  if(!s.areas)mergeAreas()
+ if(s.pinned)s.reference=null
+ delete s.pinned
  for(const job of s.jobs)delete job.paused
  s.unlocked=Math.max(s.unlocked,cameras.filter(c=>s.hits>=c.need).length)
  s.stage=1
@@ -186,7 +188,7 @@ function snapshot(f){
  return f.jobs.map(j=>({income:j.income,rate:j.rate,accuracy:j.accuracy}))
 }
 function rememberChange(previous,next){
- if(!previous?.jobs||s.pinned)return
+ if(!previous?.jobs)return
  if(previous.jobs.length!==next.jobs.length){s.reference=null;return}
  if(next.jobs.some((j,i)=>j.income!==previous.jobs[i].income||j.rate!==previous.jobs[i].rate||j.accuracy!==previous.jobs[i].accuracy))
   s.reference=snapshot(previous)
@@ -238,11 +240,25 @@ let showingFeed=false,focusIndex=-1
 function setupStream(){
  const main=document.querySelector('main')
  main.classList.add('stream')
+ const header=main.querySelector('header')
+ const adviceButton=document.createElement('button')
+ adviceButton.id='tip'
+ $('tip').replaceWith(adviceButton)
+ header.querySelector('h1').replaceWith($('mission'),adviceButton)
  $('balance').setAttribute('aria-label','Баланс и улучшения')
- $('mission').insertAdjacentHTML('afterend',`
- <button id="swap" aria-label="Открыть задания" aria-controls="feed">
-  <span id="miniLabel">Задачи</span><b id="miniPlate"></b><span id="miniPay"></span>
- </button>
+ $('balance').title='Улучшения'
+ $('release').replaceChildren($('version'))
+ $('release').setAttribute('aria-label','Проверить обновления')
+ field.append($('release'),$('center'))
+ $('center').setAttribute('aria-label','Вернуть сеть в центр')
+ $('center').innerHTML=icon('center')
+ field.insertAdjacentHTML('beforeend','<button id="boost" hidden>'+icon('up')+'<span>$15</span></button>')
+ $('boost').onclick=()=>{
+  if(!selected||paused||selected.lv>=3)return
+  if(s.points<15)return toast('Нужно $15 для усиления')
+  upgrade(selected)
+ }
+ header.insertAdjacentHTML('afterend',`
  <aside id="rail" aria-label="Задания">
   <button id="unfold" aria-label="Развернуть задачи" aria-controls="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 6-6 6 6 6m6-12-6 6 6 6"/></svg></button>
   <div id="shortcuts">${cameras.map((c,i)=>`<button id="task${i}" style="--ink:${jobColors[i]}" aria-controls="feed" title="${c.name}"><span>${jobIcon(i)}</span></button>`).join('')}</div>
@@ -277,7 +293,7 @@ function setupStream(){
 
   </div>
  </section>`)
- $('swap').onclick=$('unfold').onclick=()=>openDrawer()
+ $('unfold').onclick=()=>openDrawer()
  $('shade').onclick=$('fold').onclick=closeDrawer
  cameras.forEach((_,i)=>$('task'+i).onclick=()=>openDrawer(i))
  document.addEventListener('keydown',e=>{
@@ -295,14 +311,30 @@ function setupStream(){
    start=null
   })
  }
- $('add').innerHTML=icon('evolve')+'Навыки'
- $('add').onclick=areaGuide
- $('evolve').innerHTML=icon('info')+'Правила'
- $('evolve').onclick=streamHelp
- $('result').onclick=shop
- $('hint').onclick=()=>selected?inspect(selected):focusedJob()?clearFocus():openDrawer()
- $('mission').onclick=()=>focusedJob()?clearFocus():streamHelp()
+ $('tip').onclick=()=>selected?inspect(selected):openDrawer(focusedJob()?focusIndex:-1)
+ $('mission').onclick=()=>focusedJob()?clearFocus():openDrawer()
  $('center').onclick=()=>{clearSelection();center();refresh()}
+}
+function positionBoost(){
+ const el=$('boost')
+ el.hidden=!selected||selected.lv>=3||paused||!!radialNode||!!drag||!!pinch
+ if(el.hidden)return
+ const {x,y}=project(selected)
+ if(x<0||x>W||y<0||y>H){el.hidden=true;return}
+ // Keep the touch target clear of neighbouring nodes and the centre of the selected one.
+ const radius=(selected.k===4?27:20)*clamp(base*zoom,.74,2.4)+(selected.lv-1)*1.3
+ let best=-Infinity,point
+ const badge=isInput(selected)||selected.k===4||flow.crowded.includes(selected)
+ const angles=badge?[0,Math.PI,-.35,-2.8,.8,2.34]:[-.8,-2.34,0,Math.PI,.8,2.34,-1.57,1.57]
+ for(const angle of angles){
+  const u=clamp(x+Math.cos(angle)*(radius+20),25,W-25)
+  const v=clamp(y+Math.sin(angle)*(radius+20),24,H-24)
+  const space=Math.min(...s.nodes.filter(n=>n!==selected).map(n=>dist({x:u,y:v},project(n))))
+  const score=Math.min(62,space)-Math.max(0,radius+13-Math.hypot(u-x,v-y))*4
+  if(score>best){best=score;point={x:u,y:v}}
+ }
+ el.style.left=Math.round(point.x)+'px'
+ el.style.top=Math.round(point.y)+'px'
 }
 function setDrawer(open){
  showingFeed=open
@@ -311,7 +343,7 @@ function setDrawer(open){
  $('feed').inert=!open
  for(const el of document.querySelectorAll('main > :not(#feed):not(#shade)'))el.inert=open
  $('unfold').setAttribute('aria-expanded',open)
- $('swap').setAttribute('aria-expanded',open)
+
  refresh();buzz()
 }
 function openDrawer(i=-1){
@@ -332,7 +364,8 @@ function scrollJob(){
  list.scrollTop+=y-5
 }
 function updateRail(){
- $('taskCount').textContent=s.unlocked+' / '+cameras.length
+ const next=cameras[s.unlocked]
+ $('taskCount').textContent=s.unlocked+' / '+cameras.length+(next?' · '+s.hits+' из '+next.need+' ✓':'')
  for(const [i,c] of cameras.entries()){
   const el=$('task'+i),j=flow.jobs[i]
   el.classList.toggle('locked',!j)
@@ -346,8 +379,8 @@ function shop(){
  const max=!gpuCost()
  modal('Улучшения · '+usd(s.points),
  button(max?'Видеокарта · максимум':'Видеокарта · '+usd(gpuCost()),'Уровень '+s.gpu+' из 6 · +65% входного потока. Проверьте загрузку узлов.','purchaseGPU()')+
- button('Усилить узел · $15','Выберите навык, чтобы увеличить его мощность','areaGuide()')+
- button('Усилить связь · $15','Дважды коснитесь линии на поле','dlg.close()')+
+ '<p>Коснитесь узла на поле, затем нажмите ↑ для усиления за $15.</p>'+
+ '<p>Дважды коснитесь линии для усиления связи за $15.</p>'+
  button('Сбросить соединения','Сохранить деньги и оборудование','confirmClear()'))
 }
 function purchaseGPU(){
@@ -358,11 +391,6 @@ function purchaseGPU(){
 let expanded=-1
 function difference(value){
  return '<span class="change '+(value<0?'loss':value>0?'gain':'')+'">'+(value?signed(value):'±$0')+'</span>'
-}
-function compareJobs(){
- s.pinned=!s.pinned
- s.reference=s.pinned?snapshot(flow):null
- save();renderStream()
 }
 function expandJob(i){
  expanded=expanded===i?-1:i
@@ -379,8 +407,7 @@ function renderJobs(){
    <span class="jobData"></span><span class="track"><i></i></span>
   </button><div class="details" hidden></div></article>`).join('')
  }
- const overview='<div>Верно<b>'+s.hits+' / '+s.done+'</b></div><div>Заработано<b>'+usd(s.earned)+'</b></div>'+
- '<button onclick="compareJobs()">'+(s.pinned?'Снять отметку':'Запомнить')+'</button>'
+ const overview='<div>Верно<b>'+s.hits+' / '+s.done+'</b></div><div>Заработано<b>'+usd(s.earned)+'</b></div>'
  if($('stats').innerHTML!==overview)$('stats').innerHTML=overview
  for(const [i,c] of cameras.entries()){
   const row=$('job'+i),btn=row.querySelector('button'),j=flow.jobs[i],job=s.jobs[i]
@@ -431,30 +458,34 @@ function renderStream(){
  const next=cameras[s.unlocked]
  const before=s.reference?.reduce((v,j)=>v+j.income,0)
  const gain=tenth(flow.income-(before??flow.income))
- $('balance').textContent=usd(s.points)
- $('links').textContent=next?s.hits+' / '+next.need+' ✓':'8 из 8'
+ $('balance').textContent=s.points>=1000000?'$'+tenth(s.points/1000000)+' млн':usd(s.points)
+ $('balance').setAttribute('aria-label','Улучшения · '+usd(s.points))
+ $('links').textContent=''
  $('chapter').textContent=paused?'Пауза':flow.rate?'Доход · прогноз':'Нет сигнала'
  $('title').textContent=usd(flow.income)+'/мин'
  $('goal').textContent=before==null?'':gain?signed(gain):'±$0'
  $('goal').style.color=gain<0?'#ff9f96':'var(--mint)'
- $('metrics').textContent=speedText(flow.rate)+' ном./мин · '+flow.accuracy+'%'
+ $('metrics').textContent=speedText(flow.rate)+'/мин · '+flow.accuracy+'%'
  $('fill').style.width=(next?s.hits/next.need*100:100)+'%'
  $('zoom').textContent=Math.round(zoom*100)+'%'
- $('result').textContent='Улучшения'
- $('hint').textContent=selected?'Свойства':focusedJob()?'Вся сеть':'Все задачи'
+ $('center').hidden=zoom===1&&!pan.x&&!pan.y
+ $('zoom').hidden=true
+ $('tip').classList.toggle('inspectable',!!selected)
+ if(selected){
+  $('boost').setAttribute('aria-label','Усилить · '+kinds[selected.k]+' за $15')
+  $('boost').classList.toggle('poor',s.points<15)
+ }
+ positionBoost()
  updateRail()
- $('miniPlate').textContent=s.unlocked+' из '+cameras.length
- $('miniPay').textContent=next?s.hits+' / '+next.need+' ✓':'Все открыты'
- $('swap').style.setProperty('--scan',(next?s.hits/next.need*100:100)+'%')
  if(showingFeed)renderJobs()
  const chosen=focusedJob()
  const focus=chosen
  $('mission').classList.toggle('focused',!!focus)
  if(focus){
-  $('chapter').textContent=paused?'Пауза':'Показать всю сеть  ×'
-  $('title').textContent=cameras[focusIndex].name
+  $('chapter').textContent=paused?'Пауза':cameras[focusIndex].name+' ×'
+  $('title').textContent=usd(chosen.income)+'/мин'
   $('goal').textContent=''
-  $('metrics').textContent=chosen.accuracy+'% · '+speedText(chosen.rate)+'/мин · '+usd(chosen.income)+'/мин'
+  $('metrics').textContent=speedText(chosen.rate)+'/мин · '+chosen.accuracy+'%'
   $('fill').style.width=chosen.accuracy+'%'
  }
  let tip='',step=''
@@ -468,7 +499,7 @@ function renderStream(){
   }else tip=flow.rate?'Все навыки подключены. Усильте связи для роста точности.':'Соедините зрение с ядром.'
   if(bottleneck&&!step)tip='Перегрузка · '+kinds[bottleneck.k]+' '+loadPercent(flow.traffic.get(bottleneck.id))+'. Откройте «Свойства» узла.'
  }
- if(selected)tip=nodeTip(selected)
+ if(selected)tip=kinds[selected.k]+' · '+(selected.lv===3?'максимум':'ур. '+selected.lv)+' · '+loadPercent(flow.traffic.get(selected.id))+' · Свойства ›'
  if(selected||paused)step=''
  $('tip').classList.toggle('warning',!step&&!paused&&!!bottleneck&&(!selected||flow.crowded.includes(selected)))
  if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
@@ -515,10 +546,10 @@ function streamHelp(){
  modal('Как устроена сеть','<p>Проведите пальцем от входа через навыки к ядру. Для парковки достаточно распознать номер. Чтобы открыть шлагбаум, передайте номер из распознавания в память, затем в логику и ядро. Сохраните короткий путь для парковки.</p>'+
  '<p>Каждая задача выбирает самый точный путь. Навыки дают очки в порядке, показанном в карточке. Неполный путь до ядра тоже работает. Лишние шаги занимают время.</p>'+
  '<p>Коснитесь значка справа или потяните панель влево. Выберите задачу и нажмите «Показать путь». Зелёные узлы работают, оранжевые загружены более чем на 90%, красные перегружены. Остальные приглушены. Чтобы вернуться ко всей сети, коснитесь названия задачи вверху.</p>'+
- '<p>Каждый навык представлен одним узлом. Двойное касание усиливает его за $15. Чем выше уровень, тем больше звёзд внутри и больше кадров проходит за минуту. Видеокарта увеличивает входящий поток. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
+ '<p>Каждый навык представлен одним узлом. Коснитесь узла, затем нажмите ↑ для усиления за $15. Коснитесь строки «Свойства» вверху, чтобы узнать нагрузку и назначение узла. Чем выше уровень, тем больше звёзд внутри и больше кадров проходит за минуту. Видеокарта увеличивает входящий поток. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
  '<p>Цвет искр соответствует значку задачи. Чем больше кадров проходит по связи за минуту, тем плотнее и быстрее поток. Красные сигналы скапливаются в очереди.</p>'+
  '<p>Касание линии отключает её, удержание удаляет, двойное касание усиливает за $15. Усиленная связь ускоряет обработку и повышает точность.</p>'+
- '<p>Доход за минуту зависит от скорости, точности и тарифа. Деньги поступают за верные ответы. «Запомнить» сохраняет показатели для сравнения.</p>'+button('Навыки сети','','areaGuide()'))
+ '<p>Доход за минуту зависит от скорости, точности и тарифа. Деньги поступают за верные ответы. Изменение дохода считается относительно последней правки.</p>'+button('Навыки сети','','areaGuide()'))
 }
 function loadPanel(n){
  const m=flow.traffic.get(n.id)
@@ -533,9 +564,4 @@ function loadPanel(n){
   ${rows}
   ${jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+'Попробуйте провести часть сигналов в обход этого узла.</p>':''}
  </section>`
-}
-function nodeTip(n){
- const m=flow.traffic.get(n.id)
- if(m.ratio>1)return kinds[n.k]+' · перегрузка '+loadPercent(m)+'. Откройте «Свойства», чтобы найти причину.'
- return details[n.k]
 }

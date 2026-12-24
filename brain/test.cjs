@@ -112,8 +112,10 @@ function checkStream(){
  rememberChange(first,complete)
  assert.equal(s.reference[0].income,48)
  s.pinned=true
+ prepareStreams()
+ assert.equal(s.reference,null)
  rememberChange(complete,first)
- assert.equal(s.reference[0].income,48)
+ assert.equal(s.reference[1].income,complete.jobs[1].income)
  for(let i=0;i<3;i++){
   for(const job of s.jobs.slice(0,2))job.progress=.999
   tickStream(.1,complete,()=>0)

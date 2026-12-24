@@ -191,6 +191,7 @@ $('result').onclick=()=>{
 }
 function menu(){
  modal('Живой мозг · v'+BRAIN_VERSION,button('Как играть','Жесты и обучение','instructions()')+
+ (streaming?button('Навыки сети','Назначение и нагрузка узлов','areaGuide()')+button('Улучшения · '+usd(s.points),'Видеокарта и связи','shop()')+button('В центр','','dlg.close();clearSelection();center();refresh()'):'')+
  button(streaming?'Шесть опытов':'Поток номеров','Перейти в другой режим','switchMode()')+
  button('Музыка · '+(sound?'вкл.':'выкл.'),'','toggleSound()')+
  (navigator.vibrate?button('Вибрация · '+(vibration?'вкл.':'выкл.'),'','vibration=!vibration;save();buzz();menu()'):'')+
@@ -300,7 +301,8 @@ function link(a,b){
 }
 function tap(n){
  if(paused||s.won||s.run)return
- if(lastTap?.id===n.id&&performance.now()-lastTap.time<330){upgrade(n);return}
+ if(streaming&&selected===n){clearSelection();refresh();return}
+ if(!streaming&&lastTap?.id===n.id&&performance.now()-lastTap.time<330){upgrade(n);return}
  if(selected&&selected!==n){link(selected,n);return}
  selected=n;lastTap={id:n.id,time:performance.now()};refresh()
 }
@@ -347,7 +349,7 @@ function tapLink(e){
 }
 field.addEventListener('contextmenu',e=>e.preventDefault())
 field.addEventListener('pointerdown',e=>{
- if(e.target.closest('#radial')||paused||s.won||s.run||e.button!==0)return
+ if(e.target.closest('#radial,#boost,#center,#release')||paused||s.won||s.run||e.button!==0)return
  e.preventDefault();field.setPointerCapture(e.pointerId)
  const p=local(e);fingers.set(e.pointerId,p)
  clearTimeout(holdTimer)
@@ -454,7 +456,7 @@ function frame(now){
    }
   }
  }
- if(now-painted>30||drag||pinch){draw(flow);painted=now}
+ if(now-painted>30||drag||pinch){draw(flow);if(streaming)positionBoost();painted=now}
  if(now-updated>100){if(drag?.mode!=='wire')$('preview').hidden=true;if(s.free)flow=signals();update();updated=now}
  if(now-saved>2000){save();saved=now}
  requestAnimationFrame(frame)
