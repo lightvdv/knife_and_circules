@@ -97,6 +97,10 @@ function help(){
 function delta(before,after){
  if(after.error)return after.error
  if(streaming){
+  if(focusedJob()){
+   const j=after.jobs[expanded]
+   return before.jobs[expanded].accuracy+'% → '+j.accuracy+'% · '+usd(j.income)+'/мин'
+  }
   if(!after.rate)return 'Нет пути к ядру'
   return usd(before.income)+' → '+usd(after.income)+'/мин · '+signed(tenth(after.income-before.income))
  }
@@ -200,7 +204,7 @@ function switchMode(){
 }
 function toggleSound(){sound=!sound;music(sound);save();menu()}
 function restart(){modal('Начать заново?','<p>Текущая сеть будет сброшена. Другие прототипы сохранятся.</p><button class="cta" onclick="reset()">Новая сеть</button>')}
-function reset(){if(showingFeed)swapScreens();flow=null;s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
+function reset(){expanded=-1;if(showingFeed)swapScreens();flow=null;s=streaming?newStream():fresh();paused=false;dlg.close();clearSelection();center();refresh()}
 async function installApp(){
  if(installPrompt){
   const event=installPrompt;installPrompt=null;dlg.close();await event.prompt();return
@@ -406,7 +410,7 @@ field.addEventListener('pointerup',e=>{
  if(mode==='move'){
   const end=hit(p,n,2)
   if(end){
-   const error=fuse(n,end)
+   const error=streaming?"Каждый навык занимает своё место":fuse(n,end)
    if(error)toast(error)
    else {pop(end);toast('Слияние · уровень '+end.lv);buzz()}
   }else{

@@ -78,6 +78,7 @@ function fuse(a,b){
  return ''
 }
 function addNode(x,y){
+ if(s.stream)return "Усильте существующий узел"
  const price=s.stream?15:1
  if(s.nodes.filter(n=>n.k<6).length>=12)return 'Максимум 12 нейронов'
  if(s.points<price)return s.stream?'Нужно $15':'Нужна 1 искра'
@@ -112,9 +113,9 @@ function reinforce(e){
  return ''
 }
 const bandwidth=n=>n.lv+1
-function signals(camera){
- if(s.stream&&!camera)return parallelFlow()
- const goals=camera?camera.skills.map(([k,w,source=0])=>[source,k,w]):tasks[s.stage][3]
+function signals(){
+ if(s.stream)return parallelFlow()
+ const goals=tasks[s.stage][3]
  const best=goals.map(()=>null)
  const sources=new Set(goals.map(g=>g[0])),reached=new Set()
  const live=new Set(),active=new Set(),adj=new Map(s.nodes.map(n=>[n.id,[]]))
@@ -141,11 +142,6 @@ function signals(camera){
  const found=best.filter(Boolean),used=new Set(found.flatMap(p=>p.links))
  // A second processor on a separate branch can handle other cars concurrently.
  const lanes=new Set(found.map(p=>p.path[1]))
- if(s.stream)for(const [n,input] of adj.get(0)){
-  if(!goals.some(g=>g[1]===n.k))continue
-  const output=adj.get(n.id).find(([target])=>target.k===4)
-  if(output){lanes.add(n.id);used.add(input);used.add(output[1])}
- }
  for(const e of s.edges){
   if(e.sleep)continue
   if(s.free||used.has(e)||e.manual||(!e.trained&&(e.idle||0)<10)||node(e.b).k===5)live.add(e)
@@ -156,21 +152,21 @@ function signals(camera){
  }
  const load=live.size*10+s.edges.filter(e=>e.trained&&!e.sleep&&!live.has(e)).length
  const excess=n=>Math.max(0,(counts.get(n.id)||0)-bandwidth(n))
- const crowded=camera?[]:s.nodes.filter(excess)
+ const crowded=s.nodes.filter(excess)
  const stress=crowded.reduce((v,n)=>v+excess(n),0)
- const complete=camera?reached.has(0):reached.size===sources.size
+ const complete=reached.size===sources.size
  const skills=goals.reduce((v,g,i)=>v+(best[i]?g[2]:0),0)
  const paths=found.map(p=>p.path)
- const sequence=paths.some(p=>p.some((id,i)=>(camera?.bonus?[3]:[3,6,8]).includes(node(id).k)&&p.slice(i+1).some(j=>node(j).k===2)))
+ const sequence=paths.some(p=>p.some((id,i)=>[3,6,8].includes(node(id).k)&&p.slice(i+1).some(j=>node(j).k===2)))
  const strength=[...used].reduce((v,e)=>v+e.w-.1,0)/(used.size||1)
- const base=camera?.base??[40,40,36,34,34,30][s.stage]
- const raw=base+skills+(sequence?(camera?.bonus??8):0)+strength*6-stress*3
+ const base=[40,40,36,34,34,30][s.stage]
+ const raw=base+skills+(sequence?8:0)+strength*6-stress*3
  const accuracy=reached.size?Math.min(complete?100:45,Math.max(1,Math.round(raw))):0
  const reward=accuracy>=90?3:accuracy>=70?2:accuracy>=50?1:0
  const depth=Math.max(2,...paths.map(p=>p.length-1))
  const branches=lanes.size
- const seconds=Math.max(5,Math.round((camera?.seconds??tasks[s.stage][2])*(1+.32*(depth-2)+.14*stress)*
-  (camera?1:Math.max(1,load/capacity()))/(1+.3*Math.max(0,branches-1)+.35*strength)))
+ const seconds=Math.max(5,Math.round(tasks[s.stage][2]*(1+.32*(depth-2)+.14*stress)*
+  Math.max(1,load/capacity())/(1+.3*Math.max(0,branches-1)+.35*strength)))
  return {live,active,used,best,load,counts,crowded,accuracy,reward,seconds,ready:reached.size>0,complete}
 }
 function preview(a,b){

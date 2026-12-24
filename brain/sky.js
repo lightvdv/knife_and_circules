@@ -84,6 +84,12 @@ const art=[
  'M4 5h16M12 5v14M8 19h8M4 5v3M20 5v3',
  'M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 6Q0 12 6 18M18 6Q24 12 18 18M3 3Q-5 12 3 21M21 3Q29 12 21 21'
 ]
+if(location.hash!=='#experiments'){
+ art[3]='M12 21v-7L4 6m0 6V6h6m2 8 8-8m-6 0h6v6'
+ art[6]='M2 12Q12 -2 22 12Q12 26 2 12Z M12 2v6m0 8v6M2 12h5m10 0h5M14 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0'
+ art[7]='M3 18l6-7 4 4 8-10M14 5h7v7'
+ art[8]='M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M8 10v4m4-5v6m4-5v4'
+}
 const marks=art.map(p=>new Path2D(p))
 function stroke(c,w=1){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
 function line(p,q,c,w=1){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);stroke(c,w)}
@@ -144,7 +150,7 @@ function statusRing(n,r,c,m){
  const ratio=m?.ratio||0
  const jam=m?ratio>1:flow.crowded.includes(n)
  ctx.save()
- if(portal||end){
+ if((portal||end)&&ctx.globalAlpha===1){
   // Portals emit particles, the core pulls them in.
   for(let i=0;i<10;i++){
    const phase=(t*.6+i*.373)%1
@@ -164,7 +170,7 @@ function statusRing(n,r,c,m){
   }
  }
  ctx.font='bold 10px system-ui';ctx.textAlign='center'
- if(portal||end||jam){
+ if((portal||end||jam)&&ctx.globalAlpha===1){
   const role=portal?'ВХОД':end?'ВЫХОД':''
   const load=m?loadPercent(m):(flow.counts.get(n.id)||0)+'/'+bandwidth(n)
   const text=jam?(role?role+' · ':'')+load:role
@@ -207,16 +213,34 @@ function queueDots(points,m){
   dot(x,y,3.3,'#541d32');dot(x,y,2.3,i%2?'#ffb186':'#ff7465')
  }
 }
+function areaColor(n){
+ const load=flow.traffic.get(n.id).ratio
+ return load>1?'#ff735f':load>.9?'#ffb34b':'#57ffc4'
+}
+function starGroup(r,level,c){
+ for(let i=0;i<[1,4,8][level-1];i++){
+  const a=-Math.PI/2+i*Math.PI*2/[1,4,8][level-1]
+  const size=(.9+.14*Math.sin(2*t+i))*r*.14
+  ctx.save();ctx.translate(Math.cos(a)*r*.76,Math.sin(a)*r*.76)
+  halo(0,0,size*2.7,c+'dd')
+  ctx.scale(size,size);ctx.beginPath()
+  ctx.moveTo(0,-1.4);ctx.lineTo(.3,-.3);ctx.lineTo(1,0);ctx.lineTo(.3,.3)
+  ctx.lineTo(0,1.4);ctx.lineTo(-.3,.3);ctx.lineTo(-1,0);ctx.lineTo(-.3,-.3)
+  ctx.closePath();ctx.fillStyle='white';ctx.fill();ctx.restore()
+ }
+}
 function neuron(n,active,target){
  const m=flow.traffic?.get(n.id),jam=m?.ratio>1
  const pulse=jam?1+.045*Math.sin(t*8)+.025*Math.cos(t*13):1+.02*Math.sin(t*3+n.id)
- const {x,y}=position(n),c=jam?'#ff735f':colors[n.k],sz=clamp(base*zoom,.74,2.4)
+ const {x,y}=position(n),c=focusedJob()?.ids.has(n.id)?areaColor(n):jam?'#ff735f':colors[n.k],sz=clamp(base*zoom,.74,2.4)
  const r=(n.k===4?27:n.k===5?15:20)*sz*pulse+(n.lv-1)*1.3
  const chosen=selected===n||target===n
  const el=document.getElementById('node'+n.id)
  if(el){el.style.left=x+'px';el.style.top=y+'px'}
  if(x< -100||x>W+100||y< -100||y>H+100)return
  ctx.save();ctx.translate(x,y)
+ const dim=focusedJob()&&!active&&!chosen
+ if(dim)ctx.globalAlpha=.32
  ctx.globalCompositeOperation='lighter'
  halo(0,0,r*3.4,c+(active?'82':'47'))
  // Fine branching dendrites around the cell membrane.
@@ -244,9 +268,10 @@ function neuron(n,active,target){
  if(n.k===4){
   ctx.beginPath();ctx.ellipse(0,0,r*1.6,r*.45,-.4,0,2*Math.PI);stroke(c+'ac')
  }
- ctx.save();ctx.scale(r/18,r/18);ctx.translate(-12,-12);ctx.strokeStyle='#fff';ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=1.75;ctx.stroke(marks[n.k]);ctx.restore()
- for(let i=0;i<n.lv;i++)dot((i-(n.lv-1)/2)*6,-r-6,2,c)
- if(zoom>1.45){
+ ctx.save();ctx.scale(r/(m?21:18),r/(m?21:18));ctx.translate(-12,-12);ctx.strokeStyle='#fff';ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=1.75;ctx.stroke(marks[n.k]);ctx.restore()
+ if(m)starGroup(r,n.lv,c)
+ else for(let i=0;i<n.lv;i++)dot((i-(n.lv-1)/2)*6,-r-6,2,c)
+ if(!m&&zoom>1.45){
   for(let i=0;i<12;i++){
    const a=t*.6+i*.524
    dot(Math.cos(a)*r*.78,Math.sin(a)*r*.78,1.8,'#fff')
@@ -256,7 +281,9 @@ function neuron(n,active,target){
  ctx.font='600 '+clamp(12*sz,11,15)+'px system-ui';ctx.textAlign='center'
  ctx.lineWidth=4;ctx.strokeStyle='#080b1dee';ctx.lineJoin='round'
  const label=kinds[n.k]+(n.lv>1?' '+n.lv:'')
- ctx.strokeText(label,0,r+17);ctx.fillStyle='#f8fbff';ctx.fillText(label,0,r+17)
+ if(dim)ctx.globalAlpha=.64
+ const offset=clamp(x,ctx.measureText(label).width/2+4,W-ctx.measureText(label).width/2-4)-x
+ ctx.strokeText(label,offset,r+17);ctx.fillStyle='#f8fbff';ctx.fillText(label,offset,r+17)
  ctx.restore()
 }
 function arrow(points,color){
@@ -276,6 +303,10 @@ function draw(flow){
  for(const e of [...s.edges].sort((a,b)=>Number(flow.live.has(a))-Number(flow.live.has(b)))){
   const points=trace(e)
 
+  if(focusedJob()&&!focusedJob().used.has(e)){
+   pathLine(points,'#879bd640',1.3)
+   continue
+  }
   const meter=flow.traffic?.get(e.b)
   if(flow.live.has(e)&&meter?.ratio>1){
    wire(points,'#ff9373',e.w,true,Math.min(5,meter.ratio*1.6))
@@ -296,7 +327,7 @@ function draw(flow){
   stroke('#ff819d',3)
  }
  for(const n of s.nodes){
-  neuron(n,flow.active.has(n.id),drag?.target)
+  neuron(n,(focusedJob()?.ids||flow.active).has(n.id),drag?.target)
  }
  flash=flash.filter(f=>t-f.ts<.65)
  for(const f of flash){

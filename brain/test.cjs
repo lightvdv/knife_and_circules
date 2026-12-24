@@ -82,28 +82,40 @@ function checkStream(){
  prepareStreams()
  const first=signals()
  assert.equal(first.jobs.length,2)
- assert.equal(first.income,63.5)
+ assert.equal(first.income,69.3)
+ assert.equal(first.jobs[0].accuracy,96)
+ assert.equal(first.jobs[1].accuracy,40)
+ assert.ok(advice(1,first.jobs[1]).includes('списке'))
  assert.ok(!buyGPU())
  tickStream(4,first)
  assert.ok(s.jobs.slice(0,2).every(j=>j.progress>0))
  tickStream(6,first,()=>.99)
  assert.ok(s.jobs.slice(0,2).every(j=>j.done===1))
  assert.equal(s.points,0)
- connect(0,3)
+ assert.equal(nextLink(1),'Распознавание → Память')
+ connect(8,2);connect(2,4)
+ const memory=signals()
+ assert.equal(memory.jobs[1].accuracy,68)
+ assert.ok(advice(1,memory.jobs[1]).includes('шлагбаум'))
+ connect(2,3)
  const predicted=preview(3,4)
- assert.equal(s.edges.length,3)
+ assert.equal(s.edges.length,5)
  connect(3,4)
- const parallel=signals()
- assert.equal(parallel.income,112.2)
- assert.equal(parallel.income,predicted.income)
- rememberChange(first,parallel)
- assert.equal(s.reference[0].income,31.5)
+ const complete=signals()
+ assert.equal(complete.jobs[1].accuracy,96)
+ assert.equal(complete.income,predicted.income)
+ assert.equal(complete.jobs[0].ids.size,3)
+ assert.equal(complete.jobs[0].income,first.jobs[0].income)
+ assert.ok(!complete.jobs[0].ids.has(2))
+ assert.ok(complete.jobs[1].ids.has(3))
+ rememberChange(first,complete)
+ assert.equal(s.reference[0].income,48)
  s.pinned=true
- rememberChange(parallel,first)
- assert.equal(s.reference[0].income,31.5)
+ rememberChange(complete,first)
+ assert.equal(s.reference[0].income,48)
  for(let i=0;i<3;i++){
   for(const job of s.jobs.slice(0,2))job.progress=.999
-  tickStream(.1,parallel,()=>0)
+  tickStream(.1,complete,()=>0)
  }
  assert.equal(s.points,39)
  assert.equal(s.earned,39)
@@ -111,7 +123,7 @@ function checkStream(){
  assert.equal(s.unlocked,2)
  assert.ok(buyGPU())
  assert.equal(s.points,14)
- assert.ok(signals().rate>parallel.rate)
+ assert.ok(signals().rate>complete.rate)
  for(const c of cameras.slice(2)){
   s.hits=c.need-1
   s.jobs[0].progress=.999
@@ -119,17 +131,30 @@ function checkStream(){
   assert.equal(s.unlocked,cameras.indexOf(c)+1)
  }
  assert.equal(signals().jobs.length,8)
- for(const k of [6,7,8])assert.ok(s.nodes.some(n=>n.k===k))
+ assert.equal(s.nodes.length,8)
+ assert.equal(new Set(s.nodes.map(n=>n.k)).size,8)
  assert.equal(signals().jobs[7].income,0)
  const cash=s.points
  s.jobs[7].progress=.999
  tickStream(.1,signals(),()=>0)
  assert.equal(s.points,cash)
+ // One graph can serve all eight customers without changing or duplicating nodes.
+ const id=k=>s.nodes.find(n=>n.k===k).id
+ for(const [a,b] of [[0,6],[6,8],[8,7],[7,4],[7,3],[1,2]])assert.equal(connect(id(a),id(b)),'')
+ assert.ok(connect(2,id(1)))
+ const all=signals()
+ assert.ok(all.jobs.every(j=>j.accuracy===96&&j.eligible&&j.income>0))
+ assert.ok(all.jobs[6].ids.has(id(1)))
+ assert.ok(!all.jobs[4].ids.has(3))
+ assert.ok(all.jobs[7].ids.has(3))
  s.edges=[]
  const before=s.done
  tickStream(100,signals(),()=>0)
  assert.equal(before,s.done)
- // Upgrade an older save, retaining all previously opened cameras.
+ // Wrong order should lose the decision bonus.
+ for(const [a,b] of [[0,8],[8,3],[3,2],[2,4]])connect(a,b)
+ assert.equal(signals().jobs[1].accuracy,68)
+ assert.equal(nextLink(1),'Распознавание → Память')
  s=newStream();delete s.jobs
  Object.assign(s,{unlocked:3,stage:3,progress:.62,hits:18,points:80})
  prepareStreams()
@@ -137,16 +162,36 @@ function checkStream(){
  assert.equal(s.jobs[3].progress,.62)
  assert.equal(s.points,80)
 }
-vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+checkStream+')()', {assert,s:null,location:{hash:''}})
-console.log('Parallel jobs, forecasts, rewards, unlocks and old saves passed')
-
+function checkMigration(){
+ s=newStream();delete s.areas
+ s.nodes=s.nodes.filter(n=>n.k!==8)
+ s.nodes.push(area(2,9),area(3,10),{k:5,id:11,lv:1},{k:9,id:12,lv:2},{k:10,id:13,lv:1})
+ s.serial=14;s.hits=3000;s.points=50;s.gpu=4;s.jobs[3].earned=135
+ node(2).lv=3;node(9).lv=2
+ s.edges=[]
+ connect(0,2);connect(2,4);connect(0,9);connect(9,4);connect(12,3)
+ edge(0,9).w=1;edge(12,3).w=.55
+ prepareStreams()
+ assert.equal(s.points,125)
+ assert.equal(s.nodes.length,8)
+ assert.equal(node(2).lv,3)
+ assert.equal(node(3).lv,2)
+ assert.equal(s.gpu,4)
+ assert.equal(s.jobs[3].earned,135)
+ assert.equal(edge(0,2).w,1)
+ assert.ok(s.edges.every(e=>node(e.a)&&node(e.b)))
+ assert.ok(signals().rate)
+ assert.ok(addNode(10,10))
+ const snapshot=JSON.stringify(s)
+ prepareStreams()
+ assert.equal(JSON.stringify(s),snapshot)
+}
 function checkTraffic(){
- s=newStream();connect(0,3);connect(3,4)
- s.gpu=1;s.points=200
+ s=newStream();s.gpu=3;s.points=200
  let f=signals()
- assert.equal(f.crowded[0].id,2)
- assert.ok(Math.abs(f.rate-32)<1e-8)
- assert.equal(f.traffic.get(2).parts.length,2)
+ assert.equal(f.crowded[0].id,8)
+ assert.ok(Math.abs(f.rate-46)<1e-8)
+ assert.equal(f.traffic.get(8).parts.length,2)
  tickStream(10,f,()=>.99)
  assert.ok(s.jobs[0].queue>0)
  const frozen=s.jobs[1].progress
@@ -157,23 +202,12 @@ function checkTraffic(){
  assert.equal(s.jobs[1].progress,frozen)
  assert.equal(s.jobs[0].queue,0)
  s.jobs[1].paused=false
- addNode(100,100)
- let n=s.nodes.at(-1);n.k=2
- connect(0,n.id);connect(n.id,4)
+ assert.equal(strengthen(node(8)),'')
  f=signals()
- assert.ok(f.rate>32)
- assert.equal(f.traffic.get(n.id).demand,f.traffic.get(2).demand)
- assert.ok(Math.abs(f.traffic.get(2).demand*2-f.traffic.get(0).demand)<1e-8)
- disconnect(edge(2,4));disconnect(edge(0,n.id));connect(2,n.id)
- f=signals()
- for(const id of [2,n.id])assert.equal(f.traffic.get(id).demand,f.traffic.get(0).demand)
- s=newStream();s.hits=2800;prepareStreams()
- for(const k of [1,9,10]){
-  const input=s.nodes.find(n=>n.k===k)
-  assert.ok(connect(2,input.id))
-  assert.equal(connect(input.id,k===9?3:k===10?s.nodes.find(n=>n.k===7).id:2),'')
- }
- assert.ok(signals().traffic.get(s.nodes.find(n=>n.k===1).id).demand>0)
+ assert.ok(f.rate>46)
+ assert.equal(f.crowded.length,0)
+ assert.equal(s.nodes.length,5)
 }
-vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+checkTraffic+')()', {assert,s:null,location:{hash:''}})
-console.log('Throughput, queues, pause, parallel and serial paths and input direction passed')
+for(const test of [checkStream,checkMigration,checkTraffic])
+ vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+test+')()', {assert,s:null,location:{hash:''}})
+console.log('Ordered skill paths, all jobs, payouts, saved networks and traffic passed')
