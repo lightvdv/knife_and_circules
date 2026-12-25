@@ -70,7 +70,7 @@ function placeRaise(){
  const {x,y}=coords[selected],price=project.levels[selected]===1?15:100
  const r=$('n1').offsetWidth/2+24
  const options=[-.8,-2.34,0,Math.PI,.65,2.49].map(a=>{
-  const left=Math.max(24,Math.min(W-$('rail').offsetWidth-24,x+r*Math.cos(a))),top=Math.max(band+24,Math.min(H-24,y+r*Math.sin(a)))
+  const left=Math.max(24,Math.min(W-24,x+r*Math.cos(a))),top=Math.max(band+24,Math.min(H-24,y+r*Math.sin(a)))
   const distance=Math.min(...coords.map(p=>Math.hypot(p.x-left,p.y-top)))
   return {left,top,score:distance-Math.abs(top-y+r*.7)*.04}
  })

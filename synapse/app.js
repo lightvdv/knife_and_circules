@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.6.0'
+const key='synapse.v0.7.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
@@ -43,21 +43,23 @@ function openTask(index){
 function resize(){
  W=$('board').clientWidth;H=$('board').clientHeight
  if(!W||!H)return
- const field=W-$('rail').offsetWidth
- const wide=field>H*1.1
- band=Math.round(Math.min(230,W*184/360,H*(wide?.31:.29)))
+ const wide=W>H*1.1
+ band=Math.round(Math.min(158,W*.435,H*(wide?.245:.205)))
  $('stage').style.setProperty('--band',band+'px')
  const h=H-band
- const size=Math.max(38,Math.min(74,wide?h*.34:h*.18,field*.16))
+ const size=Math.max(38,Math.min(74,wide?h*.34:h*.18,W*.16))
  const layout=wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
- coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*field,y:band+y*h}))]
+ coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*W,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
   const el=$('n'+i);el.style.left=x+'px';el.style.top=y+'px'
-
  })
  const bg=$('bg')
  if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H;galaxy(bg.getContext('2d'))}
+ const scene=$('scene'),density=2
+ scene.width=Math.round(W*density)
+ scene.height=Math.round((band-2)*density)
+ if(flow)animatePanel(performance.now(),true)
  drag=null;drawLines();placeRaise()
 }
 function endpoint(i){return i===-1?drag.p:i===0?{x:W/2,y:band}:coords[i]}

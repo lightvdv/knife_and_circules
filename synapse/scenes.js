@@ -2,7 +2,9 @@
 const inks=['#72ffda','#d4a1ff','#ffda88','#77eaff','#ffa587','#a2ef80','#ffd27a','#ff9871','#81d9ff','#d3b1ff']
 function drawSample(canvas,index,p,n){
  const c=canvas.getContext('2d'),ink=inks[index],white='#eaf7ff',night='#09172c'
- c.setTransform(2,0,0,2,0,0)
+ // Keep the subject in a 360 × 184 frame. Extend the scenery to the rail.
+ const scale=canvas.height/184,span=canvas.width/scale,left=180-span/2,right=180+span/2
+ c.setTransform(scale,0,0,scale,-left*scale,0)
  c.lineCap='round';c.lineJoin='round'
  function rect(x,y,w,h,color,r=0){
   c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
@@ -28,20 +30,41 @@ function drawSample(canvas,index,p,n){
   }
  }
  function badge(text,x,y,w=112){
-  rect(x-w/2,y-14,w,23,night,6);label(text,x,y+2,12,ink)
+  const font=Math.min(20,Math.max(12,15/scale))
+  c.font='bold '+font+'px system-ui'
+  w=Math.max(w,c.measureText(text).width+16)
+  x=Math.min(right-w/2,Math.max(left+w/2,x))
+  rect(x-w/2,y-font-2,w,font+11,night,6);label(text,x,y+2,font,ink)
  }
  function scan(x,y,w,h){
   const u=x+w*p
   rect(x,y,w*p,h,ink+'22');line(u,y,u,y+h,ink,2);light(u,y+h/2,24,ink+'55')
  }
- rect(0,0,360,184,night)
+ rect(left-1,0,span+2,184,night)
  light(165,88,208,ink+'29')
+ // Thin signal traces carry the audio and document scenes into the margins.
+ if([1,2,4,6].includes(index))for(const dir of [-1,1]){
+  const y=[0,86,92,0,55,0,83][index]
+  for(let j=0;j*6<span/2-176;j++){
+   const x=180+dir*(178+j*6)
+   const h=index===2?2:2+Math.abs(Math.sin(j*.43+p*7)*Math.cos(j*1.27))*19
+   line(x,y-h,x,y+h,ink+'68',2)
+  }
+ }
  switch(index){
   case 0:{
    // Low-light camera, finding a plate among headlight flares.
-   for(let j=0;j<26;j++)rect(j*15,15+Math.sin(j*17)*13,12,50,'#13223e')
-   for(let j=0;j<16;j++)light(j*24,45+Math.sin(j*23)*16,9,'#ffb85b99')
-   rect(0,63,360,121,'#091326')
+   for(let j=Math.floor(left/22);j*22<right;j++){
+    const top=14+Math.sin(j*17)*12
+    rect(j*22,top,20,60,'#13223e')
+    for(let k=0;k<3;k++)rect(j*22+4+k*4,top+6+k*10,4,4,(j+k)%3?'#253556':'#bd906955')
+   }
+   for(let j=Math.floor(left/24);j*24<right;j++)light(j*24,45+Math.sin(j*23)*16,9,'#ffb85b99')
+   rect(left,63,span,121,'#091326')
+   for(const dir of [-1,1]){
+    line(180+dir*125,63,180+dir*400,184,'#344764',3)
+    for(let k=0;k<4;k++)light(180+dir*(183+k*54),70+k*11,16,'#7abfff88')
+   }
    for(const x of [25,330]){light(x,94,39,'#afccff88');circle(x,94,6,white)}
    rect(64,73,232,75,'#354d71',16);rect(98,40,163,50,'#4a6990',21);rect(106,46,147,36,'#122642',14)
    rect(102,91,156,43,'#0b182f',9)
@@ -51,9 +74,9 @@ function drawSample(canvas,index,p,n){
     light(x,99,88-57*p,'#fff7c9');light(x,99,52-32*p,white)
     for(let j=0;j<6;j++)rect(x-13-j*2,151+j*5,26+j*4,2,'#ffecb84a')
    }
-   rect(124,111,112,25,white,4)
-   label(sampleText(0,n).split('').map((ch,j)=>j<=p*sampleText(0,n).length?ch:'·').join(''),180,129,16,night)
-   target(180,123,127,35);scan(122,110,116,26)
+   rect(108,107,144,32,white,4)
+   label(sampleText(0,n).split('').map((ch,j)=>j<=p*sampleText(0,n).length?ch:'·').join(''),180,131,22,night)
+   target(180,123,156,42);scan(108,107,144,32)
    break
   }
   case 1:{
@@ -95,12 +118,12 @@ function drawSample(canvas,index,p,n){
    break
   }
   case 3:{
-   for(let i=0;i<25;i++){
+   for(let i=Math.floor(left/16);i*16<right;i++){
     const y=12+Math.sin(i*5)*14
     rect(i*16,y,15,90,'#182d4b')
     for(let j=0;j<4;j++)rect(i*16+4,y+8+j*11,5,4,(j+i)%3?'#34516c':'#ffcf8299')
    }
-   rect(0,93,360,91,'#101d31')
+   rect(left,93,span,91,'#101d31')
    for(let i=0;i<9;i++){
     const x=90+i*22
     pathStripe(x)
@@ -131,16 +154,16 @@ function drawSample(canvas,index,p,n){
    for(let i=0;i<2;i++){
     const x=98+i*164
     rect(x-76,107,152,58,'#1d2d49',10)
-    label(i?'Объект':'Действие',x,126,12,ink)
-    label(p>.22+.42*i?words[i]:'···',x,151,17)
+    label(i?'Объект':'Действие',x,126,16,ink)
+    label(p>.22+.42*i?words[i]:'···',x,151,20)
     if(i===Number(p>.55))target(x,136,151,57)
    }
    break
   }
   case 5:{
    const x=70+220*p
-   rect(0,138,360,40,'#283953')
-   for(let i=-1;i<14;i++)circle(i*30+30*p,158,11,'#61738d')
+   rect(left,138,span,40,'#283953')
+   for(let i=Math.floor(left/30)-1;i*30<right+15;i++)circle(i*30+30*p,158,11,'#61738d')
    rect(x-63,29,126,109,'#ac6938',5);rect(x-62,30,124,95,'#e6ab6c',5)
    rect(x-10,30,20,95,'#f3cb88')
    rect(x-47,51,94,60,white,3)
@@ -154,7 +177,7 @@ function drawSample(canvas,index,p,n){
   }
   case 6:{
    const period=52+n%4*9
-   for(let j=0;j<7;j++)line(14,29+j*18,346,29+j*18,'#223959')
+   for(let j=0;j<7;j++)line(left,29+j*18,right,29+j*18,'#223959')
    for(let i=0;i<330;i+=3){
     const beat=Math.exp(-Math.pow((i%period-15)/6,2))
     const h=3+Math.abs(Math.sin(i*3+n))*(9+beat*44)
@@ -167,8 +190,8 @@ function drawSample(canvas,index,p,n){
   }
   case 7:{
    const x=94+n*71%161
-   for(let i=0;i<240;i++){
-    const u=i*73%360,v=i*i*13%173
+   for(let i=0;i<span*.7;i++){
+    const u=left+i*73%span,v=i*i*13%173
     circle(u,v,5+i%8,['#152d49','#165051','#24726b'][i%3])
    }
    for(let i=0;i<9;i++){
@@ -182,10 +205,10 @@ function drawSample(canvas,index,p,n){
    break
   }
   case 8:{
-   for(let r=20;r<200;r+=30){
+   for(let r=20;r<span/2+90;r+=30){
     c.beginPath();c.arc(180,92,r,0,Math.PI*2);c.strokeStyle='#285471';c.lineWidth=1;c.stroke()
    }
-   line(0,92,360,92,'#285471');line(180,0,180,184,'#285471')
+   line(left,92,right,92,'#285471');line(180,0,180,184,'#285471')
    for(let i=0;i<32;i++){
     const a=6.28*p-i*.014
     line(180,92,180+210*Math.cos(a),92+210*Math.sin(a),'#7efcd811',3)
@@ -198,7 +221,7 @@ function drawSample(canvas,index,p,n){
    break
   }
   case 9:{
-   for(let i=0;i<96;i++)circle(i*97%360,i*i*31%184,i%3*.46,'#d4deff99')
+   for(let i=0;i<span*.27;i++)circle(left+i*97%span,i*i*31%184,i%3*.46,'#d4deff99')
    const r=8+n%4
    light(180,63,93,'#ffab46ee');circle(180,63,42,'#ffcb79');light(170,57,45,'#fffbdc')
    const x=180+244*(p-.5)
@@ -211,5 +234,14 @@ function drawSample(canvas,index,p,n){
    if(p>.69)badge('Транзит',292,25,92)
    break
   }
+ }
+ // Feather the scenery into the solid background without dimming the subject.
+ const end=Math.min(span/2,540)
+ const start=Math.min(174,end-20)
+ for(const dir of [-1,1]){
+  const a=180+dir*start,b=180+dir*end
+  const fade=c.createLinearGradient(a,0,b,0)
+  fade.addColorStop(0,night+'00');fade.addColorStop(.68,night+'b8');fade.addColorStop(1,night)
+  rect(dir<0?left-1:a,0,span/2-start+1,184,fade)
  }
 }
