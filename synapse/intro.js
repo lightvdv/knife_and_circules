@@ -37,7 +37,7 @@ function endFilm(){
  document.querySelector('main').inert=false
  try{localStorage.setItem(filmKey,'1')}catch{}
  prev=performance.now()
- if(!paused)$('lines').unpauseAnimations()
+ $('lines').unpauseAnimations()
 }
 function filmFrame(now){
  if(document.hidden){film.previous=null;return}

@@ -1,10 +1,10 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.9.1'
+const key='synapse.v0.9.2'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
-let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,paused=false,notice,prev=performance.now()
+let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
 const names=i=>i?task.ops[i-1][0]:task.source
 const cash=n=>'$'+n.toLocaleString('en-US')
 const compact=n=>n>=1000000?'$'+(n/1000000).toFixed(1)+'M':n>=10000?'$'+(n/1000).toFixed(1)+'K':cash(n)
@@ -200,10 +200,6 @@ $('auto').onclick=()=>edit([...task.auto])
 $('clear').onclick=()=>edit([])
 $('undo').onclick=()=>{const prior=historyLog[s.index].pop();if(prior)edit(prior,false)}
 $('pace').onclick=()=>{scale=({1:2,2:5,5:10,10:1})[scale];$('pace').textContent='×'+scale}
-$('pause').onclick=()=>{
- paused=!paused;$('nodes').classList.toggle('paused',paused);$('pause').classList.toggle('stopped',paused);$('pause').setAttribute('aria-label',paused?'Продолжить':'Пауза')
- $('lines')[paused?'pauseAnimations':'unpauseAnimations']()
-}
 function show(title,body){
  $('contents').innerHTML='<h2>'+title+'</h2>'+body
  dialog.showModal()
@@ -231,7 +227,6 @@ function confirmRestart(){
   historyLog.forEach(log=>log.length=0)
   cameraTimes.fill(0)
   scale=1;$('pace').textContent='×1'
-  if(paused)$('pause').click()
   openTask(0)
  }
 }
@@ -252,7 +247,7 @@ window.addEventListener('pagehide',save)
 function frame(now){
  if(film){filmFrame(now);requestAnimationFrame(frame);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now
- if(!paused&&!document.hidden&&simulation.count){
+ if(!document.hidden&&simulation.count){
   const old=unlocked(s)
   let changed=false
   simulation.flows.forEach((f,i)=>{

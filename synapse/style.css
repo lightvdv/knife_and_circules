@@ -33,7 +33,6 @@ canvas,#nodes,#lines{position:absolute;inset:0;width:100%;height:100%;pointer-ev
 :is([data-level="2"],[data-level="3"]) .core:before{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--ring);border-inline-color:transparent;box-shadow:0 0 6px var(--ring);animation:orbit 9s linear infinite}
 [data-level="3"] .core:after{content:'';position:absolute;inset:-9px;border-radius:50%;border:1px solid var(--ring)}
 @keyframes orbit{to{transform:rotate(360deg)}}
-#nodes.paused *,#nodes.paused .core:before{animation-play-state:paused!important}
 #nodes .source{width:100%;height:var(--band);min-height:0;border-radius:0;background:transparent;border:0}
 #scene{display:block;mask-image:linear-gradient(#000d,#000 39%,#000 72%,#000a 87%,transparent)}
 #nodes .source:before{content:'';position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(transparent 0 3px,#89ecff12 3px 4px);mask-image:linear-gradient(#000,transparent)}
@@ -57,8 +56,6 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 @media(orientation:landscape){footer{flex-direction:row;padding:5px 9px}#actions{width:auto}#tip{display:block;text-align:left;font-size:13px;min-height:0}header{padding-block:4px}}
 @media(max-width:370px),(max-width:640px) and (orientation:landscape){#actions{gap:4px}#clear{font-size:11px}#auto{font-size:12px}#auto small{font-size:9px}#tip{font-size:12px}}
 
-#pause:before{display:block;content:'';width:5px;height:14px;border-inline:3px solid currentColor;margin:auto}
-#pause.stopped:before{width:0;height:0;border:8px solid transparent;border-right:0;border-left:13px solid #79ffdf}
 #nodes .name{background:#050a1cb8;border-radius:5px;padding:1px 3px}
 #nodes .rank:empty{display:none}
 @media(orientation:landscape) and (max-height:365px){#actions{gap:5px}#tip{font-size:12px}#nodes .name{top:calc(100% + 6px)}}

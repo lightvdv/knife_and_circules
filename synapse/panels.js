@@ -24,8 +24,8 @@ function drawer(open,index=s.index){
  }
 }
 function animatePanel(now,force=false){
- if(!force&&(paused||document.hidden||now-lastScene<33))return
- const elapsed=paused?0:Math.min(100,now-lastScene)/1000
+ if(!force&&(document.hidden||now-lastScene<33))return
+ const elapsed=Math.min(100,now-lastScene)/1000
  // At high throughput one camera cycle represents a batch. Never skip a departure.
  const rate=flow.running?Math.min(.5,flow.speed*scale/60):1/3.2
  const time=cameraTimes[s.index]+=elapsed*rate
