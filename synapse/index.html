@@ -59,8 +59,7 @@ button:active{filter:brightness(1.3)}button:disabled{opacity:.45}button:focus-vi
 main{height:100dvh;max-width:1300px;margin:auto;display:flex;flex-direction:column;background:#0d162e;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header,#actions,footer{display:flex;align-items:center;gap:9px}
 header{padding:9px 12px}#heading{flex:1}h1{font-size:clamp(14px,3vw,21px);line-height:1.1;margin:3px 0}
-small{display:block;font-size:11px;color:#9ab0d0}#heading #count{display:block;color:#7dffda;background:#153442;min-height:20px;padding:2px 7px;font-size:11px;letter-spacing:0;font-variant-numeric:tabular-nums}
-#heading #count.overload,#pc .pcDelta b.overload{color:#ff9b9e;background:#522334}
+small{display:block;font-size:11px;color:#9ab0d0}
 #money{text-align:right;font-variant-numeric:tabular-nums}#cash{color:#ffdc96}#income,#accuracy,#pace{color:#7dffda}
 
 
@@ -70,8 +69,16 @@ canvas,#nodes,#lines{position:absolute;inset:0;width:100%;height:100%;pointer-ev
 .branches{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;color:var(--c);opacity:.58}
 .branches path{stroke:currentColor;stroke-width:1.25;fill:none}
 .branches circle{fill:currentColor}
-.active .branches{opacity:.96;animation:drift 5s ease-in-out infinite alternate}
-@keyframes drift{to{transform:scale(1.07) rotate(5deg)}}
+.branches{animation:drift 2.4s ease-in-out var(--offset) infinite alternate}
+.active .branches{opacity:.96;animation-duration:1.5s}
+.branches circle{animation:spark 1.8s ease-in-out var(--offset) infinite alternate}
+.branches g:nth-child(even) circle{animation-direction:alternate-reverse}
+#nodes button:not(.source) .core{animation:breathe 2.6s ease-in-out var(--offset) infinite}
+#nodes button.active:not(.source) .core{animation-duration:1.65s}
+.active .branches:where(svg){filter:drop-shadow(0 0 3px var(--c))}
+@keyframes spark{from{opacity:.4;r:1.4px}to{fill:white;r:3.5px}}
+@keyframes drift{from{transform:scale(.93) rotate(-6deg)}to{transform:scale(1.1) rotate(6deg)}}
+@keyframes breathe{50%{transform:scale(1.075)}}
 .core{display:grid;place-items:center;position:relative;color:var(--c);border:1.5px solid;border-radius:50%;height:100%;background:radial-gradient(ellipse at 32% 13%,#ffffff6b,transparent 28%),radial-gradient(circle at 49% 45%,#10142f 26%,#191e42 52%,var(--c) 75%);box-shadow:0 0 21px color-mix(in srgb,var(--c) 40%,transparent),inset 0 0 6px currentColor}
 .active .core{box-shadow:0 0 30px color-mix(in srgb,var(--c) 58%,transparent),inset 0 0 10px currentColor}
 .core svg{width:55%;height:55%;stroke:#fff;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;filter:drop-shadow(0 0 4px var(--c))}
@@ -80,12 +87,11 @@ canvas,#nodes,#lines{position:absolute;inset:0;width:100%;height:100%;pointer-ev
 :is([data-level="2"],[data-level="3"]) .core:before{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--ring);border-inline-color:transparent;box-shadow:0 0 6px var(--ring);animation:orbit 9s linear infinite}
 [data-level="3"] .core:after{content:'';position:absolute;inset:-9px;border-radius:50%;border:1px solid var(--ring)}
 @keyframes orbit{to{transform:rotate(360deg)}}
-#nodes.paused .branches,#nodes.paused .core:before{animation-play-state:paused}
-#nodes .source{width:var(--camera);height:calc(var(--camera)*.511);min-height:0}
-.source .core{border-radius:12px;overflow:hidden;background:#09172c}
-.source.failed .core{color:#ff748a}
-#nodes .source .name{width:max-content;max-width:110%;color:#b8ecff}
-#nodes .source.failed .name{color:#ff9ca7}
+#nodes.paused *,#nodes.paused .core:before{animation-play-state:paused!important}
+#nodes .source{width:100%;height:var(--band);min-height:0;border-radius:0;background:#09172c;border-bottom:1px solid #4299ac}
+#scene{object-fit:contain}
+#nodes .source.selected{border-bottom:3px solid #a4fffa;box-shadow:0 2px 15px #64f6ff99}
+#nodes .source:after{content:'';position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);width:22px;height:6px;background:#a4fffa;border-radius:8px;box-shadow:0 0 12px #42eeff}
 #nodes .selected .core{outline:2px solid white;outline-offset:5px;box-shadow:0 0 28px var(--c)}
 .name{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);font-size:clamp(11px,1.65vmin,15px);font-weight:650;white-space:nowrap;text-shadow:0 1px 3px black,0 0 6px #000;line-height:1.1}
 .rank{position:absolute;z-index:1;top:-12px;color:var(--ring);background:#111932;padding:0 4px;border-radius:7px;font-size:11px}
@@ -99,7 +105,7 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 #close{float:right;font-size:22px}h2{margin:6px 0 15px;font-size:20px}dialog p{font-size:14px;line-height:1.45;color:#c0cfe7}
 #contents button{width:100%;text-align:left;margin:4px 0;padding:9px 13px}#contents button.current{background:#19465a;color:#89fff5}
 #contents small{margin-top:4px}a{display:block;text-align:center;color:#8addff;margin-top:16px}
-@media(orientation:portrait),(max-width:700px){footer{flex-direction:column;gap:6px;padding:6px 9px}#tip{text-align:center;display:grid;place-content:center;min-height:37px;font-size:13px}#actions{width:100%;gap:6px}#auto{flex:1;padding-inline:4px}header{padding:6px;gap:5px}#count{font-size:9px;letter-spacing:1px}button{min-width:37px;padding:0 8px}#money small{font-size:10px}}
+@media(orientation:portrait),(max-width:700px){footer{flex-direction:column;gap:6px;padding:6px 9px}#tip{text-align:center;display:grid;place-content:center;min-height:37px;font-size:13px}#actions{width:100%;gap:6px}#auto{flex:1;padding-inline:4px}header{padding:6px;gap:5px}button{min-width:37px;padding:0 8px}#money small{font-size:10px}}
 @media(orientation:landscape){footer{flex-direction:row;padding:5px 9px}#actions{width:auto}#tip{display:block;text-align:left;font-size:13px;min-height:0}header{padding-block:4px}}
 @media(max-width:370px),(max-width:640px) and (orientation:landscape){#actions{gap:4px}#clear{font-size:11px}#auto{font-size:12px}#auto small{font-size:9px}#tip{font-size:12px}}
 
@@ -121,7 +127,7 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 #contents #pc button{text-align:center}
 #contents #pc .partTabs button{margin:0;padding:6px 1px;font-size:11px}
 #contents #pc #buyPart{padding:9px 2px}
-#rail{width:51px;background:linear-gradient(#1b2846,#0b1329);border-left:1px solid #2b4160;display:flex;flex-direction:column;touch-action:pan-y}
+#rail{position:absolute;right:0;top:var(--band);bottom:0;width:51px;background:linear-gradient(#1b2846,#0b1329);border-left:1px solid #2b4160;display:flex;flex-direction:column;touch-action:pan-y}
 #expand,#fold{font-size:23px;min-height:35px;padding:0;color:#a7c8f0}
 #shortcuts{overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;min-height:0;padding:3px 0}
 #shortcuts button{position:relative;color:#8697b6;min-height:50px;width:100%;border-radius:0;padding:0;display:grid;place-items:center;background:none;--size:36px}
@@ -149,7 +155,7 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 }
 @media(max-width:460px){
  header{gap:4px;padding-inline:5px}
- #heading{min-width:0}h1{font-size:13px}#count{font-size:8px;letter-spacing:.3px}
+ #heading{min-width:0}h1{font-size:13px}
  #money{font-size:13px}#income{font-size:10px}
  header button{min-width:33px;padding:0 6px}
  #pcBtn{font-size:12px}
@@ -170,9 +176,9 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 @media(orientation:portrait){#subtitle{bottom:19%}}
 </style>
 <main>
-<header><button id="menu" aria-label="Меню">☰</button><div id="heading"><button id="count"></button><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button><button id="pause" aria-label="Пауза"></button></header>
+<header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button><button id="pause" aria-label="Пауза"></button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><div id="nodes"></div><small id="version">Синапс · v0.5.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><div id="nodes"></div><small id="version">Синапс · v0.6.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -411,13 +417,12 @@ const parts={
 function simulate(state,edges=state.projects[state.index].edges){
  const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
  const count=flows.filter(f=>f.running).length
- const capacity=2+state.ram*2,spare=Math.max(0,count-capacity)
- const factor=1/(1+spare*.12)
+ const factor=1+state.ram*.12
  for(const [i,f] of flows.entries()){
   f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
   f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
  }
- return {flows,count,capacity,spare,loss:Math.round(100*(1-factor)),income:flows.reduce((sum,f)=>sum+f.income,0)}
+ return {flows,count,income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
 function withWire(edges,a,b){
  if(a===b||!b)return edges
@@ -975,7 +980,6 @@ function initPanels(){
    if(Math.abs(dx)>Math.max(35,Math.abs(dy)*1.3)){e.preventDefault();drawer(dx<0)}
   },{passive:false})
  }
- $('count').onclick=()=>shop('ram')
  $('pcBtn').onclick=()=>shop()
  let pressed=null
  $('raise').onpointerdown=()=>pressed=selected
@@ -997,7 +1001,7 @@ function placeRaise(){
  const {x,y}=coords[selected],price=project.levels[selected]===1?15:100
  const r=$('n1').offsetWidth/2+24
  const options=[-.8,-2.34,0,Math.PI,.65,2.49].map(a=>{
-  const left=Math.max(24,Math.min(W-24,x+r*Math.cos(a))),top=Math.max(24,Math.min(H-24,y+r*Math.sin(a)))
+  const left=Math.max(24,Math.min(W-$('rail').offsetWidth-24,x+r*Math.cos(a))),top=Math.max(band+24,Math.min(H-24,y+r*Math.sin(a)))
   const distance=Math.min(...coords.map(p=>Math.hypot(p.x-left,p.y-top)))
   return {left,top,score:distance-Math.abs(top-y+r*.7)*.04}
  })
@@ -1036,18 +1040,19 @@ function updateShop(){
  $('buyPart').textContent=!price?'Максимальный уровень':s.cash<price?'Не хватает '+cash(price-s.cash):'Улучшить за '+cash(price)
 }
 function shop(k='gpu'){
+ const rate=sim=>sim.flows.reduce((n,f)=>n+f.speed,0).toFixed(1).replace('.',',')
  const price=parts[k].cost[s[k]],future=price&&simulate({...s,[k]:s[k]+1})
  const spec={gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
- const description={gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждая работающая сеть занимает одно место.'+(price?' Улучшение добавит ещё два места.':' Достигнут максимум памяти.')}
+ const description={gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +12% к базовой скорости всех сетей.'}
  show('Мой ПК <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
  <div class="pcVisual">${computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+parts[id].title+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
  <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+parts[id].title+'<b>'+spec[id]+'</b></button>').join('')}</div>
  <div class="pcNote">${description[k]}</div>
- <div class="pcDelta">Загрузка ОЗУ<b class="${simulation.loss?'overload':''}">${simulation.count}/${simulation.capacity}${k==='ram'&&future?' → '+future.count+'/'+future.capacity:''}</b></div>
+ <div class="pcDelta">Обработка в минуту<b>${rate(simulation)}${future?' → '+rate(future):''}</b></div>
  <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
  <div class="pcDelta">Цена<b>${price?cash(price):'—'}</b></div>
  <button id="buyPart"></button>
- <div class="pcNote">${simulation.spare?'Из-за нехватки ОЗУ скорость всех сетей снижена на '+simulation.loss+'%.':'Памяти достаточно'}</div></div></section>`)
+ <div class="pcNote">Бонус ОЗУ · +${s.ram*12}%</div></div></section>`)
  $('pc').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>shop(el.dataset.id))
  $('buyPart').onclick=()=>{
   if(!price||s.cash<price)return
@@ -1058,11 +1063,11 @@ function shop(k='gpu'){
 
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.5.0'
+const key='synapse.v0.6.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
-let project,task,flow,simulation,W,H,dust,coords,selected=null,drag=null,scale=1,paused=false,notice,prev=performance.now()
+let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,paused=false,notice,prev=performance.now()
 const names=i=>i?task.ops[i-1][0]:task.source
 const cash=n=>'$'+n.toLocaleString('en-US')
 const compact=n=>n>=1000000?'$'+(n/1000000).toFixed(1)+'M':n>=10000?'$'+(n/1000).toFixed(1)+'K':cash(n)
@@ -1090,7 +1095,8 @@ function openTask(index){
  $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
   const color=['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
   const content=i?'<svg viewBox="0 0 24 24"><path d="'+art[task.ops[i-1][1]]+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
-  return '<button id="n'+i+'" style="--c:'+color+'" aria-label="'+names(i)+'">'+(i?dendrites(i):'')+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
+  if(!i)return '<button id="n0" class="source" aria-label="'+task.source+'">'+content+'</button>'
+  return '<button id="n' +i+'" style="--c:'+color+';--offset:-'+(i*.71)+'s" aria-label="'+names(i)+'">'+dendrites(i)+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
  }).join('')
  for(let i=0;i<5;i++)$('n'+i).onclick=e=>{if(e.detail===0)choose(i)}
  previewTime=0
@@ -1100,21 +1106,24 @@ function openTask(index){
 function resize(){
  W=$('board').clientWidth;H=$('board').clientHeight
  if(!W||!H)return
- const wide=W>H*1.22
- const camera=Math.min(210,wide?W*.225:W*.54,wide?H*.78:H*.365)
- $('nodes').style.setProperty('--camera',camera+'px')
- const size=Math.max(36,Math.min(74,wide?H*.245:H*.13,W*.15))
- coords=(wide?[[.132,.46],[.387,.24],[.387,.68],[.64,.46],[.864,.46]]:[[.5,.125],[.24,.365],[.76,.365],[.5,.57],[.5,.81]]).map(([x,y])=>({x:x*W,y:y*H}))
+ const field=W-$('rail').offsetWidth
+ const wide=field>H*1.1
+ band=Math.round(Math.min(230,W*184/360,H*(wide?.31:.29)))
+ $('stage').style.setProperty('--band',band+'px')
+ const h=H-band
+ const size=Math.max(38,Math.min(74,wide?h*.34:h*.18,field*.16))
+ const layout=wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
+ coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*field,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
   const el=$('n'+i);el.style.left=x+'px';el.style.top=y+'px'
-  el.classList.toggle('source',i===0)
+
  })
  const bg=$('bg')
  if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H;galaxy(bg.getContext('2d'))}
  drag=null;drawLines();placeRaise()
 }
-function endpoint(i){return i===-1?drag.p:coords[i]}
+function endpoint(i){return i===-1?drag.p:i===0?{x:W/2,y:band}:coords[i]}
 function curve(a,b){
  const A=endpoint(a),B=endpoint(b)
  const dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy)||1
@@ -1128,7 +1137,7 @@ function curve(a,b){
    for(let j=1;j<20;j++){
     const f=j/20,offset=2*f*(1-f)*curve/len
     const x=A.x+dx*f-dy*offset,y=A.y+dy*f+dx*offset
-    if(x<6||x>W-6||y<6||y>H-6)cost+=100
+    if(x<6||x>W-6||y<band||y>H-6)cost+=100
     coords.forEach((p,i)=>{
      if(i!==a&&i!==b)cost+=Math.max(0,radius+12-Math.hypot(p.x-x,p.y-y))
     })
@@ -1151,14 +1160,11 @@ function drawLines(){
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]
- const {count,capacity,loss}=simulation
- $('count').textContent='ОЗУ '+count+'/'+capacity+(loss?' · −'+loss+'%':'')
- $('count').classList.toggle('overload',loss>0)
- $('count').setAttribute('aria-label','Улучшить ОЗУ. Сетей '+count+' из '+capacity+'. Потеря скорости '+loss+'%')
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
   b.classList.toggle('selected',selected===i)
+  if(!i)return
   b.dataset.level=project.levels[i]
   b.querySelector('.rank').textContent=i&&project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
@@ -1167,8 +1173,6 @@ function refresh(){
 }
 function stats(){
  updatePanels()
- $('n0').classList.toggle('failed',flow.running&&project.correct===false)
- $('n0').querySelector('.name').textContent=task.source+(!flow.running?' · пример':project.done?(project.correct?' · +'+cash(task.price):' · ошибка'):'')
  $('cash').textContent=compact(s.cash);$('income').textContent=compact(simulation.income)+'/мин'
 }
 function hint(){

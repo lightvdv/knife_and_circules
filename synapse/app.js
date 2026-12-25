@@ -1,10 +1,10 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.5.0'
+const key='synapse.v0.6.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
-let project,task,flow,simulation,W,H,dust,coords,selected=null,drag=null,scale=1,paused=false,notice,prev=performance.now()
+let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,paused=false,notice,prev=performance.now()
 const names=i=>i?task.ops[i-1][0]:task.source
 const cash=n=>'$'+n.toLocaleString('en-US')
 const compact=n=>n>=1000000?'$'+(n/1000000).toFixed(1)+'M':n>=10000?'$'+(n/1000).toFixed(1)+'K':cash(n)
@@ -32,7 +32,8 @@ function openTask(index){
  $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
   const color=['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
   const content=i?'<svg viewBox="0 0 24 24"><path d="'+art[task.ops[i-1][1]]+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
-  return '<button id="n'+i+'" style="--c:'+color+'" aria-label="'+names(i)+'">'+(i?dendrites(i):'')+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
+  if(!i)return '<button id="n0" class="source" aria-label="'+task.source+'">'+content+'</button>'
+  return '<button id="n' +i+'" style="--c:'+color+';--offset:-'+(i*.71)+'s" aria-label="'+names(i)+'">'+dendrites(i)+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
  }).join('')
  for(let i=0;i<5;i++)$('n'+i).onclick=e=>{if(e.detail===0)choose(i)}
  previewTime=0
@@ -42,21 +43,24 @@ function openTask(index){
 function resize(){
  W=$('board').clientWidth;H=$('board').clientHeight
  if(!W||!H)return
- const wide=W>H*1.22
- const camera=Math.min(210,wide?W*.225:W*.54,wide?H*.78:H*.365)
- $('nodes').style.setProperty('--camera',camera+'px')
- const size=Math.max(36,Math.min(74,wide?H*.245:H*.13,W*.15))
- coords=(wide?[[.132,.46],[.387,.24],[.387,.68],[.64,.46],[.864,.46]]:[[.5,.125],[.24,.365],[.76,.365],[.5,.57],[.5,.81]]).map(([x,y])=>({x:x*W,y:y*H}))
+ const field=W-$('rail').offsetWidth
+ const wide=field>H*1.1
+ band=Math.round(Math.min(230,W*184/360,H*(wide?.31:.29)))
+ $('stage').style.setProperty('--band',band+'px')
+ const h=H-band
+ const size=Math.max(38,Math.min(74,wide?h*.34:h*.18,field*.16))
+ const layout=wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
+ coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*field,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
   const el=$('n'+i);el.style.left=x+'px';el.style.top=y+'px'
-  el.classList.toggle('source',i===0)
+
  })
  const bg=$('bg')
  if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H;galaxy(bg.getContext('2d'))}
  drag=null;drawLines();placeRaise()
 }
-function endpoint(i){return i===-1?drag.p:coords[i]}
+function endpoint(i){return i===-1?drag.p:i===0?{x:W/2,y:band}:coords[i]}
 function curve(a,b){
  const A=endpoint(a),B=endpoint(b)
  const dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy)||1
@@ -70,7 +74,7 @@ function curve(a,b){
    for(let j=1;j<20;j++){
     const f=j/20,offset=2*f*(1-f)*curve/len
     const x=A.x+dx*f-dy*offset,y=A.y+dy*f+dx*offset
-    if(x<6||x>W-6||y<6||y>H-6)cost+=100
+    if(x<6||x>W-6||y<band||y>H-6)cost+=100
     coords.forEach((p,i)=>{
      if(i!==a&&i!==b)cost+=Math.max(0,radius+12-Math.hypot(p.x-x,p.y-y))
     })
@@ -93,14 +97,11 @@ function drawLines(){
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]
- const {count,capacity,loss}=simulation
- $('count').textContent='ОЗУ '+count+'/'+capacity+(loss?' · −'+loss+'%':'')
- $('count').classList.toggle('overload',loss>0)
- $('count').setAttribute('aria-label','Улучшить ОЗУ. Сетей '+count+' из '+capacity+'. Потеря скорости '+loss+'%')
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
   b.classList.toggle('selected',selected===i)
+  if(!i)return
   b.dataset.level=project.levels[i]
   b.querySelector('.rank').textContent=i&&project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
@@ -109,8 +110,6 @@ function refresh(){
 }
 function stats(){
  updatePanels()
- $('n0').classList.toggle('failed',flow.running&&project.correct===false)
- $('n0').querySelector('.name').textContent=task.source+(!flow.running?' · пример':project.done?(project.correct?' · +'+cash(task.price):' · ошибка'):'')
  $('cash').textContent=compact(s.cash);$('income').textContent=compact(simulation.income)+'/мин'
 }
 function hint(){

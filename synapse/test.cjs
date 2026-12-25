@@ -39,19 +39,16 @@ function test(){
  }
  const all=simulate(state)
  assert.equal(all.count,10)
- assert.equal(all.spare,8)
  assert.equal(all.income,all.flows.reduce((v,f)=>v+f.income,0))
  for(const part of Object.keys(parts))assert.ok(simulate({...state,[part]:1}).income>all.income)
  assert.equal(simulate(state,[]).count,9)
  assert.equal(simulate({...state,index:3}).income,all.income)
- assert.equal(simulate({...state,ram:parts.ram.cost.length}).spare,0)
- for(const p of state.projects.slice(3))p.edges=[]
- const crowded=simulate(state),upgraded=simulate({...state,ram:1})
- assert.equal(crowded.capacity,2)
- assert.equal(crowded.loss,11)
- assert.equal(upgraded.loss,0)
- assert.equal(upgraded.capacity,4)
- assert.equal(simulate(state,[]).loss,0)
- assert.ok(upgraded.flows[0].speed>crowded.flows[0].speed)
+ for(let ram=1;ram<=parts.ram.cost.length;ram++){
+  const upgraded=simulate({...state,ram})
+  upgraded.flows.forEach((f,i)=>assert.ok(Math.abs(f.speed/all.flows[i].speed-(1+ram*.12))<1e-8))
+ }
+ for(const p of state.projects.slice(1))p.edges=[]
+ assert.equal(simulate(state).flows[0].speed,all.flows[0].speed)
+ assert.ok(simulate({...state,ram:1}).income>simulate(state).income)
 }
 vm.runInNewContext(read('model.js')+'\n('+test+')()',{assert,console})

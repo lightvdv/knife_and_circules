@@ -62,13 +62,12 @@ const parts={
 function simulate(state,edges=state.projects[state.index].edges){
  const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
  const count=flows.filter(f=>f.running).length
- const capacity=2+state.ram*2,spare=Math.max(0,count-capacity)
- const factor=1/(1+spare*.12)
+ const factor=1+state.ram*.12
  for(const [i,f] of flows.entries()){
   f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
   f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
  }
- return {flows,count,capacity,spare,loss:Math.round(100*(1-factor)),income:flows.reduce((sum,f)=>sum+f.income,0)}
+ return {flows,count,income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
 function withWire(edges,a,b){
  if(a===b||!b)return edges

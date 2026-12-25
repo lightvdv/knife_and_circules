@@ -49,7 +49,6 @@ function initPanels(){
    if(Math.abs(dx)>Math.max(35,Math.abs(dy)*1.3)){e.preventDefault();drawer(dx<0)}
   },{passive:false})
  }
- $('count').onclick=()=>shop('ram')
  $('pcBtn').onclick=()=>shop()
  let pressed=null
  $('raise').onpointerdown=()=>pressed=selected
@@ -71,7 +70,7 @@ function placeRaise(){
  const {x,y}=coords[selected],price=project.levels[selected]===1?15:100
  const r=$('n1').offsetWidth/2+24
  const options=[-.8,-2.34,0,Math.PI,.65,2.49].map(a=>{
-  const left=Math.max(24,Math.min(W-24,x+r*Math.cos(a))),top=Math.max(24,Math.min(H-24,y+r*Math.sin(a)))
+  const left=Math.max(24,Math.min(W-$('rail').offsetWidth-24,x+r*Math.cos(a))),top=Math.max(band+24,Math.min(H-24,y+r*Math.sin(a)))
   const distance=Math.min(...coords.map(p=>Math.hypot(p.x-left,p.y-top)))
   return {left,top,score:distance-Math.abs(top-y+r*.7)*.04}
  })
@@ -110,18 +109,19 @@ function updateShop(){
  $('buyPart').textContent=!price?'Максимальный уровень':s.cash<price?'Не хватает '+cash(price-s.cash):'Улучшить за '+cash(price)
 }
 function shop(k='gpu'){
+ const rate=sim=>sim.flows.reduce((n,f)=>n+f.speed,0).toFixed(1).replace('.',',')
  const price=parts[k].cost[s[k]],future=price&&simulate({...s,[k]:s[k]+1})
  const spec={gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
- const description={gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждая работающая сеть занимает одно место.'+(price?' Улучшение добавит ещё два места.':' Достигнут максимум памяти.')}
+ const description={gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +12% к базовой скорости всех сетей.'}
  show('Мой ПК <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
  <div class="pcVisual">${computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+parts[id].title+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
  <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+parts[id].title+'<b>'+spec[id]+'</b></button>').join('')}</div>
  <div class="pcNote">${description[k]}</div>
- <div class="pcDelta">Загрузка ОЗУ<b class="${simulation.loss?'overload':''}">${simulation.count}/${simulation.capacity}${k==='ram'&&future?' → '+future.count+'/'+future.capacity:''}</b></div>
+ <div class="pcDelta">Обработка в минуту<b>${rate(simulation)}${future?' → '+rate(future):''}</b></div>
  <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
  <div class="pcDelta">Цена<b>${price?cash(price):'—'}</b></div>
  <button id="buyPart"></button>
- <div class="pcNote">${simulation.spare?'Из-за нехватки ОЗУ скорость всех сетей снижена на '+simulation.loss+'%.':'Памяти достаточно'}</div></div></section>`)
+ <div class="pcNote">Бонус ОЗУ · +${s.ram*12}%</div></div></section>`)
  $('pc').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>shop(el.dataset.id))
  $('buyPart').onclick=()=>{
   if(!price||s.cash<price)return
