@@ -8,7 +8,6 @@ const roles={
  6:['Внимание','Выделяю нужную машину среди других машин и бликов.'],
  7:['Прогноз','Предсказываю, где окажется машина через секунду.'],
  1:['Слух','Принимаю голос водителя. Передайте его в память для сверки.'],
- 4:['Ядро','Автоматически собираю ответы всех подключённых навыков.']
 }
 if(streaming)for(const [k,[name,description]] of Object.entries(roles)){
  kinds[k]=name;details[k]=description
@@ -23,73 +22,23 @@ const cameras=[
  {name:'Проверка водителя',price:32,need:1650,seconds:29,base:12,skills:[[8,22],[2,27],[2,35,1]],hint:'Сверить лицо и голос водителя с образцами.'},
  {name:'Пограничный контроль',price:50,need:2800,seconds:36,base:12,skills:[[6,17],[8,22],[2,23],[3,22]],min:90,hint:'Найти автомобиль в очереди, сверить номер и разрешить проезд. Оплата от 90%.'}
 ]
-const places={0:[180,54],8:[180,157],2:[57,225],3:[303,225],4:[180,347],6:[50,94],7:[310,94],1:[50,350]}
+const places={0:[180,65],8:[180,191],2:[65,305],3:[295,305],6:[59,122],7:[301,122],1:[180,355]}
 const counter=()=>({progress:0,done:0,hits:0,earned:0})
 function area(k,id){
  const [x,y]=places[k]
  return {id,k,x,y,lv:1,xp:0}
 }
 function newStream(){
- return {...fresh(),areas:true,nodes:[0,8,2,3,4].map(k=>area(k,k)),stream:true,unlocked:2,points:0,stage:1,done:0,hits:0,earned:0,gpu:0,cpu:0,ram:0,jobs:cameras.map(counter),
+ return {...fresh(),nodes:[0,8,2,3].map(k=>area(k,k)),stream:true,unlocked:2,points:0,stage:1,done:0,hits:0,earned:0,gpu:0,cpu:0,ram:0,jobs:cameras.map(counter),
   edges:[{a:0,b:8,w:.1}]}
 }
-function mergeAreas(){
- // Keep the canonical IDs of the original four nodes. Refund excess levels,
- // bought duplicates, unassigned cells and lost link upgrades at purchase price.
- const byKind=new Map(),remap=new Map()
- for(const n of s.nodes){
-  const k=n.k
-  if(k===5){s.points+=15*n.lv;continue}
-  if(k===9||k===10){s.points+=15*(n.lv-1);continue}
-  let kept=byKind.get(k)
-  if(!kept){
-   kept=area(k,n.id);kept.lv=n.lv;byKind.set(k,kept)
-  }else{
-   const levels=kept.lv+n.lv
-   kept.lv=Math.min(3,levels)
-   s.points+=15*(levels-kept.lv)
-  }
-  remap.set(n.id,kept.id)
- }
- if(!byKind.has(8))byKind.set(8,area(8,s.serial++))
- const rec=byKind.get(8).id
- const original=s.edges
- s.nodes=[...byKind.values()];s.edges=[]
- for(const e of original){
-  const a=remap.get(e.a),b=remap.get(e.b)
-  const old=edge(a,b)
-  const refund=link=>15*Math.round((link.w-.1)/.45)
-  if(a==null||b==null||a===b){s.points+=refund(e);continue}
-  if(old){
-   s.points+=refund(old.w<e.w?old:e)
-   old.w=Math.max(old.w,e.w);old.sleep=!!old.sleep&&!!e.sleep
-  }else s.edges.push({...e,a,b})
- }
- if(!edge(0,rec))connect(0,rec)
- s.reference=null;s.areas=true
-}
 function prepareStreams(){
- s.cpu??=0;s.ram??=0
- if(!s.jobs){
-  s.jobs=cameras.map(counter)
-  s.jobs[[0,2,3][s.stage-1]].progress=s.progress||0
-  s.unlocked++;delete s.history;delete s.progress
- }
- if(!s.areas)mergeAreas()
- if(!s.autoCore){
-  for(const e of s.edges)if(e.b===4)s.points+=15*Math.round((e.w-.1)/.45)
-  s.edges=s.edges.filter(e=>e.b!==4)
-  s.reference=null;s.autoCore=true
- }
- if(s.pinned)s.reference=null
- delete s.pinned
- for(const job of s.jobs)delete job.paused
  s.unlocked=Math.max(s.unlocked,cameras.filter(c=>s.hits>=c.need).length)
  s.stage=1
  for(const [count,k] of [[3,6],[4,7],[7,1]])if(s.unlocked>=count&&!s.nodes.some(n=>n.k===k))
   s.nodes.push(area(k,s.serial++))
 }
-// Trace each source once. A skill sends its result to the core immediately.
+// Trace each source once. Each reachable skill contributes directly.
 // A path cannot feed its own signal back into a skill to earn a bonus.
 function traceInputs(){
  const paths=[]
@@ -97,7 +46,7 @@ function traceInputs(){
   for(const e of s.edges){
    if(e.sleep||e.a!==n.id||visited.includes(e.b))continue
    const target=node(e.b)
-   if(target.k===4||isInput(target))continue
+   if(isInput(target))continue
    const chain=[...links,e]
    paths.push({source:start.k,k:target.k,id:e.b,input:e.a,links:chain,
     quality:chain.reduce((total,line)=>total+line.w,0)/chain.length})
@@ -161,7 +110,7 @@ function plate(index){
 }
 // Requests per minute. Source and output bandwidth is shared across all feeds.
 function throughput(n){
- const limits=isInput(n)||n.k===4?[125,320,750]:n.k===2?[32,105,310]:[46,135,360]
+ const limits=isInput(n)?[125,320,750]:n.k===2?[32,105,310]:[46,135,360]
  return Math.round(limits[n.lv-1]*(1+s.cpu*.25)*(n.k===2?1+s.ram*.5:1))
 }
 function parallelFlow(){
@@ -171,8 +120,7 @@ function parallelFlow(){
   const f=route(camera,paths)
   const ids=new Set([...f.used].flatMap(e=>[e.a,e.b]))
   const working=ids.has(0)
-  if(working)ids.add(4)
-  else ids.clear()
+  if(!working)ids.clear()
   const demand=working?Math.min(90,120/f.seconds*(1+s.gpu*.65)):0
   for(const id of ids){
    const meter=traffic.get(id)
@@ -199,9 +147,8 @@ function parallelFlow(){
  jobs.forEach((job,i)=>{if(job.rate)for(const e of job.used)links.get(e).push(i)})
  const crowded=s.nodes.filter(n=>traffic.get(n.id).ratio>1.000001)
  crowded.sort((a,b)=>traffic.get(b.id).ratio-traffic.get(a.id).ratio)
- const outputs=[...new Set(paths.map(p=>p.id))]
  const combined=new Set(jobs.flatMap(j=>j.synergy?[j.synergy.id]:[]))
- return {...jobs[0],jobs,outputs,combined,links,traffic,crowded,rate,income:tenth(total('income')),live:used,active,used,
+ return {...jobs[0],jobs,combined,links,traffic,crowded,rate,income:tenth(total('income')),live:used,active,used,
   accuracy:rate?Math.round(jobs.reduce((v,j)=>v+j.accuracy*j.rate,0)/rate):0}
 }
 function loadPercent(m){
@@ -348,9 +295,9 @@ function positionBoost(){
  const {x,y}=project(selected)
  if(x<0||x>W||y<0||y>H){el.hidden=true;return}
  // Keep the touch target clear of neighbouring nodes and the centre of the selected one.
- const radius=(selected.k===4?27:20)*clamp(base*zoom,.74,2.4)+(selected.lv-1)*1.3
+ const radius=20*clamp(base*zoom,.74,2.4)+(selected.lv-1)*1.3
  let best=-Infinity,point
- const badge=isInput(selected)||selected.k===4||flow.crowded.includes(selected)
+ const badge=isInput(selected)||flow.crowded.includes(selected)
  const angles=badge?[0,Math.PI,-.35,-2.8,.8,2.34]:[-.8,-2.34,0,Math.PI,.8,2.34,-1.57,1.57]
  for(const angle of angles){
   const u=clamp(x+Math.cos(angle)*(radius+20),25,W-25)
@@ -541,7 +488,7 @@ function renderStream(){
  if($('tip').innerHTML!==message)$('tip').innerHTML=message
 }
 function advice(i,j){
- if(!j.rate)return 'Подключите зрение к любому навыку. Ядро получит ответ само.'
+ if(!j.rate)return 'Подключите зрение к любому навыку.'
  const missing=cameras[i].skills.find((g,index)=>!j.best[index])
  if(missing){
   if(missing[2]===1)return 'Я вижу лицо, но не могу сверить голос с образцом.'
@@ -567,7 +514,7 @@ function areaGuide(){
 }
 function focusedJob(){return flow?.jobs?.[focusIndex]}
 function streamHelp(){
- modal('Как устроена сеть','<p>Проведите от зрения к любому навыку. Каждый подключённый узел сам отправляет ответ ядру по тонкой золотой линии. Подключайте навыки в любом порядке. Они могут работать параллельно.</p>'+
+ modal('Как устроена сеть','<p>Проведите от зрения к любому навыку. Навык сразу начнёт работать. Подключайте навыки в любом порядке. Они могут работать параллельно.</p>'+
  '<p>Подведите палец к узлу для прогноза. В нём показаны точность самой изменившейся задачи и доход всей сети.</p>'+
  '<p>Синергия возникает, когда два разных полезных сигнала встречаются в одном узле. Передайте в память изображение от зрения и номер от распознавания. Задача получит до 4 дополнительных пунктов точности и 15% к скорости до учёта перегрузки. Бонус действует один раз на задачу.</p>'+
  '<p>Уровень жидкости в значке показывает точность. За один кадр точка делает полный оборот. При ошибке зелёный значок на мгновение вспыхивает красным. Коснитесь значка, чтобы увидеть обработку и причину предупреждения.</p>'+
@@ -585,7 +532,7 @@ function loadPanel(n){
   <div class="loadRow"><b>${jam?'Перегрузка':'Загрузка'}</b><strong>${loadPercent(m)}</strong></div>
   <div class="meter"><i style="width:${Math.min(100,100*m.ratio)}%"></i></div>
   <div class="loadRow"><span>Поток / предел</span><b>${speedText(m.demand)} / ${m.limit} в мин</b></div>
-  <div class="loadRow">${n.k===4?'<span>Автоматические входы · '+flow.outputs.length+'</span>':'<span>Входящих · '+incoming+'</span><span>Исходящих · '+(around(n.id).length-incoming)+'</span>'}</div>
+  <div class="loadRow"><span>Входящих · ${incoming}</span><span>Исходящих · ${around(n.id).length-incoming}</span></div>
   ${flow.combined.has(n.id)?'<div class="combo">✦ Синергия · два входа дополняют друг друга</div>':''}
   ${rows}
   ${jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+'Попробуйте провести часть сигналов в обход этого узла.</p>':''}

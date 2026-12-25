@@ -1,10 +1,10 @@
-// Living brain v0.14.0
+// Living brain v0.15.0
 const style = document.createElement('style')
 style.textContent = "*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}\n:root{color-scheme:dark;--mint:#76ffe1;--gold:#ffda88;--dim:#abb7d3;--line:#2b3354}\nbody{margin:0;background:#050717;color:#f6f8ff;font:15px/1.35 system-ui,sans-serif;overscroll-behavior:none;overflow:hidden}\nmain{height:100vh;height:100dvh;display:flex;flex-direction:column;margin:auto;max-width:630px;background:#0b1026;box-shadow:0 0 150px #25286566}\nbutton,a{font:inherit;color:inherit;background:none;cursor:pointer;padding:0;border:none;text-align:center;touch-action:manipulation}\nbutton:active{filter:brightness(1.5)}\nbutton:disabled{opacity:.5}\nheader,.row,nav,.choice{display:flex;align-items:center;justify-content:space-between;gap:10px}\nheader{padding:calc(9px + env(safe-area-inset-top)) 16px 6px}\nheader button,.close,#radial button{height:39px;min-width:39px;background:#1b2440;border-radius:13px;display:grid;place-items:center}\n#balance{color:var(--gold);font-weight:700;background:transparent}\nh1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.6px;margin-right:auto}h2{font-size:19px}\nsvg{width:22px;height:22px;vertical-align:middle;pointer-events:none}\n#mission{text-align:left;padding:6px 18px 10px;background:linear-gradient(#0b1026,#101631)}\nsmall,#links,#goal,#hint{font-size:12px;color:var(--dim);font-weight:650}\nsmall{color:var(--mint);text-transform:uppercase;letter-spacing:1.7px;font-size:10px}\n#title{font-size:16px;letter-spacing:-.35px;margin-top:4px}\n#goal{color:var(--mint);white-space:nowrap}\n.bar{display:block;background:#2c3556;height:5px;margin-top:10px;border-radius:5px;overflow:hidden}\n.bar i{display:block;height:100%;background:linear-gradient(90deg,#926fff,#65fff3)}\n#field{position:relative;flex:1;min-height:0;isolation:isolate;overflow:hidden;touch-action:none;background:#080b1e}\ncanvas,#targets{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}\n#targets button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;pointer-events:auto;touch-action:none}\n#targets button:focus-visible{outline:2px solid #fff}\n#zoom,#toast{position:absolute;pointer-events:none;font-size:12px;color:var(--dim)}\n#version{display:block;color:var(--mint);font-size:14px;line-height:24px;margin-bottom:4px;font-variant-numeric:tabular-nums}\n#zoom{bottom:9px;right:13px}\n#toast{bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;background:#20294aee;border:1px solid #6172a0;text-align:center;color:white;border-radius:16px;padding:8px 14px}\n#toast:empty{display:none}\n#radial{position:absolute;inset:0;pointer-events:none}\n#radial button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border:1px solid var(--mint);background:#111a34;box-shadow:0 0 14px #0009;border-radius:50%;width:45px;height:45px}\n#report{padding:9px 18px 11px;border-top:1px solid var(--line);background:linear-gradient(130deg,#151e3a,#0d142b)}\n#result{font-weight:700;color:#f7fcff;font-size:14px}\n#hint{padding:8px 11px;background:#232e50;border-radius:12px;color:#cfd7ff}\n#tip{font-size:13px;color:var(--dim);min-height:2.7em;margin-top:5px}\nnav{background:#0d1227;border-top:1px solid #293252;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}\nnav button{flex:1;padding:3px 0;font-size:11px;color:#bcc9e5;font-weight:600}\nnav svg{display:block;margin:0 auto 4px;width:24px;height:24px}\nnav .active,#hint.active{color:var(--mint)}\ndialog{background:linear-gradient(140deg,#20294e,#0d132d);border:1px solid #4d5d86;color:inherit;padding:18px;border-radius:23px;max-height:90dvh;width:min(92%,440px);overscroll-behavior:contain}\ndialog::backdrop{background:#030517b0;backdrop-filter:blur(5px)}\narticle p{color:#ced9f3;margin:13px 0;font-size:14px}\n.choice,a,.cta{display:block;background:#1e2a4a;border:1px solid #334168;border-radius:14px;margin-top:10px;padding:13px;width:100%;font-weight:600;text-align:left;text-decoration:none}\n.cta{background:var(--mint);color:#10182f;text-align:center}\n.choice span{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:3px}\n@media(max-height:720px){header{padding-block:5px}#mission{padding-block:4px 8px}#report{padding-block:5px}#tip{font-size:12px}nav{padding-block:3px}#version{line-height:21px}nav svg{width:21px;height:21px}#title{font-size:14px}}\n@media(orientation:landscape) and (max-height:600px){main{max-width:none;display:grid;grid-template-columns:60% 40%;grid-template-rows:auto auto 1fr auto}#field{grid-column:1;grid-row:1/5}#tip{font-size:12px}header{padding-inline:9px}h1{font-size:16px}}\n#metrics{display:block;color:var(--mint);font-weight:650;font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}\n#goal{color:var(--gold);letter-spacing:1px;font-size:16px}\n#preview{position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:7px 12px;background:#101933f5;border-radius:15px;border:1px solid #485675;font-size:13px;font-weight:700;width:max-content;max-width:95%;pointer-events:none;text-align:center}\n#result{background:var(--mint);color:#08162a;border-radius:12px;flex:1;min-height:38px;padding:4px;font-size:14px}\n#result.stop{background:#3c2640;color:#ffb7b7}\n#hint{min-height:38px}\n.bar{margin-top:6px}\n@media(max-width:360px){#result{font-size:12px}#title{font-size:14px}}\n#camera{background:linear-gradient(#0b1729,#263a52);border:1px solid #445675;border-radius:16px;overflow:hidden}\n#camera svg{display:block;width:100%;height:auto}\n.camHead{display:flex;align-items:center;justify-content:space-between}\n.camHead{font-size:12px;font-weight:700;color:var(--mint);padding:10px 12px 0}\n.job{background:#141f39;border:1px solid #293958;border-radius:14px;margin-bottom:8px;overflow:hidden;font-variant-numeric:tabular-nums}\n.job button{width:100%;padding:11px 13px;display:block;text-align:left}\n.jobHead,.jobData{display:flex;align-items:center;justify-content:space-between;gap:5px}\n.jobHead{font-size:14px;font-weight:650}\n.jobHead strong{white-space:nowrap;color:var(--mint);font-size:14px}\n.jobData{color:#bdcbe4;font-size:12px;margin:7px 0}\n.jobData span:last-child{text-align:right}\n.job .track{display:block;height:4px;background:#303f5e;overflow:hidden;border-radius:8px}\n.track i{display:block;height:100%;background:linear-gradient(90deg,#748bff,#6bffdd)}\n.job.locked{background:#0d152a;color:#abb8d4}\n.locked .jobHead strong{color:var(--dim);font-size:12px}\n.locked .track i{background:#6375a8}\n.job.open{border-color:#6b9ddd}\n.jobInfo{font-size:13px;line-height:1.65;color:#d5dff4}\n.details{padding:0 13px 12px}\n#camera{margin-top:10px}\n.gain{color:#70ffd1}.loss{color:#ff968b}\n.change{font-weight:700}\n@media(max-width:360px){.jobHead,.jobHead strong{font-size:12px}.jobData{font-size:11px}.stream #title{font-size:16px}.stream #goal:not(:empty){font-size:11px}.job button{padding:10px}}\n#tip.warning{color:#ffa38e;font-weight:600}\n.loadPanel{background:#101932;border-radius:14px;padding:10px 14px;margin:10px 0}\n.loadRow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;margin:6px 0;color:#bccbe7}\n.loadRow b{color:white}\n.loadRow strong{font-size:19px;color:var(--mint)}\n.meter{background:#2b3953;height:6px;border-radius:8px;overflow:hidden;margin-bottom:12px}\n.meter i{display:block;height:100%;background:var(--mint)}\n.jam .meter i{background:#ff8878}\n.jam .loadRow:first-child b,.jam strong,.jam p{color:#ffac97}\n.thought{margin:1px 0 9px;background:#1b3150;border-left:3px solid var(--mint);padding:9px 11px;border-radius:3px 10px 10px 3px;color:#e1fffa;line-height:1.45;font-size:14px}\n.missing{color:#ffca83}\n.stream #toast{bottom:2%;padding:5px 12px}\n\n#rail{min-height:0;background:linear-gradient(155deg,#192342,#0d142b 85%);border-left:1px solid #384661;display:flex;flex-direction:column;align-items:center;padding:4px 0}\n#unfold{color:#b5caef;width:100%;height:39px;flex:none}\n#shortcuts{display:flex;flex-direction:column;align-items:center;overflow:auto;width:100%;scrollbar-width:none;overscroll-behavior:contain}\n#shortcuts button{flex:none;width:100%;height:49px;display:grid;place-items:center;position:relative;color:var(--ink)}\n#shortcuts span{width:39px;height:39px;border-radius:50%;display:grid;place-items:center;border:1.5px solid currentColor;background:#0a1529;position:relative;overflow:hidden;isolation:isolate}\n#shortcuts svg{width:21px;height:21px;filter:drop-shadow(0 1px 2px #041225)}\n#shortcuts button:not(.locked) svg{color:white}\n.liquid{position:absolute;z-index:-1;inset:auto -4px 0;height:var(--level,0%);transition:height .45s;background:linear-gradient(currentColor,color-mix(in srgb,currentColor 46%,#051e36));box-shadow:inset 0 1px 0 #fff9}\n.liquid:before{content:\"\";position:absolute;top:-2px;left:0;width:65%;height:5px;border-radius:50%;background:currentColor;animation:ripple 2.4s ease-in-out alternate infinite}\n.locked .liquid,.dry .liquid{display:none}\n@keyframes ripple{to{transform:translate(55%,1px)}}\n#shortcuts button:not(.locked){color:#45efaa}\n#shortcuts button:not(.locked) span{box-shadow:0 0 9px color-mix(in srgb,currentColor 24%,transparent)}\n#shortcuts .orbit{position:absolute;inset:0;margin:auto;width:39px;height:39px;pointer-events:none}\n#shortcuts .orbit:after{content:\"\";position:absolute;top:-3px;left:calc(50% - 3px);width:6px;height:6px;background:#fff;border-radius:50%;box-shadow:0 0 0 1.5px currentColor,0 0 7px 2px currentColor}\n#shortcuts .locked .orbit,#shortcuts .stopped .orbit{display:none}\n#shortcuts .locked{color:#7483a3}\n#shortcuts .locked:after{position:absolute;content:\"\";width:9px;height:8px;background:#91a0ba;bottom:7px;right:7px;border-radius:2px;box-shadow:0 0 0 2px #101b33}\n#shortcuts .locked:before{content:\"\";position:absolute;right:8px;bottom:14px;width:5px;height:5px;border-radius:6px 6px 0 0;border:1px solid #b5c3d9;z-index:1}\n#shade{position:absolute;inset:0;z-index:10;background:#02061773}\n#feed{position:absolute;z-index:11;right:0;top:0;bottom:0;width:min(366px,91%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;display:flex;flex-direction:column;transform:translateX(102%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s;background:linear-gradient(155deg,#182748,#0b1126 70%);border-left:1px solid #455779}\n.watching #feed{transform:none;visibility:visible;transition-delay:0s;box-shadow:-10px 0 50px #02031485}\n#drawerHead{display:flex;align-items:center;gap:10px;padding:7px 12px 7px 17px;border-bottom:1px solid #374366;font-size:18px}\n#taskCount{color:var(--mint);font-weight:650;font-size:13px}\n#fold{background:#26365a;border-radius:12px;margin-left:auto;width:40px;height:40px}\n#feedScroll{overflow:auto;overscroll-behavior:contain;padding:0 12px 16px;scrollbar-width:thin}\n#feed,#feed button,#rail,#rail button{touch-action:pan-y}\n.taskArt{margin-right:7px}\n.taskArt svg{height:18px;width:18px}\n.jobHead>span:first-child{display:flex;align-items:center;text-align:left}\n.caution{color:#ffcc86}\n.thought b{display:block;color:var(--mint);font-size:12px;margin-top:5px}\n/* The stream board has one compact header. The experiment view keeps its own controls. */\nmain.stream{--rail:52px;position:relative;overflow:hidden;display:grid;max-width:1440px;grid-template-columns:minmax(0,1fr) var(--rail);grid-template-rows:auto minmax(0,1fr);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}\n.stream nav,.stream #report,.stream #links,.stream .bar{display:none}\n.stream #field{grid-row:2;grid-column:1;min-width:0}\n.stream #rail{grid-row:2;grid-column:2;padding-bottom:env(safe-area-inset-bottom)}\n.stream header{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 10px;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;border-bottom:1px solid #273553;background:linear-gradient(115deg,#121d36,#0c1328)}\n.stream #menu,.stream #pause{min-width:36px;height:38px;border-radius:12px}\nmain.stream{grid-template-rows:auto minmax(0,1fr) auto}\n.stream header{grid-template-columns:auto minmax(0,1fr) auto auto}\n.stream #mission{display:none}\n#wallet{display:flex;flex-direction:column;align-items:flex-start;font-variant-numeric:tabular-nums;white-space:nowrap}\n.stream #balance{color:var(--gold);font-size:17px;line-height:1.15}\n#perMinute{color:var(--mint);font-size:12px;font-weight:650}\n#upgrades{display:flex;align-items:center;gap:4px;padding:0 11px;font-size:13px;font-weight:700;color:#092234;background:linear-gradient(135deg,#9dffde,#68eadd)}\n#upgrades svg{width:18px;height:18px;stroke-width:2.5}\n#advice{grid-column:1/-1;grid-row:3;margin:3px 7px calc(5px + env(safe-area-inset-bottom));border:1px solid #304369;background:linear-gradient(115deg,#1a2b48,#101b33);border-radius:14px}\n#advice:not([hidden]){display:flex;align-items:center}\n.stream #tip{flex:1;text-align:left;color:#d9e2fc;min-height:38px;margin:0;padding:7px 10px;font-size:12px;line-height:1.35}\n.stream #tip.warning{color:#ffa288}\n.stream #tip b,.stream #tip.inspectable{color:var(--mint)}\n#hideTip{width:38px;min-height:38px;color:#b3c6df}\n#camera{margin:0 0 10px}\n#scene{position:static;width:100%;height:auto;vertical-align:middle}\n#jobs{padding-top:10px}\n.incomeFloat{position:absolute;pointer-events:none;white-space:nowrap;font-weight:800;font-size:16px;letter-spacing:-.3px;background:#0b1634ef;border:1px solid #93a7fd50;padding:5px 10px;border-radius:20px;box-shadow:0 5px 18px #0007;animation:incomeRise 1.65s ease-out forwards}\n@keyframes incomeRise{0%{opacity:0;transform:translate(-50%,0) scale(.76)}14%,70%{opacity:1}100%{opacity:0;transform:translate(-50%,-80px)}}\n.stream #release,.stream #center{position:absolute;bottom:env(safe-area-inset-bottom);height:34px}\n.stream #release{left:0;padding:0 11px}\n.stream #version{font-size:10px;line-height:1;margin:0;font-weight:500;color:#92a1bb}\n.stream #center{right:5px;width:38px;color:#abbede}\n.stream #center svg{width:19px}\n#boost{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:linear-gradient(150deg,#baffea,#3cefcc);color:#042233;box-shadow:0 0 0 2px #0a1934,0 0 18px #47ffcd70;font-size:11px;font-weight:800;line-height:1.05;touch-action:manipulation}\n#boost.poor{background:#253554;color:#c3d6ee;border:1px solid #7891b3;box-shadow:0 0 0 2px #0a1934}\n#boost svg{display:block;margin:0 auto;width:22px;height:22px;stroke-width:3}\n@media(max-width:360px){\n .stream header{gap:6px;padding-inline:6px}\n .stream #balance{font-size:15px}\n #upgrades{font-size:12px;padding:0 7px}\n .stream #tip{font-size:11px}\n}\n@media(orientation:landscape){\n #shortcuts button{height:clamp(36px,calc((100dvh - 147px)/8),48px)}\n #shortcuts span,#shortcuts .orbit{width:30px;height:30px}\n #shortcuts svg{width:18px;height:18px}\n #shortcuts .danger:after{top:1px;right:4px;width:13px;height:13px}\n .stream #tip{font-size:11px;padding-block:4px}\n .stream #rail{padding-block:0}\n}\n@media(prefers-reduced-motion:reduce){.liquid:before{animation:none}.incomeFloat{animation:none;transform:translateX(-50%)}}\ndialog:has(#linkActions){position:fixed;inset:clamp(6px,var(--menu-y,6px),calc(100dvh - 176px)) auto auto clamp(6px,var(--menu-x,6px),max(6px,100vw - 330px));margin:0;width:min(324px,96vw);padding:12px;border-radius:18px;box-shadow:0 14px 44px #0008}\ndialog:has(#linkActions)::backdrop{background:#05082070;backdrop-filter:none}\ndialog:has(#linkActions) h2{font-size:14px;line-height:1.2}\ndialog:has(#linkActions) .close{height:32px;min-width:32px}\n#linkActions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}\n.linkStats{grid-column:1/-1;color:#c4d1ed;font-size:12px}\n#linkActions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:650;background:#28395d;border:1px solid #405683;border-radius:12px;min-height:73px}\n#linkActions #linkUp{color:var(--mint);background:#153c42;border-color:#29706c}\n#linkActions #linkDelete{color:#ffb0ac;background:#402639;border-color:#773e55}\n#linkActions small{font-size:11px;text-transform:none;color:inherit;letter-spacing:0}\n\n/* Computer workshop */\ndialog:has(#pc){width:min(94vw,430px);max-height:95dvh;background:linear-gradient(150deg,#1e2b4a,#0b1326 65%);padding:14px}\ndialog:has(#pc) h2{display:flex;align-items:center;flex:1;justify-content:space-between}\n.pcCash{font-size:16px;font-variant-numeric:tabular-nums;color:var(--gold)}\n#pc{display:grid;gap:10px;margin-top:8px}\n.pcVisual{position:relative;width:100%;align-self:center}\n.computer{width:100%;height:auto;display:block;overflow:visible}\n.computer text{text-anchor:middle;font-family:system-ui;font-weight:800;letter-spacing:.8px}\n.computer .rotor{animation:spinFan linear infinite}\n@keyframes spinFan{to{transform:rotate(360deg)}}\n.partSelect{position:absolute;border-radius:10px;border:1px solid transparent}\n.partSelect.cpu{left:23%;top:14.5%;width:29.5%;height:40%}\n.partSelect.ram{left:54%;top:9%;width:21%;height:46%}\n.partSelect.gpu{left:6%;top:58%;width:68%;height:31%}\n.partSelect[aria-pressed=true]{border-color:var(--part);box-shadow:0 0 13px color-mix(in srgb,var(--part) 42%,transparent),inset 0 0 9px color-mix(in srgb,var(--part) 20%,transparent)}\n.installed .partSelect[aria-pressed=true]{animation:mounted .65s ease-out}\n@keyframes mounted{from{background:var(--part)}to{background:transparent}}\n.partTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px}\n.partTabs button{border:1px solid #304061;border-radius:11px;padding:8px 1px;font-size:11px;background:#17223d;color:#cad7f4;font-weight:600}\n.partTabs b{display:block;font-size:14px;margin-top:2px}\n.partTabs [aria-pressed=true]{color:var(--part);border-color:var(--part);background:color-mix(in srgb,var(--part) 11%,#0d162b)}\n.pcDelta{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px;color:#d4e1f9;padding-block:4px}\n.pcDelta b{font-variant-numeric:tabular-nums;color:white;white-space:nowrap}\n.pcDelta strong{color:var(--part)}\n.pcNote{font-size:12px;line-height:1.35;color:#afc3df;margin:1px 0 8px}\n#buyPart{background:var(--part);border-radius:12px;width:100%;padding:12px 2px;font-weight:750;color:#07172a;margin:6px 0}\n#buyPart:disabled{background:#293853;color:#c1cfe8;opacity:1}\n#buyPart+.pcNote{text-align:center;margin:0}\n@media(orientation:landscape) and (min-width:530px){\n dialog:has(#pc){width:min(96vw,810px);padding:10px 14px}\n #pc{grid-template-columns:1fr 1fr;gap:16px}\n .pcOptions{align-self:center}\n}\n@media(max-height:380px){\n dialog:has(#pc){padding:7px 10px;max-height:98dvh}\n dialog:has(#pc) .close{height:32px}\n #pc{margin-top:3px}\n .partTabs{margin-bottom:4px}\n .partTabs button{padding-block:4px}\n .pcDelta{font-size:12px;padding-block:2px}\n .pcNote{font-size:11px;margin-bottom:4px}\n #buyPart{padding-block:9px;margin:5px 0}\n}\n@media(prefers-reduced-motion:reduce){.computer .rotor,.installed .partSelect[aria-pressed=true]{animation:none}}\n.stream #preview{white-space:pre-line;line-height:1.4;box-shadow:0 4px 18px #040716aa;border-color:#6b80a5;z-index:2}\n.stream #preview.below{top:auto;bottom:7px}\n@media(orientation:landscape){.stream #preview,.stream #preview.below{position:fixed;top:3px;bottom:auto;max-width:96vw;line-height:1.25;font-size:12px;padding:5px 12px;z-index:10}}\n.combo{background:#372e33;border:1px solid #71583a;color:#ffde9d;font-size:12px;font-weight:600;line-height:1.5;margin:8px 0;border-radius:10px;padding:8px 10px}\n"
 document.head.append(style)
 document.getElementById('launch').outerHTML = "<main>\n<header><button id=\"menu\" aria-label=\"Меню\"></button><h1>Живой мозг</h1><button id=\"balance\" aria-label=\"Искры\"></button><button id=\"pause\" aria-label=\"Пауза\"></button></header>\n<button id=\"mission\"><span class=\"row\"><small id=\"chapter\"></small><span id=\"links\"></span></span>\n<span class=\"row\"><strong id=\"title\"></strong><span id=\"goal\"></span></span><span id=\"metrics\"></span><span class=\"bar\"><i id=\"fill\"></i></span></button>\n<section id=\"field\" aria-label=\"Нейронная сеть\"><canvas id=\"bg\"></canvas><canvas id=\"net\"></canvas>\n<div id=\"targets\"></div><div id=\"radial\" hidden></div>\n<div id=\"preview\" hidden></div><div id=\"zoom\"></div><div id=\"toast\" role=\"status\"></div>\n</section>\n<section id=\"report\"><div class=\"row\"><button id=\"result\"></button><button id=\"hint\">Подсказка</button></div><div id=\"tip\"></div></section>\n<nav><button id=\"add\"></button><button id=\"evolve\"></button><button id=\"center\"></button><button id=\"release\"><strong id=\"version\"></strong>Версия</button></nav>\n</main>\n<dialog><article></article></dialog>\n"
 // Bump on every release. The game label and the offline cache share this version.
-const BRAIN_VERSION = '0.14.0'
+const BRAIN_VERSION = '0.15.0'
 
 // A small directed network. Signals follow simple paths from a sensor to the core.
 const kinds=['Зрение','Слух','Память','Логика','Ядро','Новый','Свет','Движение','Лица','Текст','Датчики']
@@ -53,7 +53,6 @@ const capacity=()=>100+20*s.extra+10*s.stage
 const isInput=n=>n.k<2||n.k===9||n.k===10
 function connect(a,b){
  if(a===b||!node(a)||!node(b))return 'Выберите другой нейрон'
- if(s.stream&&(node(a).k===4||node(b).k===4))return 'Ядро получает ответы автоматически'
  if(node(a).k===4)return 'Ядро принимает сигнал. Проведите к нему.'
  if(isInput(node(b)))return kinds[node(b).k]+' — вход. Тяните от него к навыку.'
  const old=edge(a,b)
@@ -422,7 +421,7 @@ function statusRing(n,r,c,m){
  }
  ctx.font='bold 10px system-ui';ctx.textAlign='center'
  if((portal||end||jam)&&ctx.globalAlpha===1&&!(s.stream&&drag?.mode==="wire")){
-  const role=portal?'ВХОД':end?(s.stream?'АВТО':'ВЫХОД'):''
+  const role=portal?'ВХОД':end?'ВЫХОД':''
   const load=m?loadPercent(m):(flow.counts.get(n.id)||0)+'/'+bandwidth(n)
   const text=jam?(role?role+' · ':'')+load:role
   const w=ctx.measureText(text).width+12
@@ -544,7 +543,6 @@ function rankStars(r,level){
 }
 function actionLabel(a,b){
  const from=a.k
- if(b.k===4)return 'Автоматически'
  if(b.k===2)return ({0:'Запомнить кадр',1:'Сверить голос',8:'Сверить номер',3:'Запомнить выбор',6:'Запомнить детали',7:'Запомнить прогноз'})[from]
  if(b.k===3)return ({0:'Оценить кадр',1:'Оценить звук',2:'Решить по базе',7:'Оценить риск'})[from]||'Принять решение'
  if(b.k===8)return from===2?'Узнать образец':from===1?'Разобрать звук':'Прочитать номер'
@@ -553,9 +551,9 @@ function actionLabel(a,b){
  return ''
 }
 function previewLabel(n,r,c){
- if(!s.stream||drag?.mode!=='wire'||n===drag.n||isInput(n)||drag.n.k===4)return false
+ if(!s.stream||drag?.mode!=='wire'||n===drag.n||isInput(n))return false
  const old=edge(drag.n.id,n.id)
- if(n.k===4||old&&!old.sleep&&old.a===drag.n.id)return true
+ if(old&&!old.sleep&&old.a===drag.n.id)return true
  const compact=sideways?H<340:W<310
  const text=compact?({2:drag.n.k===8?'Сверить':'Запомнить',3:'Решить',8:'Распознать',6:'Выделить',7:'Предсказать'})[n.k]:actionLabel(drag.n,n)
  if(!text)return false
@@ -567,21 +565,6 @@ function previewLabel(n,r,c){
  ctx.fillStyle='#09132cf5';ctx.fill();stroke(c+'b0',1)
  ctx.fillStyle='white';ctx.fillText(text,left+w/2,top+13)
  return true
-}
-const outputLines=new Map()
-function drawOutputs(flow){
- for(const id of flow.outputs){
-  if(focusedJob()&&!focusedJob().ids.has(id))continue
-  if(!outputLines.has(id))outputLines.set(id,{a:id,b:4})
-  const points=trace(outputLines.get(id))
-  const active=flow.active.has(id)
-  const speed=.46+Math.min(1.2,flow.traffic.get(id).demand/120)
-  pathLine(points,active?'#ffdc8570':'#ffe6ab36',1.25)
-  const f=((t*speed+id*.34)%1)*20,i=Math.floor(f)
-  const a=points[i],b=points[i+1]
-  const x=a.x+(b.x-a.x)*(f-i),y=a.y+(b.y-a.y)*(f-i)
-  halo(x,y,9,'#ffca5680');dot(x,y,active?2:1.3,'#ffe69e')
- }
 }
 function neuron(n,active,target){
  const m=flow.traffic?.get(n.id),jam=m?.ratio>1
@@ -659,7 +642,6 @@ function draw(flow){
   dot((W+x+pan.x*.08)%W,(H+y+pan.y*.08)%H,1,'#d4eeff')
  }
  ctx.globalAlpha=1
- if(s.stream)drawOutputs(flow)
  for(const e of [...s.edges].sort((a,b)=>Number(flow.live.has(a))-Number(flow.live.has(b)))){
   const points=trace(e)
 
@@ -917,7 +899,6 @@ const roles={
  6:['Внимание','Выделяю нужную машину среди других машин и бликов.'],
  7:['Прогноз','Предсказываю, где окажется машина через секунду.'],
  1:['Слух','Принимаю голос водителя. Передайте его в память для сверки.'],
- 4:['Ядро','Автоматически собираю ответы всех подключённых навыков.']
 }
 if(streaming)for(const [k,[name,description]] of Object.entries(roles)){
  kinds[k]=name;details[k]=description
@@ -932,73 +913,23 @@ const cameras=[
  {name:'Проверка водителя',price:32,need:1650,seconds:29,base:12,skills:[[8,22],[2,27],[2,35,1]],hint:'Сверить лицо и голос водителя с образцами.'},
  {name:'Пограничный контроль',price:50,need:2800,seconds:36,base:12,skills:[[6,17],[8,22],[2,23],[3,22]],min:90,hint:'Найти автомобиль в очереди, сверить номер и разрешить проезд. Оплата от 90%.'}
 ]
-const places={0:[180,54],8:[180,157],2:[57,225],3:[303,225],4:[180,347],6:[50,94],7:[310,94],1:[50,350]}
+const places={0:[180,65],8:[180,191],2:[65,305],3:[295,305],6:[59,122],7:[301,122],1:[180,355]}
 const counter=()=>({progress:0,done:0,hits:0,earned:0})
 function area(k,id){
  const [x,y]=places[k]
  return {id,k,x,y,lv:1,xp:0}
 }
 function newStream(){
- return {...fresh(),areas:true,nodes:[0,8,2,3,4].map(k=>area(k,k)),stream:true,unlocked:2,points:0,stage:1,done:0,hits:0,earned:0,gpu:0,cpu:0,ram:0,jobs:cameras.map(counter),
+ return {...fresh(),nodes:[0,8,2,3].map(k=>area(k,k)),stream:true,unlocked:2,points:0,stage:1,done:0,hits:0,earned:0,gpu:0,cpu:0,ram:0,jobs:cameras.map(counter),
   edges:[{a:0,b:8,w:.1}]}
 }
-function mergeAreas(){
- // Keep the canonical IDs of the original four nodes. Refund excess levels,
- // bought duplicates, unassigned cells and lost link upgrades at purchase price.
- const byKind=new Map(),remap=new Map()
- for(const n of s.nodes){
-  const k=n.k
-  if(k===5){s.points+=15*n.lv;continue}
-  if(k===9||k===10){s.points+=15*(n.lv-1);continue}
-  let kept=byKind.get(k)
-  if(!kept){
-   kept=area(k,n.id);kept.lv=n.lv;byKind.set(k,kept)
-  }else{
-   const levels=kept.lv+n.lv
-   kept.lv=Math.min(3,levels)
-   s.points+=15*(levels-kept.lv)
-  }
-  remap.set(n.id,kept.id)
- }
- if(!byKind.has(8))byKind.set(8,area(8,s.serial++))
- const rec=byKind.get(8).id
- const original=s.edges
- s.nodes=[...byKind.values()];s.edges=[]
- for(const e of original){
-  const a=remap.get(e.a),b=remap.get(e.b)
-  const old=edge(a,b)
-  const refund=link=>15*Math.round((link.w-.1)/.45)
-  if(a==null||b==null||a===b){s.points+=refund(e);continue}
-  if(old){
-   s.points+=refund(old.w<e.w?old:e)
-   old.w=Math.max(old.w,e.w);old.sleep=!!old.sleep&&!!e.sleep
-  }else s.edges.push({...e,a,b})
- }
- if(!edge(0,rec))connect(0,rec)
- s.reference=null;s.areas=true
-}
 function prepareStreams(){
- s.cpu??=0;s.ram??=0
- if(!s.jobs){
-  s.jobs=cameras.map(counter)
-  s.jobs[[0,2,3][s.stage-1]].progress=s.progress||0
-  s.unlocked++;delete s.history;delete s.progress
- }
- if(!s.areas)mergeAreas()
- if(!s.autoCore){
-  for(const e of s.edges)if(e.b===4)s.points+=15*Math.round((e.w-.1)/.45)
-  s.edges=s.edges.filter(e=>e.b!==4)
-  s.reference=null;s.autoCore=true
- }
- if(s.pinned)s.reference=null
- delete s.pinned
- for(const job of s.jobs)delete job.paused
  s.unlocked=Math.max(s.unlocked,cameras.filter(c=>s.hits>=c.need).length)
  s.stage=1
  for(const [count,k] of [[3,6],[4,7],[7,1]])if(s.unlocked>=count&&!s.nodes.some(n=>n.k===k))
   s.nodes.push(area(k,s.serial++))
 }
-// Trace each source once. A skill sends its result to the core immediately.
+// Trace each source once. Each reachable skill contributes directly.
 // A path cannot feed its own signal back into a skill to earn a bonus.
 function traceInputs(){
  const paths=[]
@@ -1006,7 +937,7 @@ function traceInputs(){
   for(const e of s.edges){
    if(e.sleep||e.a!==n.id||visited.includes(e.b))continue
    const target=node(e.b)
-   if(target.k===4||isInput(target))continue
+   if(isInput(target))continue
    const chain=[...links,e]
    paths.push({source:start.k,k:target.k,id:e.b,input:e.a,links:chain,
     quality:chain.reduce((total,line)=>total+line.w,0)/chain.length})
@@ -1070,7 +1001,7 @@ function plate(index){
 }
 // Requests per minute. Source and output bandwidth is shared across all feeds.
 function throughput(n){
- const limits=isInput(n)||n.k===4?[125,320,750]:n.k===2?[32,105,310]:[46,135,360]
+ const limits=isInput(n)?[125,320,750]:n.k===2?[32,105,310]:[46,135,360]
  return Math.round(limits[n.lv-1]*(1+s.cpu*.25)*(n.k===2?1+s.ram*.5:1))
 }
 function parallelFlow(){
@@ -1080,8 +1011,7 @@ function parallelFlow(){
   const f=route(camera,paths)
   const ids=new Set([...f.used].flatMap(e=>[e.a,e.b]))
   const working=ids.has(0)
-  if(working)ids.add(4)
-  else ids.clear()
+  if(!working)ids.clear()
   const demand=working?Math.min(90,120/f.seconds*(1+s.gpu*.65)):0
   for(const id of ids){
    const meter=traffic.get(id)
@@ -1108,9 +1038,8 @@ function parallelFlow(){
  jobs.forEach((job,i)=>{if(job.rate)for(const e of job.used)links.get(e).push(i)})
  const crowded=s.nodes.filter(n=>traffic.get(n.id).ratio>1.000001)
  crowded.sort((a,b)=>traffic.get(b.id).ratio-traffic.get(a.id).ratio)
- const outputs=[...new Set(paths.map(p=>p.id))]
  const combined=new Set(jobs.flatMap(j=>j.synergy?[j.synergy.id]:[]))
- return {...jobs[0],jobs,outputs,combined,links,traffic,crowded,rate,income:tenth(total('income')),live:used,active,used,
+ return {...jobs[0],jobs,combined,links,traffic,crowded,rate,income:tenth(total('income')),live:used,active,used,
   accuracy:rate?Math.round(jobs.reduce((v,j)=>v+j.accuracy*j.rate,0)/rate):0}
 }
 function loadPercent(m){
@@ -1257,9 +1186,9 @@ function positionBoost(){
  const {x,y}=project(selected)
  if(x<0||x>W||y<0||y>H){el.hidden=true;return}
  // Keep the touch target clear of neighbouring nodes and the centre of the selected one.
- const radius=(selected.k===4?27:20)*clamp(base*zoom,.74,2.4)+(selected.lv-1)*1.3
+ const radius=20*clamp(base*zoom,.74,2.4)+(selected.lv-1)*1.3
  let best=-Infinity,point
- const badge=isInput(selected)||selected.k===4||flow.crowded.includes(selected)
+ const badge=isInput(selected)||flow.crowded.includes(selected)
  const angles=badge?[0,Math.PI,-.35,-2.8,.8,2.34]:[-.8,-2.34,0,Math.PI,.8,2.34,-1.57,1.57]
  for(const angle of angles){
   const u=clamp(x+Math.cos(angle)*(radius+20),25,W-25)
@@ -1450,7 +1379,7 @@ function renderStream(){
  if($('tip').innerHTML!==message)$('tip').innerHTML=message
 }
 function advice(i,j){
- if(!j.rate)return 'Подключите зрение к любому навыку. Ядро получит ответ само.'
+ if(!j.rate)return 'Подключите зрение к любому навыку.'
  const missing=cameras[i].skills.find((g,index)=>!j.best[index])
  if(missing){
   if(missing[2]===1)return 'Я вижу лицо, но не могу сверить голос с образцом.'
@@ -1476,7 +1405,7 @@ function areaGuide(){
 }
 function focusedJob(){return flow?.jobs?.[focusIndex]}
 function streamHelp(){
- modal('Как устроена сеть','<p>Проведите от зрения к любому навыку. Каждый подключённый узел сам отправляет ответ ядру по тонкой золотой линии. Подключайте навыки в любом порядке. Они могут работать параллельно.</p>'+
+ modal('Как устроена сеть','<p>Проведите от зрения к любому навыку. Навык сразу начнёт работать. Подключайте навыки в любом порядке. Они могут работать параллельно.</p>'+
  '<p>Подведите палец к узлу для прогноза. В нём показаны точность самой изменившейся задачи и доход всей сети.</p>'+
  '<p>Синергия возникает, когда два разных полезных сигнала встречаются в одном узле. Передайте в память изображение от зрения и номер от распознавания. Задача получит до 4 дополнительных пунктов точности и 15% к скорости до учёта перегрузки. Бонус действует один раз на задачу.</p>'+
  '<p>Уровень жидкости в значке показывает точность. За один кадр точка делает полный оборот. При ошибке зелёный значок на мгновение вспыхивает красным. Коснитесь значка, чтобы увидеть обработку и причину предупреждения.</p>'+
@@ -1494,7 +1423,7 @@ function loadPanel(n){
   <div class="loadRow"><b>${jam?'Перегрузка':'Загрузка'}</b><strong>${loadPercent(m)}</strong></div>
   <div class="meter"><i style="width:${Math.min(100,100*m.ratio)}%"></i></div>
   <div class="loadRow"><span>Поток / предел</span><b>${speedText(m.demand)} / ${m.limit} в мин</b></div>
-  <div class="loadRow">${n.k===4?'<span>Автоматические входы · '+flow.outputs.length+'</span>':'<span>Входящих · '+incoming+'</span><span>Исходящих · '+(around(n.id).length-incoming)+'</span>'}</div>
+  <div class="loadRow"><span>Входящих · ${incoming}</span><span>Исходящих · ${around(n.id).length-incoming}</span></div>
   ${flow.combined.has(n.id)?'<div class="combo">✦ Синергия · два входа дополняют друг друга</div>':''}
   ${rows}
   ${jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+'Попробуйте провести часть сигналов в обход этого узла.</p>':''}
@@ -1615,7 +1544,10 @@ const key=streaming?'living.stream.1':'living.network.1'
 let s=streaming?newStream():fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,holdTimer,lastTap,toastTimer,radialNode,installPrompt
 try{
  const data=JSON.parse(localStorage.getItem(key))
- if(data)({s,sound,vibration}=data)
+ if(data){
+  sound=data.sound;vibration=data.vibration
+  if(!streaming||data.release===BRAIN_VERSION)s=data.s
+ }
 }catch{}
 if(!s.version){
  if(s.won)advance()
@@ -1626,7 +1558,7 @@ if(!s.version){
 migrate()
 if(streaming)prepareStreams()
 else unlock()
-function save(){try{localStorage.setItem(key,JSON.stringify({s,sound,vibration}))}catch{}}
+function save(){try{localStorage.setItem(key,JSON.stringify({s,sound,vibration,release:BRAIN_VERSION}))}catch{}}
 function buzz(ms=18){if(vibration&&navigator.vibrate)navigator.vibrate(ms)}
 function toast(text){
  $('toast').textContent=text;clearTimeout(toastTimer)
@@ -1836,7 +1768,7 @@ async function installApp(){
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e})
 $('release').onclick=()=>{
  modal('Живой мозг · v'+BRAIN_VERSION,
-  '<p>При подключении к интернету игра обновляется автоматически. Прогресс хранится на этом устройстве.</p>'+
+  '<p>При подключении к интернету игра обновляется автоматически. '+(streaming?'Каждая новая версия демо начинает партию заново. В пределах версии прогресс сохраняется.':'Прогресс хранится на этом устройстве.')+'</p>'+
   button('Проверить обновления','Требуется интернет', "save();location.href='./update.html?check='+Date.now()"))
 }
 if('serviceWorker' in navigator){

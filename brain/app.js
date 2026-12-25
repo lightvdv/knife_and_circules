@@ -4,7 +4,10 @@ const key=streaming?'living.stream.1':'living.network.1'
 let s=streaming?newStream():fresh(),sound=true,vibration=true,paused=false,flow,drag=null,selected=null,holdTimer,lastTap,toastTimer,radialNode,installPrompt
 try{
  const data=JSON.parse(localStorage.getItem(key))
- if(data)({s,sound,vibration}=data)
+ if(data){
+  sound=data.sound;vibration=data.vibration
+  if(!streaming||data.release===BRAIN_VERSION)s=data.s
+ }
 }catch{}
 if(!s.version){
  if(s.won)advance()
@@ -15,7 +18,7 @@ if(!s.version){
 migrate()
 if(streaming)prepareStreams()
 else unlock()
-function save(){try{localStorage.setItem(key,JSON.stringify({s,sound,vibration}))}catch{}}
+function save(){try{localStorage.setItem(key,JSON.stringify({s,sound,vibration,release:BRAIN_VERSION}))}catch{}}
 function buzz(ms=18){if(vibration&&navigator.vibrate)navigator.vibrate(ms)}
 function toast(text){
  $('toast').textContent=text;clearTimeout(toastTimer)
@@ -225,7 +228,7 @@ async function installApp(){
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e})
 $('release').onclick=()=>{
  modal('Живой мозг · v'+BRAIN_VERSION,
-  '<p>При подключении к интернету игра обновляется автоматически. Прогресс хранится на этом устройстве.</p>'+
+  '<p>При подключении к интернету игра обновляется автоматически. '+(streaming?'Каждая новая версия демо начинает партию заново. В пределах версии прогресс сохраняется.':'Прогресс хранится на этом устройстве.')+'</p>'+
   button('Проверить обновления','Требуется интернет', "save();location.href='./update.html?check='+Date.now()"))
 }
 if('serviceWorker' in navigator){

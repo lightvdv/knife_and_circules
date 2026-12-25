@@ -182,7 +182,7 @@ function statusRing(n,r,c,m){
  }
  ctx.font='bold 10px system-ui';ctx.textAlign='center'
  if((portal||end||jam)&&ctx.globalAlpha===1&&!(s.stream&&drag?.mode==="wire")){
-  const role=portal?'ВХОД':end?(s.stream?'АВТО':'ВЫХОД'):''
+  const role=portal?'ВХОД':end?'ВЫХОД':''
   const load=m?loadPercent(m):(flow.counts.get(n.id)||0)+'/'+bandwidth(n)
   const text=jam?(role?role+' · ':'')+load:role
   const w=ctx.measureText(text).width+12
@@ -304,7 +304,6 @@ function rankStars(r,level){
 }
 function actionLabel(a,b){
  const from=a.k
- if(b.k===4)return 'Автоматически'
  if(b.k===2)return ({0:'Запомнить кадр',1:'Сверить голос',8:'Сверить номер',3:'Запомнить выбор',6:'Запомнить детали',7:'Запомнить прогноз'})[from]
  if(b.k===3)return ({0:'Оценить кадр',1:'Оценить звук',2:'Решить по базе',7:'Оценить риск'})[from]||'Принять решение'
  if(b.k===8)return from===2?'Узнать образец':from===1?'Разобрать звук':'Прочитать номер'
@@ -313,9 +312,9 @@ function actionLabel(a,b){
  return ''
 }
 function previewLabel(n,r,c){
- if(!s.stream||drag?.mode!=='wire'||n===drag.n||isInput(n)||drag.n.k===4)return false
+ if(!s.stream||drag?.mode!=='wire'||n===drag.n||isInput(n))return false
  const old=edge(drag.n.id,n.id)
- if(n.k===4||old&&!old.sleep&&old.a===drag.n.id)return true
+ if(old&&!old.sleep&&old.a===drag.n.id)return true
  const compact=sideways?H<340:W<310
  const text=compact?({2:drag.n.k===8?'Сверить':'Запомнить',3:'Решить',8:'Распознать',6:'Выделить',7:'Предсказать'})[n.k]:actionLabel(drag.n,n)
  if(!text)return false
@@ -327,21 +326,6 @@ function previewLabel(n,r,c){
  ctx.fillStyle='#09132cf5';ctx.fill();stroke(c+'b0',1)
  ctx.fillStyle='white';ctx.fillText(text,left+w/2,top+13)
  return true
-}
-const outputLines=new Map()
-function drawOutputs(flow){
- for(const id of flow.outputs){
-  if(focusedJob()&&!focusedJob().ids.has(id))continue
-  if(!outputLines.has(id))outputLines.set(id,{a:id,b:4})
-  const points=trace(outputLines.get(id))
-  const active=flow.active.has(id)
-  const speed=.46+Math.min(1.2,flow.traffic.get(id).demand/120)
-  pathLine(points,active?'#ffdc8570':'#ffe6ab36',1.25)
-  const f=((t*speed+id*.34)%1)*20,i=Math.floor(f)
-  const a=points[i],b=points[i+1]
-  const x=a.x+(b.x-a.x)*(f-i),y=a.y+(b.y-a.y)*(f-i)
-  halo(x,y,9,'#ffca5680');dot(x,y,active?2:1.3,'#ffe69e')
- }
 }
 function neuron(n,active,target){
  const m=flow.traffic?.get(n.id),jam=m?.ratio>1
@@ -419,7 +403,6 @@ function draw(flow){
   dot((W+x+pan.x*.08)%W,(H+y+pan.y*.08)%H,1,'#d4eeff')
  }
  ctx.globalAlpha=1
- if(s.stream)drawOutputs(flow)
  for(const e of [...s.edges].sort((a,b)=>Number(flow.live.has(a))-Number(flow.live.has(b)))){
   const points=trace(e)
 

@@ -45,7 +45,6 @@ const capacity=()=>100+20*s.extra+10*s.stage
 const isInput=n=>n.k<2||n.k===9||n.k===10
 function connect(a,b){
  if(a===b||!node(a)||!node(b))return 'Выберите другой нейрон'
- if(s.stream&&(node(a).k===4||node(b).k===4))return 'Ядро получает ответы автоматически'
  if(node(a).k===4)return 'Ядро принимает сигнал. Проведите к нему.'
  if(isInput(node(b)))return kinds[node(b).k]+' — вход. Тяните от него к навыку.'
  const old=edge(a,b)

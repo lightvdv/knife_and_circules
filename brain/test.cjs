@@ -107,15 +107,12 @@ function checkStream(){
  const complete=signals()
  assert.equal(complete.jobs[1].accuracy,96)
  assert.equal(complete.income,predicted.income)
- assert.equal(complete.jobs[0].ids.size,3)
+ assert.equal(complete.jobs[0].ids.size,2)
  assert.equal(complete.jobs[0].income,first.jobs[0].income)
  assert.ok(!complete.jobs[0].ids.has(2))
  assert.ok(complete.jobs[1].ids.has(3))
  rememberChange(first,complete)
  assert.equal(s.reference[0].income,48)
- s.pinned=true
- prepareStreams()
- assert.equal(s.reference,null)
  rememberChange(complete,first)
  assert.equal(s.reference[1].income,complete.jobs[1].income)
  for(let i=0;i<3;i++){
@@ -136,8 +133,8 @@ function checkStream(){
   assert.equal(s.unlocked,cameras.indexOf(c)+1)
  }
  assert.equal(signals().jobs.length,8)
- assert.equal(s.nodes.length,8)
- assert.equal(new Set(s.nodes.map(n=>n.k)).size,8)
+ assert.equal(s.nodes.length,7)
+ assert.equal(new Set(s.nodes.map(n=>n.k)).size,7)
  assert.equal(signals().jobs[7].income,0)
  const cash=s.points
  s.jobs[7].progress=.999
@@ -160,37 +157,6 @@ function checkStream(){
  for(const [a,b] of [[0,8],[8,3],[3,2]])connect(a,b)
  assert.equal(signals().jobs[1].accuracy,96)
  assert.equal(nextLink(1),'')
- s=newStream();delete s.jobs
- Object.assign(s,{unlocked:3,stage:3,progress:.62,hits:18,points:80})
- prepareStreams()
- assert.equal(s.unlocked,4)
- assert.equal(s.jobs[3].progress,.62)
- assert.equal(s.points,80)
-}
-function checkMigration(){
- s=newStream();delete s.areas
- s.nodes=s.nodes.filter(n=>n.k!==8)
- s.nodes.push(area(2,9),area(3,10),{k:5,id:11,lv:1},{k:9,id:12,lv:2},{k:10,id:13,lv:1})
- s.serial=14;s.hits=3000;s.points=50;s.gpu=4;s.jobs[3].earned=135
- node(2).lv=3;node(9).lv=2
- s.edges=[]
- connect(0,2);connect(0,9);connect(12,3)
- s.edges.push({a:2,b:4,w:.55},{a:9,b:4,w:.1})
- edge(0,9).w=1;edge(12,3).w=.55
- prepareStreams()
- assert.equal(s.points,140)
- assert.equal(s.nodes.length,8)
- assert.equal(node(2).lv,3)
- assert.equal(node(3).lv,2)
- assert.equal(s.gpu,4)
- assert.equal(s.jobs[3].earned,135)
- assert.equal(edge(0,2).w,1)
- assert.ok(s.edges.every(e=>node(e.a)&&node(e.b)))
- assert.ok(signals().rate)
- assert.ok(addNode(10,10))
- const snapshot=JSON.stringify(s)
- prepareStreams()
- assert.equal(JSON.stringify(s),snapshot)
 }
 function checkTraffic(){
  s=newStream();s.gpu=3;s.points=200
@@ -202,9 +168,6 @@ function checkTraffic(){
  tickStream(10,f,()=>.99)
  assert.ok(s.jobs[0].queue>0)
  assert.deepEqual([...f.links.get(edge(0,8))],[0,1])
- s.jobs[1].paused=true
- prepareStreams()
- assert.ok(!s.jobs[1].paused)
  assert.ok(signals().jobs[1].rate>0)
  assert.equal(strengthen(node(8)),'')
  f=signals()
@@ -212,10 +175,10 @@ function checkTraffic(){
  tickStream(10,f,()=>.99)
  assert.equal(s.jobs[0].queue,0)
  assert.equal(f.crowded.length,0)
- assert.equal(s.nodes.length,5)
+ assert.equal(s.nodes.length,4)
 }
 function checkHardware(){
- s=newStream();s.gpu=3;delete s.cpu;delete s.ram
+ s=newStream();s.gpu=3
  prepareStreams()
  assert.equal(s.cpu,0);assert.equal(s.ram,0);assert.equal(s.gpu,3)
  assert.equal(buyPart('cpu'),false)
@@ -255,12 +218,9 @@ function checkHardware(){
 }
 function checkAutomatic(){
  s=newStream()
- s.edges.push({a:8,b:4,w:1})
  prepareStreams()
- prepareStreams()
- assert.equal(s.points,30)
- assert.ok(!s.edges.some(e=>e.b===4))
- s=newStream()
+ assert.ok(!node(4))
+ assert.ok(!signals().traffic.has(4))
  s.edges=[]
  assert.equal(signals().rate,0)
  const first=preview(0,2)
@@ -269,8 +229,7 @@ function checkAutomatic(){
  const photo=signals()
  assert.equal(photo.income,first.income)
  assert.ok(photo.rate>0&&photo.jobs[1].accuracy===44)
- assert.ok(photo.active.has(4)&&photo.outputs.includes(2))
- assert.ok(connect(2,4))
+ assert.ok(!photo.active.has(4)&&photo.active.has(2))
  connect(0,8)
  const both=signals()
  assert.equal(both.jobs[1].accuracy,68)
@@ -292,6 +251,6 @@ function checkAutomatic(){
  assert.equal(signals().jobs[1].accuracy,100)
  assert.equal(signals().jobs[1].rate,120/18*1.16*1.15)
 }
-for(const test of [checkAutomatic,checkStream,checkMigration,checkTraffic,checkHardware])
+for(const test of [checkAutomatic,checkStream,checkTraffic,checkHardware])
  vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+test+')()', {assert,s:null,location:{hash:''}})
-console.log('Automatic outputs, synergy, all jobs, payouts, saved networks, traffic and PC upgrades passed')
+console.log('Direct skills, synergy, all jobs, payouts, traffic and PC upgrades passed')
