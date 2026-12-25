@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.4.0'
+const key='synapse.v0.5.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
@@ -15,6 +15,15 @@ function say(text,loss=false){
  $('note').style.color=loss?'#ffa593':'#8effdf'
  notice=setTimeout(()=>$('note').hidden=true,2000)
 }
+// Curved, forked dendrites in local coordinates, behind the lit membrane.
+function dendrites(i){
+ let branches=''
+ for(let j=0;j<15;j++){
+  const angle=j*24+6*Math.sin(7*j+i),r=72+18*Math.cos(j*2.4+i)
+  branches+='<g transform="rotate('+angle+')"><path d="M40 0 Q59 -9 '+r+' 5 M'+(r*.83)+' 0 l9 -10"/><circle cx="'+r+'" cy="5" r="2.1"/></g>'
+ }
+ return '<svg class="branches" viewBox="-50 -50 100 100" aria-hidden="true">'+branches+'</svg>'
+}
 function openTask(index){
  if(index>=unlocked(s))return
  drawer(false);dialog.close();s.index=index;task=cases[index];project=s.projects[index]
@@ -22,18 +31,22 @@ function openTask(index){
  $('title').textContent=task.title
  $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
   const color=['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
-  const path=i?art[task.ops[i-1][1]]:({heat:symbols[7],radar:symbols[8],star:symbols[9],wave:art[1],road:'M9 2L2 22M15 2L22 22M12 4v4m0 4v5',code:'M2 3v18m4-18v18m2-18v18m5-18v18m3-18v18m5-18v18'})[task.sample]
-  return '<button id="n'+i+'" style="--c:'+color+'" aria-label="'+names(i)+'"><span class="core">'+(path?'<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>':'<span class="sample">'+task.sample+'</span>')+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
+  const content=i?'<svg viewBox="0 0 24 24"><path d="'+art[task.ops[i-1][1]]+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
+  return '<button id="n'+i+'" style="--c:'+color+'" aria-label="'+names(i)+'">'+(i?dendrites(i):'')+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
  }).join('')
  for(let i=0;i<5;i++)$('n'+i).onclick=e=>{if(e.detail===0)choose(i)}
- resize();refresh();save()
+ previewTime=0
+ resize();refresh();animatePanel(performance.now(),true);save()
+ $('job'+index).scrollIntoView({block:'nearest'})
 }
 function resize(){
  W=$('board').clientWidth;H=$('board').clientHeight
  if(!W||!H)return
  const wide=W>H*1.22
+ const camera=Math.min(210,wide?W*.225:W*.54,wide?H*.78:H*.365)
+ $('nodes').style.setProperty('--camera',camera+'px')
  const size=Math.max(36,Math.min(74,wide?H*.245:H*.13,W*.15))
- coords=(wide?[[.126,.46],[.375,.23],[.375,.67],[.64,.46],[.864,.46]]:[[.5,.118],[.24,.346],[.76,.346],[.5,.57],[.5,.81]]).map(([x,y])=>({x:x*W,y:y*H}))
+ coords=(wide?[[.132,.46],[.387,.24],[.387,.68],[.64,.46],[.864,.46]]:[[.5,.125],[.24,.365],[.76,.365],[.5,.57],[.5,.81]]).map(([x,y])=>({x:x*W,y:y*H}))
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
   const el=$('n'+i);el.style.left=x+'px';el.style.top=y+'px'
@@ -88,6 +101,7 @@ function refresh(){
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
   b.classList.toggle('selected',selected===i)
+  b.dataset.level=project.levels[i]
   b.querySelector('.rank').textContent=i&&project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
  $('undo').disabled=!historyLog[s.index].length;$('clear').disabled=!project.edges.length
@@ -95,8 +109,8 @@ function refresh(){
 }
 function stats(){
  updatePanels()
- const sample=$('n0').querySelector('.sample')
- if(sample)sample.textContent=sampleText(s.index,project.done)
+ $('n0').classList.toggle('failed',flow.running&&project.correct===false)
+ $('n0').querySelector('.name').textContent=task.source+(!flow.running?' · пример':project.done?(project.correct?' · +'+cash(task.price):' · ошибка'):'')
  $('cash').textContent=compact(s.cash);$('income').textContent=compact(simulation.income)+'/мин'
 }
 function hint(){
@@ -186,7 +200,7 @@ $('clear').onclick=()=>edit([])
 $('undo').onclick=()=>{const prior=historyLog[s.index].pop();if(prior)edit(prior,false)}
 $('pace').onclick=()=>{scale=({1:2,2:5,5:10,10:1})[scale];$('pace').textContent='×'+scale}
 $('pause').onclick=()=>{
- paused=!paused;$('pause').classList.toggle('stopped',paused);$('pause').setAttribute('aria-label',paused?'Продолжить':'Пауза')
+ paused=!paused;$('nodes').classList.toggle('paused',paused);$('pause').classList.toggle('stopped',paused);$('pause').setAttribute('aria-label',paused?'Продолжить':'Пауза')
  $('lines')[paused?'pauseAnimations':'unpauseAnimations']()
 }
 function show(title,body){
@@ -195,7 +209,7 @@ function show(title,body){
 }
 function menu(){
  const count=unlocked(s)
- show('Синапс · '+count+' из '+cases.length,'<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. Новые задания открываются за верные ответы всех сетей. Коснитесь значка справа для просмотра обработки.</p>'+
+ show('Синапс · '+count+' из '+cases.length,'<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. Новые задания открываются за верные ответы всех сетей. Коснитесь значка справа, чтобы открыть сеть. Протяните связь от анимации к нейрону.</p>'+
  '<button id="tasksMenu">Задания</button><button id="partsMenu">Улучшения ПК</button>'+
  '<button id="replay">Первая мысль<small>Повторить вступление</small></button><button id="audio">Музыка · '+(s.sound?'вкл.':'выкл.')+'</button><a href="../brain/play.html">Открыть «Живой мозг»</a>')
  $('tasksMenu').onclick=()=>{dialog.close();drawer(true)}
@@ -238,7 +252,7 @@ function frame(now){
    if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }
  }
- if(!$('drawer').hidden)animatePanel(now)
+ animatePanel(now)
  requestAnimationFrame(frame)
 }
 initPanels()
