@@ -101,12 +101,10 @@ article p{color:#ced9f3;margin:13px 0;font-size:14px}
 .locked .liquid,.dry .liquid{display:none}
 @keyframes ripple{to{transform:translate(55%,1px)}}
 #shortcuts button:not(.locked){color:#45efaa}
-#shortcuts button.danger{color:#ff6477}
 #shortcuts button:not(.locked) span{box-shadow:0 0 9px color-mix(in srgb,currentColor 24%,transparent)}
 #shortcuts .orbit{position:absolute;inset:0;margin:auto;width:39px;height:39px;pointer-events:none}
 #shortcuts .orbit:after{content:"";position:absolute;top:-3px;left:calc(50% - 3px);width:6px;height:6px;background:#fff;border-radius:50%;box-shadow:0 0 0 1.5px currentColor,0 0 7px 2px currentColor}
 #shortcuts .locked .orbit,#shortcuts .stopped .orbit{display:none}
-#shortcuts .danger:after{content:"!";position:absolute;right:2px;top:2px;border-radius:50%;width:13px;height:13px;font:bold 10px/13px system-ui;background:#ff7484;color:#15112a}
 #shortcuts .locked{color:#7483a3}
 #shortcuts .locked:after{position:absolute;content:"";width:9px;height:8px;background:#91a0ba;bottom:7px;right:7px;border-radius:2px;box-shadow:0 0 0 2px #101b33}
 #shortcuts .locked:before{content:"";position:absolute;right:8px;bottom:14px;width:5px;height:5px;border-radius:6px 6px 0 0;border:1px solid #b5c3d9;z-index:1}
