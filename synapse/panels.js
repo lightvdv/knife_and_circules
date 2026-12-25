@@ -11,7 +11,8 @@ const symbols=[
  'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M5 12C-9 24 27 10 22 7Q21 6 18 7'
 ]
 const glyph=i=>'<svg viewBox="0 0 24 24"><path d="'+symbols[i]+'"/></svg>'
-let lastScene=0,previewTime=0
+let lastScene=0
+const cameraTimes=cases.map(()=>0)
 function drawer(open,index=s.index){
  $('drawer').hidden=$('shade').hidden=!open
  $('expand').setAttribute('aria-expanded',open)
@@ -25,13 +26,15 @@ function drawer(open,index=s.index){
 function animatePanel(now,force=false){
  if(!force&&(paused||document.hidden||now-lastScene<33))return
  const elapsed=paused?0:Math.min(100,now-lastScene)/1000
- if(!flow.running)previewTime+=elapsed/3.2
+ // At high throughput one camera cycle represents a batch. Never skip a departure.
+ const rate=flow.running?Math.min(.5,flow.speed*scale/60):1/3.2
+ const time=cameraTimes[s.index]+=elapsed*rate
  drawSignals(elapsed)
  lastScene=now
  if(!$('drawer').hidden)simulation.flows.forEach((f,i)=>{
   $('step'+i).style.transform='scaleX('+(f.running?s.projects[i].progress:0)+')'
  })
- drawSample($('scene'),s.index,flow.running?project.progress:previewTime%1,flow.running?project.done:Math.floor(previewTime),flow.speed*scale/60)
+ drawSample($('scene'),s.index,time%1,Math.floor(time))
 }
 function initPanels(){
  $('shortcuts').innerHTML=cases.map((c,i)=>'<button id="job'+i+'"><span>'+glyph(i)+'</span><i id="orbit'+i+'"></i></button>').join('')

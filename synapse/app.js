@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.8.0'
+const key='synapse.v0.9.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
@@ -36,7 +36,6 @@ function openTask(index){
   return '<button id="n' +i+'" style="--c:'+color+';--offset:-'+(i*.71)+'s" aria-label="'+names(i)+'">'+dendrites(i)+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
  }).join('')
  for(let i=0;i<5;i++)$('n'+i).onclick=e=>{if(e.detail===0)choose(i)}
- previewTime=0
  resize();refresh();animatePanel(performance.now(),true);save()
  $('job'+index).scrollIntoView({block:'nearest'})
 }

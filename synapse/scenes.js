@@ -1,6 +1,12 @@
-// Each camera draws one sample at the rate of its own network.
+// p is the continuous camera phase, n changes only between subjects.
 const inks=['#72ffda','#d4a1ff','#ffda88','#77eaff','#ffa587','#a2ef80','#ffd27a','#ff9871','#81d9ff','#d3b1ff']
-function drawSample(canvas,index,p,n,rate){
+function drawSample(canvas,index,p,n){
+ const ease=(a,b)=>{
+  const t=Math.max(0,Math.min(1,(p-a)/(b-a)))
+  return t*t*(3-2*t)
+ }
+ const envelope=ease(0,.12)*(1-ease(.84,1))
+ const angle=p*Math.PI*2
  const c=canvas.getContext('2d'),ink=inks[index],white='#eaf7ff',night='#09172c'
  // Keep the subject in a 360 × 184 frame. Extend the scenery to the rail.
  const scale=canvas.height/184,span=canvas.width/scale,left=180-span/2,right=180+span/2
@@ -36,9 +42,9 @@ function drawSample(canvas,index,p,n,rate){
   x=Math.min(right-w/2,Math.max(left+w/2,x))
   rect(x-w/2,y-font-2,w,font+11,night,6);label(text,x,y+2,font,ink)
  }
- function scan(x,y,w,h){
-  const u=x+w*p
-  rect(x,y,w*p,h,ink+'22');line(u,y,u,y+h,ink,2);light(u,y+h/2,24,ink+'55')
+ function scan(x,y,w,h,progress=p){
+  const u=x+w*progress
+  rect(x,y,w*progress,h,ink+'22');line(u,y,u,y+h,ink,2);light(u,y+h/2,24,ink+'55')
  }
  rect(left-1,0,span+2,184,night)
  light(165,88,208,ink+'29')
@@ -47,7 +53,7 @@ function drawSample(canvas,index,p,n,rate){
   const y=[0,86,92,0,55,0,83][index]
   for(let j=0;j*6<span/2-176;j++){
    const x=180+dir*(178+j*6)
-   const h=index===2?2:2+Math.abs(Math.sin(j*.43+p*7)*Math.cos(j*1.27))*19
+   const h=index===2?2:2+Math.abs(Math.sin(j*.43+angle)*Math.cos(j*1.27))*19
    line(x,y-h,x,y+h,ink+'68',2)
   }
  }
@@ -69,7 +75,7 @@ function drawSample(canvas,index,p,n,rate){
    for(let j=Math.floor(left/24);j*24<right;j++)light(j*24,45+Math.sin(j*23)*16,9,'#ffb85b99')
    rect(left,63,span,121,'#091326')
    for(let i=0;i<95;i++){
-    const d=(i*.618+p*.55)%1,x=180+(i%2?-1:1)*(100+(i*43)%400)*(1+d)
+    const d=(i*.618+p)%1,x=180+(i%2?-1:1)*(100+(i*43)%400)*(1+d)
     rect(x,68+109*d*d,3+d*12,1+d,i%3?'#76baff55':'#ffba7a66')
    }
    for(const dir of [-1,1]){
@@ -78,11 +84,14 @@ function drawSample(canvas,index,p,n,rate){
    }
    for(const x of [25,330]){light(x,94,39,'#afccff88');circle(x,94,6,white)}
    c.save()
-   const motion=Math.max(0,Math.min(1,1.6-rate)),approach=1-motion*.54*Math.pow(1-p,4)
-   c.translate(180,65);c.scale(approach,approach);c.translate(-180,-65)
+   // Approach from the vanishing point, read the plate, then pass below the camera.
+   const read=ease(.32,.65),depart=Math.max(0,(p-.74)/.24)**2
+   const approach=.07+.93*ease(.015,.38)+1.35*depart
+   c.globalAlpha=ease(.015,.12)
+   c.translate(180+depart*64,65+depart*195);c.scale(approach,approach);c.translate(-180,-65)
    for(const x of [75,257])rect(x,117,28,45,'#040a19',8)
    const steel=c.createLinearGradient(0,73,0,148)
-   steel.addColorStop(0,'#99cef0');steel.addColorStop(.15,'#446590');steel.addColorStop(.8,'#233353');steel.addColorStop(1,'#0c1631')
+   steel.addColorStop(0,'#99cef0');steel.addColorStop(.15,['#446590','#a74e52','#477e7c','#82899c'][n%4]);steel.addColorStop(.8,'#233353');steel.addColorStop(1,'#0c1631')
    rect(64,73,232,75,steel,16);rect(98,40,163,50,'#4a6990',21);rect(106,46,147,36,'#122642',14)
    line(120,72,153,48,'#6094be66',6);line(148,72,181,48,'#6094be55',3)
    line(86,82,274,82,'#d3faff88',2)
@@ -90,12 +99,13 @@ function drawSample(canvas,index,p,n,rate){
    for(let j=0;j<5;j++)line(109,96+j*7,250,96+j*7,'#466181')
    for(const x of [88,272]){
     rect(x-17,91,34,16,white,5)
-    light(x,99,58+motion*(30-57*p),'#fff7c9');light(x,99,36+motion*(16-32*p),white)
+    light(x,99,80-45*read,'#fff7c9');light(x,99,46-26*read,white)
     for(let j=0;j<6;j++)rect(x-13-j*2,151+j*5,26+j*4,2,'#ffecb84a')
    }
    rect(108,107,144,32,white,4)
-   label(sampleText(0,n).split('').map((ch,j)=>j<=p*sampleText(0,n).length?ch:'·').join(''),180,131,22,night)
-   target(180,123,156,42);scan(108,107,144,32)
+   label(sampleText(0,n).split('').map((ch,j)=>j<read*sampleText(0,n).length?ch:'·').join(''),180,131,22,night)
+   c.globalAlpha*=ease(.25,.32)*(1-ease(.69,.76))
+   target(180,123,156,42);scan(108,107,144,32,read)
    c.restore()
    break
   }
@@ -109,20 +119,23 @@ function drawSample(canvas,index,p,n,rate){
    for(const [x,y] of [[80,73],[106,73],[93,90],[85,100],[101,100]]){
     line(93,90,x,y,ink+'aa');circle(x,y,2,white)
    }
-   line(38,28+126*p,148,28+126*p,ink,2)
+   const sweep=.5-.5*Math.cos(angle)
+   line(38,28+126*sweep,148,28+126*sweep,ink,2)
    for(let j=0;j<38;j++){
-    const h=4+32*Math.abs(Math.sin(j*.32+p*14)*Math.cos(j*2+p*19))
-    line(185+4*j,86-h,185+4*j,86+h,j/38<p?ink:'#47618b',2)
+    const h=4+32*Math.abs(Math.sin(j*.32+angle*2)*Math.cos(j*2+angle*3))
+    line(185+4*j,86-h,185+4*j,86+h,j/38<sweep?ink:'#47618b',2)
    }
    badge('Голос',260,149,80)
    break
   }
   case 2:{
+   c.save()
+   c.translate(0,184*(1-ease(0,.17)-ease(.85,1)))
    const total=921+n*193%3000,values=[320,185,total-505]
    rect(27,14,161,160,'#fff4db',4)
    label('КАССОВЫЙ ЧЕК',107,36,13,night)
    line(41,45,175,45,'#ac9c83')
-   const row=Math.min(3,Math.floor(p*4))
+   const row=Math.min(3,Math.floor(ease(.16,.8)*4))
    for(let i=0;i<3;i++){
     const y=64+i*24
     if(row===i)rect(33,y-15,149,21,'#ffcc69',3)
@@ -131,10 +144,11 @@ function drawSample(canvas,index,p,n,rate){
    }
    line(41,123,175,123,'#ac9c83')
    label(sampleText(2,n),107,151,18,night)
-   target(108,55+Math.min(p*4,3)*26,156,24,'#e48c19')
+   target(108,[61,85,109,146][row],156,24,'#e48c19')
    label('СУММА',270,59,12,ink)
    badge(row===3?sampleText(2,n):'₽ '+values.slice(0,row+1).reduce((a,b)=>a+b,0),270,97,126)
    for(let i=0;i<3;i++)rect(226+i*32,124,25,4,i<=row?ink:'#566177',2)
+   c.restore()
    break
   }
   case 3:{
@@ -152,7 +166,9 @@ function drawSample(canvas,index,p,n,rate){
     c.fillStyle='#53718a';c.beginPath();c.moveTo(x,105);c.lineTo(x+12,105)
     c.lineTo(x+12+(x-180)*.6,181);c.lineTo(x+(x-180)*.6,181);c.fill()
    }
-   const x=95+164*p,y=97+29*p,stride=Math.sin(6*Math.PI*p)*10
+   const x=-56+472*p,y=97+29*p,stride=Math.sin(8*angle)*10
+   c.save()
+   c.globalAlpha=envelope
    light(x,y-18,75,'#8cd6fd66')
    circle(x,y-40,8,white)
    line(x,y-29,x,y-8,white,9)
@@ -162,9 +178,11 @@ function drawSample(canvas,index,p,n,rate){
    }
    target(x,y-15,50,79)
    badge('Пешеход',x,y-72,91)
+   c.restore()
    break
   }
   case 4:{
+   c.save();c.globalAlpha=envelope
    const words=[['Набрать','высоту'],['Снизить','скорость'],['Выпустить','шасси']][n%3]
    for(let i=0;i<67;i++){
     const h=4+Math.abs(Math.sin(i*4+n)*Math.cos(i*.08+p*3))*29
@@ -178,12 +196,15 @@ function drawSample(canvas,index,p,n,rate){
     label(p>.22+.42*i?words[i]:'···',x,151,20)
     if(i===Number(p>.55))target(x,136,151,57)
    }
+   c.restore()
    break
   }
   case 5:{
-   const x=70+220*p
    rect(left,138,span,40,'#283953')
-   for(let i=Math.floor(left/30)-1;i*30<right+15;i++)circle(i*30+30*p,158,11,'#61738d')
+   for(let i=Math.floor(left/30)-1;i*30<right+15;i++)circle(i*30+30*((p*15)%1),158,11,'#61738d')
+   // Constant belt speed; packages enter and leave the visible scanner.
+   const x=-45+450*p
+   c.save();c.globalAlpha=envelope
    rect(x-63,29,126,109,'#ac6938',5);rect(x-62,30,124,95,'#e6ab6c',5)
    rect(x-10,30,20,95,'#f3cb88')
    rect(x-47,51,94,60,white,3)
@@ -193,11 +214,13 @@ function drawSample(canvas,index,p,n,rate){
    rect(x-42,55+50*p,84,2,'#ed534a')
    light(x,55+50*p,31,'#ff614764')
    if(p>.58)badge('Маршрут '+(1+n%8),x,21,108)
+   c.restore()
    break
   }
   case 6:{
    const period=52+n%4*9
    for(let j=0;j<7;j++)line(left,29+j*18,right,29+j*18,'#223959')
+   c.save();c.globalAlpha=envelope
    for(let i=0;i<330;i+=3){
     const beat=Math.exp(-Math.pow((i%period-15)/6,2))
     const h=3+Math.abs(Math.sin(i*3+n))*(9+beat*44)
@@ -206,6 +229,7 @@ function drawSample(canvas,index,p,n,rate){
    }
    scan(15,24,330,118)
    badge(p>.6?'Стук подшипника':'Шум двигателя',180,163,174)
+   c.restore()
    break
   }
   case 7:{
@@ -214,6 +238,7 @@ function drawSample(canvas,index,p,n,rate){
     const u=left+i*73%span,v=i*i*13%173
     circle(u,v,5+i%8,['#152d49','#165051','#24726b'][i%3])
    }
+   c.save();c.globalAlpha=envelope
    for(let i=0;i<9;i++){
     const t=(i+p)/9
     circle(x+82*t,106-72*t,7+17*t,'#c3d8ef40')
@@ -222,6 +247,7 @@ function drawSample(canvas,index,p,n,rate){
    for(let i=-2;i<=2;i++)circle(x+i*5,109+Math.sin(i+p*8)*5,6,'#ffd66c')
    scan(0,0,360,184)
    if(p*360>x){target(x,109,58,50);badge('Очаг пожара',x,157)}
+   c.restore()
    break
   }
   case 8:{
@@ -230,20 +256,23 @@ function drawSample(canvas,index,p,n,rate){
    }
    line(left,92,right,92,'#285471');line(180,0,180,184,'#285471')
    for(let i=0;i<32;i++){
-    const a=6.28*p-i*.014
+    const a=angle-i*.014
     line(180,92,180+210*Math.cos(a),92+210*Math.sin(a),'#7efcd811',3)
    }
+   c.save();c.globalAlpha=envelope
    const x=70+p*130,y=106-40*p+n%3*9
    for(let i=0;i<34;i++)circle(x+Math.cos(i*7)*i,y+Math.sin(i*3)*i*.65,10+p*7,i<6?'#f95047':i<16?'#ffd04faa':'#48d57988')
    for(let i=0;i<7;i++)circle(x+21+i*14,y-5-i*4,2,white)
    target(x+122,y-34,25,25)
    badge('Гроза через '+(25+n%6*5)+' мин',241,163,188)
+   c.restore()
    break
   }
   case 9:{
    for(let i=0;i<span*.27;i++)circle(left+i*97%span,i*i*31%184,i%3*.46,'#d4deff99')
    const r=8+n%4
    light(180,63,93,'#ffab46ee');circle(180,63,42,'#ffcb79');light(170,57,45,'#fffbdc')
+   c.save();c.globalAlpha=envelope
    const x=180+244*(p-.5)
    circle(x,63,r,'#1b2239')
    for(let i=0;i<160;i++){
@@ -252,6 +281,7 @@ function drawSample(canvas,index,p,n,rate){
    }
    line(20+320*p,119,20+320*p,173,white)
    if(p>.69)badge('Транзит',292,25,92)
+   c.restore()
    break
   }
  }
