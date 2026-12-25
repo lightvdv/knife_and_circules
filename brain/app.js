@@ -36,7 +36,9 @@ const glyph={
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name==='pause'?3.5:1.9}" stroke-linecap="round" stroke-linejoin="round"><path d="${glyph[name]}"/></svg>`
 for(const [i,text] of Object.entries({add:'Нейрон',evolve:'Эволюция',center:'В центр'}))$(i).innerHTML=icon(i)+text
 $('menu').innerHTML=icon('menu')
+let updateOpenPanel=null
 function modal(title,html){
+ updateOpenPanel=null
  closeRadial()
  $('toast').textContent=''
  document.querySelector('dialog article').innerHTML=`<div class="row"><h2>${title}</h2><button class="close" aria-label="Закрыть" onclick="dlg.close()">✕</button></div>`+html
@@ -174,6 +176,9 @@ function inspect(n,linksOnly=false){
  if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
  const source=streaming&&isInput(n)
  modal(source?kinds[n.k]+' · источник данных':kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p>'+(streaming?loadPanel(n):'<p>Активные связи · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>')+specialize+(!source&&n.lv<3?button(streaming?'Усилить · $'+neuronPrice(n):'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+ if(streaming)updateOpenPanel=unlocked=>{
+  if(unlocked)dlg.querySelector('.loadPanel').outerHTML=loadPanel(n)
+ }
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
 function removeLink(a,b){const e=edge(a,b);disconnect(e);dlg.close();clearSelection();refresh(e);buzz()}
@@ -372,7 +377,10 @@ function tapLink(e,p){
  const top=y+dlg.offsetHeight+30<innerHeight?y+20:y-dlg.offsetHeight-20
  dlg.style.setProperty('--menu-x',clamp(x-dlg.offsetWidth/2,6,innerWidth-dlg.offsetWidth-6)+'px')
  dlg.style.setProperty('--menu-y',clamp(top,6,innerHeight-dlg.offsetHeight-6)+'px')
- if(!streaming)$('linkUp').onclick=()=>{
+ if(streaming)updateOpenPanel=unlocked=>{
+  if(unlocked)dlg.querySelector('.linkStats').innerHTML=linkImpact(e)
+ }
+ else $('linkUp').onclick=()=>{
   dlg.close()
   const error=reinforce(e)
   if(!error)buzz(28)
@@ -480,12 +488,13 @@ let last=performance.now(),painted=0,updated=0,saved=0
 function frame(now){
  const dt=clamp((now-last)/1000,0,.12);last=now
  if(film){if(film.elapsed>=16)draw(flow);filmFrame(now);requestAnimationFrame(frame);return}
- if(!paused&&!document.hidden&&!dlg.open){
+ if(!paused&&!document.hidden&&(streaming||!dlg.open)){
   t+=dt
   if(streaming){
    const event=tickStream(dt*timeScale,flow)
    if(event){
     refresh()
+    if(dlg.open)updateOpenPanel?.(event!=='done')
     if(event!=='done')toast(event)
    }
   }else if(s.run||s.free){

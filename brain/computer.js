@@ -71,8 +71,7 @@ function computerArt(){
 }
 function shop(key='gpu'){
  if(!Object.hasOwn(parts,key))key='gpu'
- const {title,color}=parts[key],price=hardwarePrice(key),future=partForecast(key)
- const delta=future?tenth(future.income-flow.income):0
+ const {title,color}=parts[key],price=hardwarePrice(key)
  const stats={
   gpu:['Поток кадров',n=>'×'+(1+n*.65).toFixed(2).replace('.',',')],
   cpu:['Мощность всех узлов',n=>(100+25*n)+'%'],
@@ -83,7 +82,6 @@ function shop(key='gpu'){
  const description=key==='gpu'?'Больше кадров в минуту. Следите за нагрузкой на узлы.':
   key==='cpu'?'Все узлы обрабатывают больше кадров без перегрузки.':
   'Больше места для кадров. Мощность узла «Память» '+(100+50*s.ram)+'%'+(price?' → '+(150+50*s.ram)+'%':'')+'.'
- const buttonText=!price?'Максимальный уровень':s.points<price?'Не хватает '+usd(price-s.points):'Улучшить за '+usd(price)
  modal('Мой ПК',`<section id="pc" data-part="${key}" style="--part:${color}">
   <div class="pcVisual">${computerArt()}
    ${Object.entries(parts).map(([id,part])=>`<button class="partSelect ${id}" aria-label="${part.title}" aria-pressed="${key===id}" onclick="shop('${id}')"></button>`).join('')}
@@ -92,13 +90,26 @@ function shop(key='gpu'){
    <div class="partTabs">${Object.keys(parts).map(k=>`<button aria-pressed="${key===k}" onclick="shop('${k}')"><span>${({gpu:'Видеокарта',cpu:'Процессор',ram:'ОЗУ'})[k]}</span><b>${spec[k]}</b></button>`).join('')}</div>
    <div class="pcDelta"><strong>${name}</strong><b>${stat(s[key])}${price?' → '+stat(s[key]+1):''}</b></div>
    <div class="pcNote">${description}</div>
-   <div class="pcDelta">Доход в минуту<b>${usd(flow.income)}${future?' → '+usd(future.income):''}</b></div>
+   <div class="pcDelta">Доход в минуту<b id="pcIncome"></b></div>
    <div class="pcDelta">Цена<b>${price?usd(price):'—'}</b></div>
-   <button id="buyPart" ${!price||s.points<price?'disabled':''} onclick="purchasePart('${key}')">${buttonText}</button>
-   <div class="pcNote">${!price?title+' · максимум':delta?'Изменение дохода · '+signed(delta)+'/мин':future.crowded.length?'Поток ограничен · '+kinds[future.crowded[0].k]:'Пока без изменения дохода'}</div>
+   <button id="buyPart" onclick="purchasePart('${key}')"></button>
+   <div class="pcNote" id="pcEffect"></div>
   </div>
  </section>`)
- dlg.querySelector('h2').insertAdjacentHTML('beforeend','<span class="pcCash">'+usd(s.points)+'</span>')
+ dlg.querySelector('h2').insertAdjacentHTML('beforeend','<span class="pcCash"></span>')
+ // Update in place so a payout cannot interrupt a tap or reset the selected tab.
+ const cash=dlg.querySelector('.pcCash'),buy=$('buyPart')
+ updateOpenPanel=unlocked=>{
+  cash.textContent=usd(s.points)
+  buy.disabled=!price||s.points<price
+  const label=!price?'Максимальный уровень':buy.disabled?'Не хватает '+usd(price-s.points):'Улучшить за '+usd(price)
+  if(buy.textContent!==label)buy.textContent=label
+  if(!unlocked)return
+  const future=partForecast(key),delta=future?tenth(future.income-flow.income):0
+  $('pcIncome').textContent=usd(flow.income)+(future?' → '+usd(future.income):'')
+  $('pcEffect').textContent=!price?title+' · максимум':delta?'Изменение дохода · '+signed(delta)+'/мин':future.crowded.length?'Поток ограничен · '+kinds[future.crowded[0].k]:'Пока без изменения дохода'
+ }
+ updateOpenPanel(true)
 }
 function purchasePart(key){
  if(!buyPart(key))return
