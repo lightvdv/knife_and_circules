@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.7.0'
+const key='synapse.v0.8.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
@@ -58,7 +58,9 @@ function resize(){
  if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H;galaxy(bg.getContext('2d'))}
  const scene=$('scene'),density=2
  scene.width=Math.round(W*density)
- scene.height=Math.round((band-2)*density)
+ scene.height=band*density
+ $('signals').width=W*density
+ $('signals').height=H*density
  if(flow)animatePanel(performance.now(),true)
  drag=null;drawLines();placeRaise()
 }
@@ -91,11 +93,10 @@ function drawLines(){
  const lines=project.edges.map(e=>{
   const d=curve(+e[0],+e[1]),ok=flow?.valid.includes(e),live=flow?.active.has(+e[0])
   const color=!live?'#8992ac':ok?'#5bfbe0':'#ffc88e'
-  return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="9" opacity=".12"/><path data-link="'+e+'" d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2"/>'+
-   (live?[0,.65].map(t=>'<circle r="3.2" fill="#fff" style="filter:drop-shadow(0 0 4px '+color+')"><animateMotion path="'+d+'" dur="1.3s" begin="-'+t+'s" repeatCount="indefinite"/></circle>').join(''):'')
+  return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="7" opacity=".1"/><path data-link="'+e+'" d="'+d+'" fill="none" stroke="'+color+'" opacity=".8" stroke-width="1.5"/>'
  }).join('')
  $('lines').innerHTML=lines+'<path id="dragLine" stroke="#96f7ff" stroke-width="2.5" stroke-dasharray="5 5" fill="none"/>'
- if(paused)$('lines').pauseAnimations()
+ cacheSignals()
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]

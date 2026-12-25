@@ -24,12 +24,14 @@ function drawer(open,index=s.index){
 }
 function animatePanel(now,force=false){
  if(!force&&(paused||document.hidden||now-lastScene<33))return
- if(!paused&&!flow.running)previewTime+=Math.min(100,now-lastScene)/3200
+ const elapsed=paused?0:Math.min(100,now-lastScene)/1000
+ if(!flow.running)previewTime+=elapsed/3.2
+ drawSignals(elapsed)
  lastScene=now
  if(!$('drawer').hidden)simulation.flows.forEach((f,i)=>{
   $('step'+i).style.transform='scaleX('+(f.running?s.projects[i].progress:0)+')'
  })
- drawSample($('scene'),s.index,flow.running?project.progress:previewTime%1,flow.running?project.done:Math.floor(previewTime))
+ drawSample($('scene'),s.index,flow.running?project.progress:previewTime%1,flow.running?project.done:Math.floor(previewTime),flow.speed*scale/60)
 }
 function initPanels(){
  $('shortcuts').innerHTML=cases.map((c,i)=>'<button id="job'+i+'"><span>'+glyph(i)+'</span><i id="orbit'+i+'"></i></button>').join('')

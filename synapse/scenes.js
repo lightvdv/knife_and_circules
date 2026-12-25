@@ -1,6 +1,6 @@
 // Each camera draws one sample at the rate of its own network.
 const inks=['#72ffda','#d4a1ff','#ffda88','#77eaff','#ffa587','#a2ef80','#ffd27a','#ff9871','#81d9ff','#d3b1ff']
-function drawSample(canvas,index,p,n){
+function drawSample(canvas,index,p,n,rate){
  const c=canvas.getContext('2d'),ink=inks[index],white='#eaf7ff',night='#09172c'
  // Keep the subject in a 360 × 184 frame. Extend the scenery to the rail.
  const scale=canvas.height/184,span=canvas.width/scale,left=180-span/2,right=180+span/2
@@ -53,30 +53,50 @@ function drawSample(canvas,index,p,n){
  }
  switch(index){
   case 0:{
-   // Low-light camera, finding a plate among headlight flares.
+   // Night skyline and moving reflections on wet asphalt.
+   const sky=c.createLinearGradient(0,0,0,74)
+   sky.addColorStop(0,'#101839');sky.addColorStop(.84,'#52427b');sky.addColorStop(1,'#ec926d')
+   rect(left,0,span,74,sky)
+   for(let j=Math.floor(left/13);j*13<right;j++){
+    const y=26+Math.sin(j*8)*17
+    rect(j*13,y,12,65-y,'#21294a')
+   }
    for(let j=Math.floor(left/22);j*22<right;j++){
-    const top=14+Math.sin(j*17)*12
+    const top=29+Math.sin(j*17)*20
     rect(j*22,top,20,60,'#13223e')
     for(let k=0;k<3;k++)rect(j*22+4+k*4,top+6+k*10,4,4,(j+k)%3?'#253556':'#bd906955')
    }
    for(let j=Math.floor(left/24);j*24<right;j++)light(j*24,45+Math.sin(j*23)*16,9,'#ffb85b99')
    rect(left,63,span,121,'#091326')
+   for(let i=0;i<95;i++){
+    const d=(i*.618+p*.55)%1,x=180+(i%2?-1:1)*(100+(i*43)%400)*(1+d)
+    rect(x,68+109*d*d,3+d*12,1+d,i%3?'#76baff55':'#ffba7a66')
+   }
    for(const dir of [-1,1]){
     line(180+dir*125,63,180+dir*400,184,'#344764',3)
     for(let k=0;k<4;k++)light(180+dir*(183+k*54),70+k*11,16,'#7abfff88')
    }
    for(const x of [25,330]){light(x,94,39,'#afccff88');circle(x,94,6,white)}
-   rect(64,73,232,75,'#354d71',16);rect(98,40,163,50,'#4a6990',21);rect(106,46,147,36,'#122642',14)
+   c.save()
+   const motion=Math.max(0,Math.min(1,1.6-rate)),approach=1-motion*.54*Math.pow(1-p,4)
+   c.translate(180,65);c.scale(approach,approach);c.translate(-180,-65)
+   for(const x of [75,257])rect(x,117,28,45,'#040a19',8)
+   const steel=c.createLinearGradient(0,73,0,148)
+   steel.addColorStop(0,'#99cef0');steel.addColorStop(.15,'#446590');steel.addColorStop(.8,'#233353');steel.addColorStop(1,'#0c1631')
+   rect(64,73,232,75,steel,16);rect(98,40,163,50,'#4a6990',21);rect(106,46,147,36,'#122642',14)
+   line(120,72,153,48,'#6094be66',6);line(148,72,181,48,'#6094be55',3)
+   line(86,82,274,82,'#d3faff88',2)
    rect(102,91,156,43,'#0b182f',9)
    for(let j=0;j<5;j++)line(109,96+j*7,250,96+j*7,'#466181')
    for(const x of [88,272]){
     rect(x-17,91,34,16,white,5)
-    light(x,99,88-57*p,'#fff7c9');light(x,99,52-32*p,white)
+    light(x,99,58+motion*(30-57*p),'#fff7c9');light(x,99,36+motion*(16-32*p),white)
     for(let j=0;j<6;j++)rect(x-13-j*2,151+j*5,26+j*4,2,'#ffecb84a')
    }
    rect(108,107,144,32,white,4)
    label(sampleText(0,n).split('').map((ch,j)=>j<=p*sampleText(0,n).length?ch:'·').join(''),180,131,22,night)
    target(180,123,156,42);scan(108,107,144,32)
+   c.restore()
    break
   }
   case 1:{
@@ -236,12 +256,84 @@ function drawSample(canvas,index,p,n){
   }
  }
  // Feather the scenery into the solid background without dimming the subject.
- const end=Math.min(span/2,540)
+ const end=span/2
  const start=Math.min(174,end-20)
  for(const dir of [-1,1]){
   const a=180+dir*start,b=180+dir*end
   const fade=c.createLinearGradient(a,0,b,0)
-  fade.addColorStop(0,night+'00');fade.addColorStop(.68,night+'b8');fade.addColorStop(1,night)
+  fade.addColorStop(0,night+'00');fade.addColorStop(.7,night+'85');fade.addColorStop(1,night+'cd')
   rect(dir<0?left-1:a,0,span/2-start+1,184,fade)
  }
+ // Break up the bottom into small, staggered fragments of the scene.
+ c.save()
+ c.globalCompositeOperation='destination-out'
+ for(let j=0;j<span/6;j++){
+  const t=(j*.618+p)%1
+  const depth=(9+24*t)*Math.min(1,.32+Math.abs(left+6*j-180)/135)
+  rect(left+6*j,184-depth,6,depth,'#000a')
+  rect(left+6*j,173-depth,5,5,'#0006')
+ }
+ c.restore()
+}
+
+let routes=[],signalTime=0
+function cacheSignals(){
+ // Sample the actual routed wires only when the graph or layout changes.
+ routes=[]
+ for(const path of $('lines').querySelectorAll('[data-link]')){
+  const edge=path.dataset.link
+  if(!flow?.active.has(+edge[0]))continue
+  const length=path.getTotalLength()
+  const points=Array.from({length:81},(_,j)=>path.getPointAtLength(length*j/80))
+  routes.push({points,length,color:path.getAttribute('stroke'),edge})
+ }
+ if(flow)drawSignals(0)
+}
+function drawSignals(dt){
+ const c=$('signals').getContext('2d')
+ c.setTransform(2,0,0,2,0,0)
+ c.clearRect(0,0,W,H)
+ const power=Math.min(1,Math.sqrt(flow.speed/230))
+ signalTime+=dt*(.65+power)*Math.pow(scale,.25)
+ const mid=W/2,t=signalTime,reach=Math.min(W*.5,band*2.45)
+ c.globalCompositeOperation='lighter'
+ c.save()
+ c.translate(mid,band);c.scale(reach,band*.31)
+ const glow=c.createRadialGradient(0,0,0,0,0,1)
+ glow.addColorStop(0,'#27dfff80');glow.addColorStop(.35,'#1477ff36');glow.addColorStop(1,'#003bff00')
+ c.fillStyle=glow;c.fillRect(-1,-1,2,2)
+ c.restore()
+ // Loose hologram pixels coalesce at the same port the user drags from.
+ const feeding=routes.some(r=>r.edge[0]==='0')
+ for(let i=0;i<(feeding?100+100*power:58);i++){
+  const u=(t*(.47+.11*(i%4))+i*.618)%1
+  const spread=(i*.754877%1-.5)*2
+  const x=mid+spread*reach*(feeding?1-u*u:1-.18*u)
+  const y=band+Math.sin(Math.PI*u)*(6+Math.sin(i*37)*8)-band*.21*(1-u)+Math.cos(i*9)*3
+  const size=.7+(i%5)*.42
+  c.globalAlpha=Math.sin(Math.PI*u)*(.88-.4*Math.abs(spread))
+  c.fillStyle=i%4?'#62eaff':inks[s.index]
+  c.fillRect(x,y,size,size)
+ }
+ for(const {points,length,color,edge} of routes){
+  const count=Math.max(2,Math.ceil(length*(.015+power*.035)))
+  for(let i=0;i<count;i++){
+   const u=(t*110/length+i/count+Number(edge)*.17)%1
+   for(let j=0;j<7;j++){
+    const a=(u-j*2.3/length)*80
+    if(a<0)break
+    const k=Math.floor(a),b=points[k],d=points[k+1]
+    const x=b.x+(d.x-b.x)*(a-k),y=b.y+(d.y-b.y)*(a-k)
+    c.globalAlpha=(1-j/7)*.88
+    c.fillStyle=j?color:'#dcffff'
+    const r=j?1.25:2
+    c.fillRect(x-r,y-r,r*2,r*2)
+    if(!j){
+     c.globalAlpha=.16;c.fillStyle=color
+     c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
+    }
+   }
+  }
+ }
+ c.globalAlpha=1
 }
