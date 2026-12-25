@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.9.0'
+const key='synapse.v0.9.1'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
@@ -209,14 +209,31 @@ function show(title,body){
  dialog.showModal()
 }
 function menu(){
- const count=unlocked(s)
- show('Синапс · '+count+' из '+cases.length,'<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. Новые задания открываются за верные ответы всех сетей. Коснитесь значка справа, чтобы открыть сеть. Протяните связь от анимации к нейрону.</p>'+
- '<button id="tasksMenu">Задания</button><button id="partsMenu">Улучшения ПК</button>'+
- '<button id="replay">Первая мысль<small>Повторить вступление</small></button><button id="audio">Музыка · '+(s.sound?'вкл.':'выкл.')+'</button><a href="../brain/play.html">Открыть «Живой мозг»</a>')
- $('tasksMenu').onclick=()=>{dialog.close();drawer(true)}
- $('partsMenu').onclick=()=>shop()
+ const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
+ show('Меню','<button id="restart">Начать заново</button>'+
+  '<button id="audio">'+musicLabel()+'</button>'+
+  '<button id="replay">Повторить вступление</button>')
+ $('restart').onclick=confirmRestart
+ $('audio').onclick=()=>{
+  s.sound=!s.sound
+  music(s.sound);save()
+  $('audio').textContent=musicLabel()
+ }
  $('replay').onclick=playFilm
- $('audio').onclick=()=>{s.sound=!s.sound;music(s.sound);save();$('audio').textContent='Музыка · '+(s.sound?'вкл.':'выкл.')}
+}
+function confirmRestart(){
+ show('Начать заново?','<p>Все сети, улучшения и деньги этой партии будут потеряны.</p>'+
+  '<button id="cancelRestart">Отмена</button><button id="confirmRestart">Начать заново</button>')
+ $('cancelRestart').onclick=menu
+ $('cancelRestart').focus()
+ $('confirmRestart').onclick=()=>{
+  s={...fresh(),sound:s.sound}
+  historyLog.forEach(log=>log.length=0)
+  cameraTimes.fill(0)
+  scale=1;$('pace').textContent='×1'
+  if(paused)$('pause').click()
+  openTask(0)
+ }
 }
 $('menu').onclick=menu;$('title').onclick=()=>drawer(true);$('close').onclick=()=>dialog.close()
 function ensureMusic(e){

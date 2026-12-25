@@ -180,7 +180,7 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button><button id="pause" aria-label="Пауза"></button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.9.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.9.1</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -1224,7 +1224,7 @@ function shop(k='gpu'){
 
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.9.0'
+const key='synapse.v0.9.1'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
@@ -1433,14 +1433,31 @@ function show(title,body){
  dialog.showModal()
 }
 function menu(){
- const count=unlocked(s)
- show('Синапс · '+count+' из '+cases.length,'<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. Новые задания открываются за верные ответы всех сетей. Коснитесь значка справа, чтобы открыть сеть. Протяните связь от анимации к нейрону.</p>'+
- '<button id="tasksMenu">Задания</button><button id="partsMenu">Улучшения ПК</button>'+
- '<button id="replay">Первая мысль<small>Повторить вступление</small></button><button id="audio">Музыка · '+(s.sound?'вкл.':'выкл.')+'</button><a href="../brain/play.html">Открыть «Живой мозг»</a>')
- $('tasksMenu').onclick=()=>{dialog.close();drawer(true)}
- $('partsMenu').onclick=()=>shop()
+ const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
+ show('Меню','<button id="restart">Начать заново</button>'+
+  '<button id="audio">'+musicLabel()+'</button>'+
+  '<button id="replay">Повторить вступление</button>')
+ $('restart').onclick=confirmRestart
+ $('audio').onclick=()=>{
+  s.sound=!s.sound
+  music(s.sound);save()
+  $('audio').textContent=musicLabel()
+ }
  $('replay').onclick=playFilm
- $('audio').onclick=()=>{s.sound=!s.sound;music(s.sound);save();$('audio').textContent='Музыка · '+(s.sound?'вкл.':'выкл.')}
+}
+function confirmRestart(){
+ show('Начать заново?','<p>Все сети, улучшения и деньги этой партии будут потеряны.</p>'+
+  '<button id="cancelRestart">Отмена</button><button id="confirmRestart">Начать заново</button>')
+ $('cancelRestart').onclick=menu
+ $('cancelRestart').focus()
+ $('confirmRestart').onclick=()=>{
+  s={...fresh(),sound:s.sound}
+  historyLog.forEach(log=>log.length=0)
+  cameraTimes.fill(0)
+  scale=1;$('pace').textContent='×1'
+  if(paused)$('pause').click()
+  openTask(0)
+ }
 }
 $('menu').onclick=menu;$('title').onclick=()=>drawer(true);$('close').onclick=()=>dialog.close()
 function ensureMusic(e){
