@@ -108,7 +108,7 @@ function checkStream(){
  assert.equal(complete.jobs[1].accuracy,96)
  assert.equal(complete.income,predicted.income)
  assert.equal(complete.jobs[0].ids.size,2)
- assert.equal(complete.jobs[0].income,first.jobs[0].income)
+ assert.ok(complete.jobs[0].income<first.jobs[0].income)
  assert.ok(!complete.jobs[0].ids.has(2))
  assert.ok(complete.jobs[1].ids.has(3))
  rememberChange(first,complete)
@@ -239,7 +239,7 @@ function checkAutomatic(){
  assert.equal(combo.income,forecast.income)
  assert.ok(combo.combined.has(2))
  assert.equal(combo.jobs[1].accuracy,72)
- assert.ok(Math.abs(combo.jobs[1].rate/both.jobs[1].rate-1.15)<.001)
+ assert.ok(Math.abs(combo.jobs[1].rate/both.jobs[1].rate-1.15*1.1*.98)<.001)
  assert.ok(!combo.jobs[0].synergy)
  assert.equal(combo.traffic.get(2).parts.length,1)
  edge(0,2).sleep=true
@@ -249,8 +249,36 @@ function checkAutomatic(){
  assert.equal(signals().combined.size,0)
  connect(0,2);connect(0,3)
  assert.equal(signals().jobs[1].accuracy,100)
- assert.equal(signals().jobs[1].rate,120/18*1.16*1.15)
+ assert.ok(Math.abs(signals().jobs[1].rate-120/18*1.16*1.15*1.2*.98**5)<.001)
 }
-for(const test of [checkAutomatic,checkStream,checkTraffic,checkHardware])
+function checkEconomy(){
+ s=newStream();s.hits=130;prepareStreams()
+ const id=k=>s.nodes.find(n=>n.k===k).id
+ connect(0,3);connect(0,id(7))
+ const before=signals(),forecast=preview(id(7),3)
+ assert.ok(forecast.income>before.income)
+ connect(id(7),3)
+ const after=signals(),line=edge(id(7),3)
+ assert.equal(after.income,forecast.income)
+ assert.equal(after.jobs[1].bonuses.get(line),.2)
+ assert.ok(after.jobs[1].used.has(line))
+ line.sleep=true
+ assert.equal(signals().income,before.income)
+ line.sleep=false
+ connect(id(6),2)
+ assert.ok(signals().income<after.income)
+ s.points=115
+ assert.ok(reinforce(line))
+ assert.ok(strengthen(node(0)))
+ assert.equal(strengthen(node(8)),'')
+ assert.equal(s.points,100)
+ s.points=99
+ assert.ok(strengthen(node(8)))
+ s.points=100
+ assert.equal(strengthen(node(8)),'')
+ assert.equal(s.points,0)
+ assert.ok(strengthen(node(8)))
+}
+for(const test of [checkEconomy,checkAutomatic,checkStream,checkTraffic,checkHardware])
  vm.runInNewContext(read('model.js')+'\n'+read('stream.js')+'\n('+test+')()', {assert,s:null,location:{hash:''}})
 console.log('Direct skills, synergy, all jobs, payouts, traffic and PC upgrades passed')

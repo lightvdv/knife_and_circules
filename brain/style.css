@@ -229,3 +229,13 @@ dialog:has(#pc) h2{display:flex;align-items:center;flex:1;justify-content:space-
 .stream #preview.below{top:auto;bottom:7px}
 @media(orientation:landscape){.stream #preview,.stream #preview.below{position:fixed;top:3px;bottom:auto;max-width:96vw;line-height:1.25;font-size:12px;padding:5px 12px;z-index:10}}
 .combo{background:#372e33;border:1px solid #71583a;color:#ffde9d;font-size:12px;font-weight:600;line-height:1.5;margin:8px 0;border-radius:10px;padding:8px 10px}
+.stream header{grid-template-columns:auto minmax(0,1fr) auto auto auto}
+#pace{min-width:43px;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums}
+#pace.fast{background:#204455;color:#84ffe1;box-shadow:inset 0 0 0 1px #4dcfc3}
+#linkActions:not(:has(#linkUp)){grid-template-columns:repeat(2,1fr)}
+@media(max-width:410px){
+ .stream header{gap:5px;padding-inline:6px}
+ #upgrades{gap:2px;padding:0 8px;justify-content:center}
+ #upgrades span{font-size:0}
+ #upgrades span:after{content:'ПК';font-size:13px}
+}

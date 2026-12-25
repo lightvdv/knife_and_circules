@@ -57,10 +57,12 @@ function connect(a,b){
  return ''
 }
 function disconnect(e){s.edges=s.edges.filter(l=>l!==e)}
+function neuronPrice(n){return n.lv===1?15:100}
 function strengthen(n){
- const price=s.stream?15:1
+ if(s.stream&&isInput(n))return 'Выберите нейрон'
+ const price=s.stream?neuronPrice(n):1
  if(n.lv>=3)return 'Достигнут третий уровень'
- if(s.points<price)return s.stream?'Нужно $15':'Нужна 1 искра. Завершите задачу.'
+ if(s.points<price)return s.stream?'Нужно $'+price:'Нужна 1 искра. Завершите задачу.'
  s.points-=price;n.lv++;n.xp=0;return ''
 }
 function fuse(a,b){
@@ -106,7 +108,8 @@ function advance(){
  s.accuracy=0;s.won=false;s.reward=0;s.run=null
 }
 function reinforce(e){
- const price=s.stream?15:1
+ if(s.stream)return 'Выберите нейрон'
+ const price=1
  if(e.w>=.999)return 'Связь уже максимальной силы'
  if(s.points<price)return s.stream?'Нужно $15':'Нужна 1 искра'
  s.points-=price;e.w=Math.min(1,e.w+.45);e.trained=true;e.idle=0

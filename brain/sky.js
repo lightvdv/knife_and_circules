@@ -327,7 +327,7 @@ function previewLabel(n,r,c){
  ctx.fillStyle='white';ctx.fillText(text,left+w/2,top+13)
  return true
 }
-// Data sources are small displays. The three segments show channel capacity.
+// Data sources are small displays. The three segments show channel load.
 function sourceTile(n,r,c,m,chosen){
  const scale=r/20
  ctx.save()
@@ -362,7 +362,7 @@ function sourceTile(n,r,c,m,chosen){
  ctx.fillStyle='#08142c';ctx.fillRect(-23,11,46,6)
  for(let i=0;i<3;i++){
   ctx.beginPath();ctx.roundRect(-20+i*14,13,12,3,1.5)
-  ctx.fillStyle=i<n.lv?c:'#42516c';ctx.fill()
+  ctx.fillStyle=i<Math.ceil(m.ratio*3)?c:'#42516c';ctx.fill()
  }
  ctx.font='600 '+clamp(12*scale,11,15)/scale+'px system-ui'
  ctx.textAlign='center';ctx.strokeStyle='#080b1dee';ctx.lineWidth=4

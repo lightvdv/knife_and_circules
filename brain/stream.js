@@ -48,14 +48,15 @@ function traceInputs(){
    const target=node(e.b)
    if(isInput(target))continue
    const chain=[...links,e]
-   paths.push({source:start.k,k:target.k,id:e.b,input:e.a,links:chain,
-    quality:chain.reduce((total,line)=>total+line.w,0)/chain.length})
+   paths.push({source:start.k,k:target.k,id:e.b,input:e.a,links:chain})
    walk(start,target,chain,[...visited,e.b])
   }
  }
  for(const n of s.nodes)if(isInput(n))walk(n,n,[],[n.id])
- return paths.sort((a,b)=>a.links.length-b.links.length||b.quality-a.quality)
+ return paths.sort((a,b)=>a.links.length-b.links.length)
 }
+// Only direct, meaningful handoffs earn a bonus. Count a wire once per job.
+const handoffs=new Map([['6>8',.1],['8>7',.1],['8>2',.1],['2>3',.1],['7>3',.2]])
 function route(camera,paths){
  const best=camera.skills.map(([k,,source=0])=>paths.find(p=>p.source===source&&p.k===k)||null)
  const used=new Set()
@@ -76,11 +77,20 @@ function route(camera,paths){
   synergy={id:main.id,inputs:[main.input,second.input]}
   break
  }
- const strength=[...used].reduce((v,e)=>v+e.w-.1,0)/(used.size||1)
+ const bonuses=new Map()
+ for(const p of paths){
+  const from=node(p.input).k
+  const boost=handoffs.get(from+'>'+p.k)
+  const line=p.links.at(-1)
+  if(!boost||bonuses.has(line)||p.source!==0||!found.some(g=>g.k===p.k&&g.source===0))continue
+  if(from!==7&&!found.some(g=>g.k===from&&g.source===0))continue
+  include(p)
+  bonuses.set(line,boost)
+ }
  const raw=camera.skills.reduce((total,g,i)=>total+(best[i]?g[1]:0),camera.base)
- const accuracy=Math.min(100,Math.round(raw+strength*6+(synergy?4:0)))
- const speed=1+.35*strength+.08*Math.max(0,found.length-1)
- return {best,used,accuracy,seconds:camera.seconds/speed/(synergy?1.15:1),synergy}
+ const accuracy=Math.min(100,Math.round(raw+(synergy?4:0)))
+ const speed=1+.08*Math.max(0,found.length-1)
+ return {best,used,accuracy,bonuses,seconds:camera.seconds/speed/(synergy?1.15:1),synergy}
 }
 const usd=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:1})
 const signed=n=>(n>0?'+':'')+usd(n)
@@ -110,11 +120,14 @@ function plate(index){
 }
 // Requests per minute. Source and output bandwidth is shared across all feeds.
 function throughput(n){
- const limits=isInput(n)?[125,320,750]:n.k===2?[32,105,310]:[46,135,360]
+ if(isInput(n))return 125+125*s.cpu
+ const limits=n.k===2?[32,105,310]:[46,135,360]
  return Math.round(limits[n.lv-1]*(1+s.cpu*.25)*(n.k===2?1+s.ram*.5:1))
 }
 function parallelFlow(){
  const paths=traceInputs()
+ // Extra signal routing consumes time even when all neurons are at capacity.
+ const efficiency=.98**Math.max(0,s.edges.filter(e=>!e.sleep).length-1)
  const traffic=new Map(s.nodes.map(n=>[n.id,{limit:throughput(n),demand:0,parts:[],ratio:0}]))
  const jobs=cameras.slice(0,s.unlocked).map((camera,i)=>{
   const f=route(camera,paths)
@@ -133,6 +146,8 @@ function parallelFlow(){
  for(const [i,j] of jobs.entries()){
   const camera=cameras[i]
   const peak=Math.max(0,...[...j.ids].map(id=>traffic.get(id).ratio))
+  const factor=efficiency*(1+[...(j.bonuses?.values()||[])].reduce((sum,b)=>sum+b,0))
+  j.demand*=factor
   j.ceiling=peak?j.demand/peak:0
   j.rate=Math.min(j.demand,j.ceiling)
   j.accuracy=j.rate?j.accuracy:0
@@ -148,7 +163,7 @@ function parallelFlow(){
  const crowded=s.nodes.filter(n=>traffic.get(n.id).ratio>1.000001)
  crowded.sort((a,b)=>traffic.get(b.id).ratio-traffic.get(a.id).ratio)
  const combined=new Set(jobs.flatMap(j=>j.synergy?[j.synergy.id]:[]))
- return {...jobs[0],jobs,combined,links,traffic,crowded,rate,income:tenth(total('income')),live:used,active,used,
+ return {...jobs[0],jobs,efficiency,combined,links,traffic,crowded,rate,income:tenth(total('income')),live:used,active,used,
   accuracy:rate?Math.round(jobs.reduce((v,j)=>v+j.accuracy*j.rate,0)/rate):0}
 }
 function loadPercent(m){
@@ -209,13 +224,21 @@ function jobIcon(i){
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+jobArt[i]+'"/></svg>'
 }
 let showingFeed=false,focusIndex=-1
+let timeScale=1
 function setupStream(){
  const main=document.querySelector('main')
  main.classList.add('stream')
  const header=main.querySelector('header')
  header.querySelector('h1').replaceWith($('mission'))
- $('balance').outerHTML='<div id="wallet"><b id="balance"></b><span id="perMinute"></span></div><button id="upgrades">'+icon('up')+' Улучшения</button>'
+ $('balance').outerHTML='<div id="wallet"><b id="balance"></b><span id="perMinute"></span></div><button id="upgrades">'+icon('up')+'<span>Улучшения</span></button>'
  $('upgrades').onclick=shop
+ $('pause').insertAdjacentHTML('beforebegin','<button id="pace" aria-label="Скорость игры ×1">×1</button>')
+ $('pace').onclick=()=>{
+  timeScale=({1:2,2:5,5:10,10:1})[timeScale]
+  $('pace').textContent='×'+timeScale
+  $('pace').setAttribute('aria-label','Скорость игры ×'+timeScale)
+  $('pace').classList.toggle('fast',timeScale>1)
+ }
  $('tip').remove()
  main.insertAdjacentHTML('beforeend','<div id="advice"><button id="tip"></button><button id="hideTip" aria-label="Скрыть подсказку">✕</button></div>')
  $('hideTip').onclick=()=>{s.hideTip=true;clearSelection();refresh()}
@@ -234,7 +257,7 @@ function setupStream(){
   pressedNode=null
   if(event.detail&&pressed!==selected)return
   if(!selected||paused||selected.lv>=3)return
-  if(s.points<15)return toast('Нужно $15 для усиления')
+  if(s.points<neuronPrice(selected))return toast('Нужно $'+neuronPrice(selected)+' для усиления')
   upgrade(selected)
  }
  header.insertAdjacentHTML('afterend',`
@@ -297,7 +320,7 @@ function setupStream(){
 }
 function positionBoost(){
  const el=$('boost')
- el.hidden=!selected||selected.lv>=3||paused||!!radialNode||!!drag||!!pinch
+ el.hidden=!selected||isInput(selected)||selected.lv>=3||paused||!!radialNode||!!drag||!!pinch
  if(el.hidden)return
  const {x,y}=project(selected)
  if(x<0||x>W||y<0||y>H){el.hidden=true;return}
@@ -443,11 +466,27 @@ function animateJob(){
  $('laser').setAttribute('transform','translate(0 '+job.progress*42+')')
  $('lanes').setAttribute('stroke-dashoffset',job.progress*88)
 }
-function incomeFloat(e,gain,combo){
+function linkImpact(e){
+ const sleep=e.sleep
+ try{
+  e.sleep=!sleep
+  const next=signals()
+  const gain=tenth(next.income-flow.income)
+  const bonus=Math.max(0,...(sleep?next:flow).jobs.map(j=>j.bonuses?.get(e)||0))
+  const effect=gain?signed(gain)+'/мин':zeroImpact(flow,next)
+  return (bonus?'Бонус к скорости задач +'+Math.round(bonus*100)+'%<br>':'')+(sleep?'Включить':'Отключить')+' · '+effect
+ }finally{e.sleep=sleep}
+}
+function zeroImpact(before,after){
+ const change=tenth(100*(after.efficiency/before.efficiency-1))
+ if(change)return 'Скорость '+(change>0?'+':'')+change+'%'
+ return after.rate?'Доход прежний':'Нужен источник данных'
+}
+function incomeFloat(e,gain,combo,next){
  const p=e===true?{x:W/2,y:H/2}:trace(e)[10]
  const el=document.createElement('div')
  el.className='incomeFloat '+(gain>0?'gain':gain<0?'loss':'')
- el.textContent=(combo?'✦ Синергия · ':'')+(gain?signed(gain):'±$0')+'/мин'
+ el.textContent=(combo?'✦ Синергия · ':'')+(gain?signed(gain)+'/мин':zeroImpact(flow,next))
  const margin=Math.min(W/2,combo?120:69)
  el.style.left=clamp(p.x,margin,W-margin)+'px'
  el.style.top=clamp(p.y,85,H-28)+'px'
@@ -462,9 +501,11 @@ function renderStream(){
  $('center').hidden=zoom===1&&!pan.x&&!pan.y
  $('zoom').hidden=true
  $('tip').classList.toggle('inspectable',!!selected)
- if(selected){
-  $('boost').setAttribute('aria-label',(isInput(selected)?'Расширить канал · ':'Усилить · ')+kinds[selected.k]+' за $15')
-  $('boost').classList.toggle('poor',s.points<15)
+ if(selected&&!isInput(selected)){
+  const price=neuronPrice(selected)
+  $('boost').querySelector('span').textContent='$'+price
+  $('boost').setAttribute('aria-label','Усилить · '+kinds[selected.k]+' за $'+price)
+  $('boost').classList.toggle('poor',s.points<price)
  }
  positionBoost()
  updateRail()
@@ -478,7 +519,7 @@ function renderStream(){
    const j=flow.jobs[i]
    step=(!j.rate||j.best.includes(null))?nextLink(i,j):''
    tip=cameras[i].name+' · '+advice(i,j)
-  }else tip=flow.rate?'Все навыки подключены. Усильте связи для роста точности.':'Соедините изображение с любым навыком.'
+  }else tip=flow.rate?'Все навыки подключены. Проверьте, какие линии замедляют сеть.':'Соедините изображение с любым навыком.'
   const feeds=(a,b)=>s.edges.some(e=>!e.sleep&&e.a===a&&e.b===b)
   if(!flow.jobs[1]?.synergy&&feeds(0,8)&&feeds(0,2)!==feeds(8,2)&&!edge(2,8)?.sleep){
    $('tip').dataset.job=1
@@ -508,7 +549,7 @@ function advice(i,j){
   })[missing[0]]
  }
  const jam=flow.crowded.find(n=>j.ids.has(n.id))
- if(jam&&isInput(jam))return 'Расширьте канал «'+kinds[jam.k]+'», чтобы ускорить передачу данных.'
+ if(jam&&isInput(jam))return 'Улучшите процессор, чтобы ускорить передачу данных.'
  if(jam)return 'Я справляюсь, но узел «'+kinds[jam.k]+'» задерживает кадры.'
  return ['Я читаю номера на въезде.','Я сверяю номер и решаю, открыть ли шлагбаум.','Я различаю номера даже в свете фар.','Я предсказываю движение машины.','Я сверяю номера с базой розыска.','Я предупреждаю о риске столкновения.','Я сверяю и лицо, и голос.','Я проверяю автомобиль и решаю, разрешить ли проезд.'][i]
 }
@@ -523,13 +564,13 @@ function areaGuide(){
 }
 function focusedJob(){return flow?.jobs?.[focusIndex]}
 function streamHelp(){
- modal('Как устроена сеть','<p>На прямоугольных экранах видны данные с камеры и микрофона. Проведите линию от экрана к круглому навыку. Деления на экране показывают мощность канала. Нажмите ↑, чтобы передавать больше данных за минуту. Подключайте навыки в любом порядке. Они могут работать параллельно.</p>'+
+ modal('Как устроена сеть','<p>На прямоугольных экранах видны данные с камеры и микрофона. Проведите линию от экрана к круглому навыку. Деления показывают загрузку канала. Его мощность растёт с улучшением процессора. Подключайте навыки в любом порядке. Они могут работать параллельно.</p>'+
  '<p>Подведите палец к узлу для прогноза. В нём показаны точность самой изменившейся задачи и доход всей сети.</p>'+
  '<p>Синергия возникает, когда два разных полезных сигнала встречаются в одном узле. Передайте в память кадр с камеры и номер от распознавания. Задача получит до 4 дополнительных пунктов точности и 15% к скорости до учёта перегрузки. Бонус действует один раз на задачу.</p>'+
  '<p>Уровень жидкости в значке показывает точность. За один кадр точка делает полный оборот. При ошибке зелёный значок на мгновение вспыхивает красным. Коснитесь значка, чтобы увидеть обработку и причину предупреждения.</p>'+
- '<p>Каждый навык представлен одним узлом. Коснитесь узла, затем нажмите ↑ для усиления за $15. Для просмотра нагрузки коснитесь строки «Свойства» внизу или удерживайте узел и выберите ⓘ. Усиление повышает пропускную способность. На втором уровне появляется серебряная рамка с двумя звёздами, на третьем — золотая с тремя. Видеокарта увеличивает поток кадров. Процессор повышает пропускную способность всех узлов. Оперативная память расширяет очередь и ускоряет сверку с базой. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
+ '<p>Каждый навык представлен одним узлом. Коснитесь нейрона и нажмите ↑. Второй уровень стоит $15, третий $100. Для просмотра нагрузки коснитесь строки «Свойства» внизу или удерживайте узел и выберите ⓘ. Усиление повышает пропускную способность. На втором уровне появляется серебряная рамка с двумя звёздами, на третьем — золотая с тремя. Видеокарта увеличивает поток кадров. Процессор повышает пропускную способность всех узлов. Оперативная память расширяет очередь и ускоряет сверку с базой. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
  '<p>Цвет искр соответствует значку в раскрытом списке задач. Чем больше кадров проходит по связи за минуту, тем плотнее и быстрее поток. Красные сигналы скапливаются в очереди.</p>'+
- '<p>Коснитесь линии, затем выберите действие. Связь можно усилить за $15, отключить, включить или удалить. Усиленная связь ускоряет обработку и повышает точность.</p>'+
+ '<p>Коснитесь линии, затем выберите действие. Линию можно отключить, включить или удалить. Каждая активная линия после первой снижает скорость сети на 2%. Прогноз → Логика ускоряет принятие решений на 20%. Внимание → Распознавание, Распознавание → Прогноз, Распознавание → Память и Память → Логика дают по 10% задачам, где нужны оба навыка.</p><p>Кнопка ×1 рядом с паузой переключает скорость игры. Доход указан за игровую минуту.</p>'+
  '<p>Доход за минуту зависит от скорости, точности и тарифа. Деньги поступают за верные ответы. Изменение дохода считается относительно последней правки.</p>'+button('Навыки сети','','areaGuide()'))
 }
 function loadPanel(n){
@@ -544,6 +585,6 @@ function loadPanel(n){
   <div class="loadRow">${isInput(n)?'<span>Подключено навыков · '+around(n.id).length+'</span>':'<span>Источников · '+incoming+'</span><span>Получателей · '+(around(n.id).length-incoming)+'</span>'}</div>
   ${flow.combined.has(n.id)?'<div class="combo">✦ Синергия · два сигнала дополняют друг друга</div>':''}
   ${rows}
-  ${jam&&isInput(n)?'<p>Канал перегружен. '+(n.lv<3?'Расширьте канал до '+throughput({...n,lv:n.lv+1})+'/мин.':'Улучшите процессор в разделе «Мой ПК».')+'</p>':jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+'Попробуйте провести часть сигналов в обход этого узла.</p>':''}
+  ${jam&&isInput(n)?'<p>Канал перегружен. Улучшите процессор в разделе «Мой ПК».</p>':jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+'Попробуйте провести часть сигналов в обход этого узла.</p>':''}
  </section>`
 }
