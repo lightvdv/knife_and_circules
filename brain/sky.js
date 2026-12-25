@@ -327,6 +327,54 @@ function previewLabel(n,r,c){
  ctx.fillStyle='white';ctx.fillText(text,left+w/2,top+13)
  return true
 }
+// Data sources are small displays. The three segments show channel capacity.
+function sourceTile(n,r,c,m,chosen){
+ const scale=r/20
+ ctx.save()
+ ctx.scale(scale,scale)
+ halo(0,0,58,c+(chosen?'aa':'60'))
+ ctx.beginPath();ctx.roundRect(-28,-19,56,38,7)
+ ctx.fillStyle='#08142c';ctx.fill();stroke(chosen?'white':c,chosen?2.6:1.7)
+ ctx.save();ctx.clip()
+ const g=ctx.createLinearGradient(0,-18,0,18)
+ g.addColorStop(0,c+'12');g.addColorStop(1,c+'44')
+ ctx.fillStyle=g;ctx.fillRect(-28,-19,56,38)
+ ctx.lineJoin='round';ctx.lineCap='round'
+ if(n.k===0){
+  dot(-13,-8,3.4,'#fff')
+  ctx.beginPath();ctx.moveTo(-28,11);ctx.lineTo(-11,-2);ctx.lineTo(3,11);ctx.lineTo(-28,11)
+  ctx.fillStyle=c+'88';ctx.fill()
+  ctx.beginPath();ctx.moveTo(-15,12);ctx.lineTo(7,-10);ctx.lineTo(28,11)
+  ctx.fillStyle=c+'aa';ctx.fill();stroke('#e1faff',1.7)
+  ctx.beginPath();ctx.moveTo(1,-4);ctx.lineTo(7,-10);ctx.lineTo(13,-4);ctx.lineTo(8,-5);ctx.lineTo(6,-3)
+  ctx.fillStyle='white';ctx.fill()
+  const x=26*Math.sin(t*1.6)
+  ctx.fillStyle=c+'32';ctx.fillRect(x-5,-18,5,30)
+  ctx.fillStyle='#dcffffbc';ctx.fillRect(x,-18,1,30)
+ }else{
+  for(let i=-7;i<=7;i++){
+   const h=1+(10-Math.abs(i))*(.56+.44*Math.sin(5*t+i*.92))
+   ctx.beginPath();ctx.moveTo(i*3.2,-3-h);ctx.lineTo(i*3.2,-3+h)
+   stroke(Math.abs(i)<4?'#fff':c,2)
+  }
+ }
+ ctx.restore()
+ ctx.fillStyle='#08142c';ctx.fillRect(-23,11,46,6)
+ for(let i=0;i<3;i++){
+  ctx.beginPath();ctx.roundRect(-20+i*14,13,12,3,1.5)
+  ctx.fillStyle=i<n.lv?c:'#42516c';ctx.fill()
+ }
+ ctx.font='600 '+clamp(12*scale,11,15)/scale+'px system-ui'
+ ctx.textAlign='center';ctx.strokeStyle='#080b1dee';ctx.lineWidth=4
+ const label=kinds[n.k],w=ctx.measureText(label).width/2,x=position(n).x/scale
+ const offset=clamp(x,w+2,W/scale-w-2)-x
+ ctx.strokeText(label,offset,35);ctx.fillStyle='#f8fbff';ctx.fillText(label,offset,35)
+ if(m.ratio>1){
+  ctx.font='bold 12px system-ui';ctx.fillStyle='#ffae97'
+  ctx.strokeText(loadPercent(m),0,-24);ctx.fillText(loadPercent(m),0,-24)
+ }
+ ctx.restore()
+}
 function neuron(n,active,target){
  const m=flow.traffic?.get(n.id),jam=m?.ratio>1
  const pulse=jam?1+.045*Math.sin(t*8)+.025*Math.cos(t*13):1+.02*Math.sin(t*3+n.id)
@@ -339,6 +387,10 @@ function neuron(n,active,target){
  ctx.save();ctx.translate(x,y)
  const dim=focusedJob()&&!active&&!chosen
  if(dim)ctx.globalAlpha=.32
+ if(m&&isInput(n)){
+  sourceTile(n,20*sz,c,m,chosen)
+  ctx.restore();return
+ }
  ctx.globalCompositeOperation='lighter'
  halo(0,0,r*3.4,c+(active?'82':'47'))
  // Fine branching dendrites around the cell membrane.

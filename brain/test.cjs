@@ -96,7 +96,7 @@ function checkStream(){
  assert.ok(s.jobs.slice(0,2).every(j=>j.done===1))
  assert.equal(s.points,0)
  assert.equal(jobIssue(0,first.jobs[0]),'Ошибка в последнем ответе')
- assert.equal(nextLink(1),'Зрение → Память')
+ assert.equal(nextLink(1),'Изображение → Память')
  connect(8,2)
  const memory=signals()
  assert.equal(memory.jobs[1].accuracy,68)

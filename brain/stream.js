@@ -1,13 +1,13 @@
 // Parallel tasks combine the skills reached by each input.
 const streaming=location.hash!=='#experiments'
 const roles={
- 0:['Зрение','Принимаю кадры с камеры. Отсюда начинается путь.'],
+ 0:['Изображение','Кадры с камеры. Проведите линию от изображения к навыку, чтобы отправить ему кадры.'],
  8:['Распознавание','Читаю номера и узнаю объекты на изображении.'],
  2:['Память','Сверяю номер, лицо или голос с записями в базе.'],
  3:['Логика','Принимаю решение по правилам. Например, открывать ли шлагбаум.'],
  6:['Внимание','Выделяю нужную машину среди других машин и бликов.'],
  7:['Прогноз','Предсказываю, где окажется машина через секунду.'],
- 1:['Слух','Принимаю голос водителя. Передайте его в память для сверки.'],
+ 1:['Звук','Запись голоса водителя. Соедините звук с памятью, чтобы сверить голос с образцом.'],
 }
 if(streaming)for(const [k,[name,description]] of Object.entries(roles)){
  kinds[k]=name;details[k]=description
@@ -225,7 +225,14 @@ function setupStream(){
  $('center').setAttribute('aria-label','Вернуть сеть в центр')
  $('center').innerHTML=icon('center')
  field.insertAdjacentHTML('beforeend','<button id="boost" hidden>'+icon('up')+'<span>$15</span></button>')
- $('boost').onclick=()=>{
+ // A touch on the edge of a tile can end over the newly displayed button.
+ let pressedNode=null
+ $('boost').onpointerdown=()=>{pressedNode=selected}
+ $('boost').onpointercancel=()=>{pressedNode=null}
+ $('boost').onclick=event=>{
+  const pressed=pressedNode
+  pressedNode=null
+  if(event.detail&&pressed!==selected)return
   if(!selected||paused||selected.lv>=3)return
   if(s.points<15)return toast('Нужно $15 для усиления')
   upgrade(selected)
@@ -295,7 +302,7 @@ function positionBoost(){
  const {x,y}=project(selected)
  if(x<0||x>W||y<0||y>H){el.hidden=true;return}
  // Keep the touch target clear of neighbouring nodes and the centre of the selected one.
- const radius=20*clamp(base*zoom,.74,2.4)+(selected.lv-1)*1.3
+ const radius=(isInput(selected)?28:20)*clamp(base*zoom,.74,2.4)+(selected.lv-1)*1.3
  let best=-Infinity,point
  const badge=isInput(selected)||flow.crowded.includes(selected)
  const angles=badge?[0,Math.PI,-.35,-2.8,.8,2.34]:[-.8,-2.34,0,Math.PI,.8,2.34,-1.57,1.57]
@@ -456,7 +463,7 @@ function renderStream(){
  $('zoom').hidden=true
  $('tip').classList.toggle('inspectable',!!selected)
  if(selected){
-  $('boost').setAttribute('aria-label','Усилить · '+kinds[selected.k]+' за $15')
+  $('boost').setAttribute('aria-label',(isInput(selected)?'Расширить канал · ':'Усилить · ')+kinds[selected.k]+' за $15')
   $('boost').classList.toggle('poor',s.points<15)
  }
  positionBoost()
@@ -471,16 +478,16 @@ function renderStream(){
    const j=flow.jobs[i]
    step=(!j.rate||j.best.includes(null))?nextLink(i,j):''
    tip=cameras[i].name+' · '+advice(i,j)
-  }else tip=flow.rate?'Все навыки подключены. Усильте связи для роста точности.':'Соедините зрение с любым навыком.'
+  }else tip=flow.rate?'Все навыки подключены. Усильте связи для роста точности.':'Соедините изображение с любым навыком.'
   const feeds=(a,b)=>s.edges.some(e=>!e.sleep&&e.a===a&&e.b===b)
   if(!flow.jobs[1]?.synergy&&feeds(0,8)&&feeds(0,2)!==feeds(8,2)&&!edge(2,8)?.sleep){
    $('tip').dataset.job=1
    tip='Объедините кадр и номер в памяти для ускорения на 15%.'
-   step=(feeds(0,2)?'Распознавание':'Зрение')+' → Память'
+   step=(feeds(0,2)?'Распознавание':'Изображение')+' → Память'
   }
   if(bottleneck&&!step)tip='Перегрузка · '+kinds[bottleneck.k]+' '+loadPercent(flow.traffic.get(bottleneck.id))+'. Откройте «Свойства» узла.'
  }
- if(selected)tip=kinds[selected.k]+' · '+(selected.lv===3?'максимум':'ур. '+selected.lv)+' · '+loadPercent(flow.traffic.get(selected.id))+' · Свойства ›'
+ if(selected)tip=isInput(selected)?kinds[selected.k]+' · '+throughput(selected)+'/мин · Свойства ›':kinds[selected.k]+' · '+(selected.lv===3?'максимум':'ур. '+selected.lv)+' · '+loadPercent(flow.traffic.get(selected.id))+' · Свойства ›'
  if(selected||paused)step=''
  $('tip').classList.toggle('warning',!step&&!paused&&!!bottleneck&&(!selected||flow.crowded.includes(selected)))
  if(paused)tip='Пауза · нажмите ▶, чтобы продолжить.'
@@ -488,7 +495,7 @@ function renderStream(){
  if($('tip').innerHTML!==message)$('tip').innerHTML=message
 }
 function advice(i,j){
- if(!j.rate)return 'Подключите зрение к любому навыку.'
+ if(!j.rate)return 'Проведите линию от изображения к любому навыку.'
  const missing=cameras[i].skills.find((g,index)=>!j.best[index])
  if(missing){
   if(missing[2]===1)return 'Я вижу лицо, но не могу сверить голос с образцом.'
@@ -501,6 +508,7 @@ function advice(i,j){
   })[missing[0]]
  }
  const jam=flow.crowded.find(n=>j.ids.has(n.id))
+ if(jam&&isInput(jam))return 'Расширьте канал «'+kinds[jam.k]+'», чтобы ускорить передачу данных.'
  if(jam)return 'Я справляюсь, но узел «'+kinds[jam.k]+'» задерживает кадры.'
  return ['Я читаю номера на въезде.','Я сверяю номер и решаю, открыть ли шлагбаум.','Я различаю номера даже в свете фар.','Я предсказываю движение машины.','Я сверяю номера с базой розыска.','Я предупреждаю о риске столкновения.','Я сверяю и лицо, и голос.','Я проверяю автомобиль и решаю, разрешить ли проезд.'][i]
 }
@@ -510,15 +518,16 @@ function nextLink(i,j=signals().jobs[i]){
  return kinds[goal[2]??0]+' → '+kinds[goal[0]]
 }
 function areaGuide(){
- modal('Навыки сети',s.nodes.map(n=>button(kinds[n.k]+' · '+n.lv+' ур.',details[n.k],'inspect(node('+n.id+'))')).join(''))
+ const group=source=>s.nodes.filter(n=>isInput(n)===source).map(n=>button(kinds[n.k]+' · '+(source?throughput(n)+'/мин':n.lv+' ур.'),details[n.k],'inspect(node('+n.id+'))')).join('')
+ modal('Источники данных',group(true)+'<h3>Навыки сети</h3>'+group(false))
 }
 function focusedJob(){return flow?.jobs?.[focusIndex]}
 function streamHelp(){
- modal('Как устроена сеть','<p>Проведите от зрения к любому навыку. Навык сразу начнёт работать. Подключайте навыки в любом порядке. Они могут работать параллельно.</p>'+
+ modal('Как устроена сеть','<p>На прямоугольных экранах видны данные с камеры и микрофона. Проведите линию от экрана к круглому навыку. Деления на экране показывают мощность канала. Нажмите ↑, чтобы передавать больше данных за минуту. Подключайте навыки в любом порядке. Они могут работать параллельно.</p>'+
  '<p>Подведите палец к узлу для прогноза. В нём показаны точность самой изменившейся задачи и доход всей сети.</p>'+
- '<p>Синергия возникает, когда два разных полезных сигнала встречаются в одном узле. Передайте в память изображение от зрения и номер от распознавания. Задача получит до 4 дополнительных пунктов точности и 15% к скорости до учёта перегрузки. Бонус действует один раз на задачу.</p>'+
+ '<p>Синергия возникает, когда два разных полезных сигнала встречаются в одном узле. Передайте в память кадр с камеры и номер от распознавания. Задача получит до 4 дополнительных пунктов точности и 15% к скорости до учёта перегрузки. Бонус действует один раз на задачу.</p>'+
  '<p>Уровень жидкости в значке показывает точность. За один кадр точка делает полный оборот. При ошибке зелёный значок на мгновение вспыхивает красным. Коснитесь значка, чтобы увидеть обработку и причину предупреждения.</p>'+
- '<p>Каждый навык представлен одним узлом. Коснитесь узла, затем нажмите ↑ для усиления за $15. Для просмотра нагрузки коснитесь строки «Свойства» внизу или удерживайте узел и выберите ⓘ. Усиление повышает пропускную способность. На втором уровне появляется серебряная рамка с двумя звёздами, на третьем — золотая с тремя. Видеокарта увеличивает входящий поток. Процессор повышает пропускную способность всех узлов. Оперативная память расширяет очередь и ускоряет сверку с базой. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
+ '<p>Каждый навык представлен одним узлом. Коснитесь узла, затем нажмите ↑ для усиления за $15. Для просмотра нагрузки коснитесь строки «Свойства» внизу или удерживайте узел и выберите ⓘ. Усиление повышает пропускную способность. На втором уровне появляется серебряная рамка с двумя звёздами, на третьем — золотая с тремя. Видеокарта увеличивает поток кадров. Процессор повышает пропускную способность всех узлов. Оперативная память расширяет очередь и ускоряет сверку с базой. При перегрузке усильте узел или проведите для части задач более короткий путь.</p>'+
  '<p>Цвет искр соответствует значку в раскрытом списке задач. Чем больше кадров проходит по связи за минуту, тем плотнее и быстрее поток. Красные сигналы скапливаются в очереди.</p>'+
  '<p>Коснитесь линии, затем выберите действие. Связь можно усилить за $15, отключить, включить или удалить. Усиленная связь ускоряет обработку и повышает точность.</p>'+
  '<p>Доход за минуту зависит от скорости, точности и тарифа. Деньги поступают за верные ответы. Изменение дохода считается относительно последней правки.</p>'+button('Навыки сети','','areaGuide()'))
@@ -532,9 +541,9 @@ function loadPanel(n){
   <div class="loadRow"><b>${jam?'Перегрузка':'Загрузка'}</b><strong>${loadPercent(m)}</strong></div>
   <div class="meter"><i style="width:${Math.min(100,100*m.ratio)}%"></i></div>
   <div class="loadRow"><span>Поток / предел</span><b>${speedText(m.demand)} / ${m.limit} в мин</b></div>
-  <div class="loadRow"><span>Входящих · ${incoming}</span><span>Исходящих · ${around(n.id).length-incoming}</span></div>
-  ${flow.combined.has(n.id)?'<div class="combo">✦ Синергия · два входа дополняют друг друга</div>':''}
+  <div class="loadRow">${isInput(n)?'<span>Подключено навыков · '+around(n.id).length+'</span>':'<span>Источников · '+incoming+'</span><span>Получателей · '+(around(n.id).length-incoming)+'</span>'}</div>
+  ${flow.combined.has(n.id)?'<div class="combo">✦ Синергия · два сигнала дополняют друг друга</div>':''}
   ${rows}
-  ${jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+'Попробуйте провести часть сигналов в обход этого узла.</p>':''}
+  ${jam&&isInput(n)?'<p>Канал перегружен. '+(n.lv<3?'Расширьте канал до '+throughput({...n,lv:n.lv+1})+'/мин.':'Улучшите процессор в разделе «Мой ПК».')+'</p>':jam?'<p>Очередь замедляет обработку. '+(n.lv<3?'Усиление увеличит предел до '+throughput({...n,lv:n.lv+1})+'/мин. ':'')+'Попробуйте провести часть сигналов в обход этого узла.</p>':''}
  </section>`
 }

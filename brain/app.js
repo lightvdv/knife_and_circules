@@ -76,7 +76,7 @@ function refresh(changedLink){
  $('hint').classList.toggle('active',s.won||!!selected)
  $('hint').textContent=s.won?'Дальше →':selected?'Свойства':s.free?'Правила':'Задача'
  for(const id of ['evolve','add','balance'])$(id).disabled=!!s.run||s.won
- $('targets').innerHTML=s.nodes.map(n=>`<button id="node${n.id}" aria-label="${isInput(n)?'Вход, ':n.k===4?'Выход, ':''}${kinds[n.k]}, уровень ${n.lv}${flow.crowded.includes(n)?', перегрузка':''}" onclick="if(event.detail===0)tap(node(${n.id}))"></button>`).join('')
+ $('targets').innerHTML=s.nodes.map(n=>`<button id="node${n.id}" aria-label="${streaming&&isInput(n)?'Источник данных, '+kinds[n.k]:(isInput(n)?'Вход, ':n.k===4?'Выход, ':'')+kinds[n.k]+', уровень '+n.lv}${flow.crowded.includes(n)?', перегрузка':''}" onclick="if(event.detail===0)tap(node(${n.id}))"></button>`).join('')
  update();save()
 }
 function tips(){
@@ -172,7 +172,8 @@ function inspect(n,linksOnly=false){
  const specialize=n.k===5?button('Сделать памятью','','specialize('+n.id+',2)')+button('Сделать логикой','','specialize('+n.id+',3)'):''
  const links=around(n.id).map(id=>button('Разорвать · '+kinds[node(edge(n.id,id).a).k]+' → '+kinds[node(edge(n.id,id).b).k],'Сила связи '+Math.round(edge(n.id,id).w*100)+'%','removeLink('+n.id+','+id+')')).join('')
  if(linksOnly)return modal('Разорвать связь',links||'<p>У этого нейрона пока нет связей.</p>')
- modal(kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p>'+(streaming?loadPanel(n):'<p>Активные связи · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>')+specialize+(n.lv<3?button(streaming?'Усилить · $15':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
+ const source=streaming&&isInput(n)
+ modal(source?kinds[n.k]+' · источник данных':kinds[n.k]+' · уровень '+n.lv,'<p>'+details[n.k]+'</p>'+(streaming?loadPanel(n):'<p>Активные связи · '+(flow.counts.get(n.id)||0)+' из '+bandwidth(n)+(!streaming&&n.lv<3&&n.k!==5?' · До роста '+Math.ceil(14*n.lv-n.xp)+' с активной работы':'')+'</p>')+specialize+(n.lv<3?button(source?'Расширить канал · $15':streaming?'Усилить · $15':'Усилить · 1 ✦','','upgrade(node('+n.id+'))'):'')+links)
 }
 function specialize(id,k){const n=node(id);n.k=k;n.xp=0;dlg.close();clearSelection();pop(n);refresh()}
 function removeLink(a,b){const e=edge(a,b);disconnect(e);dlg.close();clearSelection();refresh(e);buzz()}
@@ -180,7 +181,7 @@ function upgrade(n){
  const error=strengthen(n)
  dlg.close();clearSelection()
  if(error){toast(error);refresh();return}
- pop(n);buzz();refresh();toast(kinds[n.k]+' · уровень '+n.lv)
+ pop(n);buzz();refresh();toast(kinds[n.k]+(streaming&&isInput(n)?' · '+throughput(n)+'/мин':' · уровень '+n.lv))
 }
 function next(){
  if(!s.won)return
@@ -277,7 +278,15 @@ const fingers=new Map()
 let pinch=null
 function local(e){const box=field.getBoundingClientRect();return {x:e.clientX-box.left,y:e.clientY-box.top}}
 function hit(p,skip,magnet=0){
- const candidates=s.nodes.filter(n=>n!==skip&&dist(position(n),p)<=Math.max(23,base*zoom*(n.k===4?30:24))+magnet)
+ const candidates=s.nodes.filter(n=>{
+  if(n===skip)return false
+  const q=position(n)
+  if(streaming&&isInput(n)){
+   const scale=clamp(base*zoom,.74,2.4)
+   return Math.abs(q.x-p.x)<=Math.max(23,29*scale)+magnet&&Math.abs(q.y-p.y)<=Math.max(23,20*scale)+magnet
+  }
+  return dist(q,p)<=Math.max(23,base*zoom*(n.k===4?30:24))+magnet
+ })
  return candidates.sort((a,b)=>dist(p,position(a))-dist(p,position(b)))[0]
 }
 function closeRadial(){radialNode=null;$('radial').hidden=true}
@@ -288,7 +297,7 @@ function wheel(n){
  radialNode=n;selected=n
  const p=position(n),el=$('radial')
  el.hidden=false
- el.innerHTML=[['info','Свойства'],['up','Усилить'],['cut','Разорвать связи'],['clear','Закрыть']].map(([name,title],i)=>{
+ el.innerHTML=[['info','Свойства'],['up',streaming&&isInput(n)?'Расширить канал':'Усилить'],['cut','Разорвать связи'],['clear','Закрыть']].map(([name,title],i)=>{
   const angle=i*Math.PI*.5-Math.PI/2
   const x=clamp(p.x,82,W-82)+Math.cos(angle)*57,y=clamp(p.y,82,H-82)+Math.sin(angle)*57
   return `<button aria-label="${title}" style="left:${x}px;top:${y}px" onclick="radialAction(${i})">${icon(name)}</button>`
