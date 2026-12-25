@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.3.0'
+const key='synapse.v0.4.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
@@ -19,10 +19,10 @@ function openTask(index){
  if(index>=unlocked(s))return
  drawer(false);dialog.close();s.index=index;task=cases[index];project=s.projects[index]
  selected=drag=null;$('note').hidden=true
- $('title').textContent=task.title;$('count').textContent='Синапс'
+ $('title').textContent=task.title
  $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
   const color=['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
-  const path=i?art[task.ops[i-1][1]]:({wave:art[1],road:'M9 2L2 22M15 2L22 22M12 4v4m0 4v5',code:'M2 3v18m4-18v18m2-18v18m5-18v18m3-18v18m5-18v18'})[task.sample]
+  const path=i?art[task.ops[i-1][1]]:({heat:symbols[7],radar:symbols[8],star:symbols[9],wave:art[1],road:'M9 2L2 22M15 2L22 22M12 4v4m0 4v5',code:'M2 3v18m4-18v18m2-18v18m5-18v18m3-18v18m5-18v18'})[task.sample]
   return '<button id="n'+i+'" style="--c:'+color+'" aria-label="'+names(i)+'"><span class="core">'+(path?'<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>':'<span class="sample">'+task.sample+'</span>')+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
  }).join('')
  for(let i=0;i<5;i++)$('n'+i).onclick=e=>{if(e.detail===0)choose(i)}
@@ -80,6 +80,10 @@ function drawLines(){
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]
+ const {count,capacity,loss}=simulation
+ $('count').textContent='ОЗУ '+count+'/'+capacity+(loss?' · −'+loss+'%':'')
+ $('count').classList.toggle('overload',loss>0)
+ $('count').setAttribute('aria-label','Улучшить ОЗУ. Сетей '+count+' из '+capacity+'. Потеря скорости '+loss+'%')
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
@@ -191,7 +195,7 @@ function show(title,body){
 }
 function menu(){
  const count=unlocked(s)
- show('Синапс · '+count+' из 6','<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. Новые задания открываются за верные ответы всех сетей. Коснитесь значка справа для просмотра обработки.</p>'+
+ show('Синапс · '+count+' из '+cases.length,'<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. Новые задания открываются за верные ответы всех сетей. Коснитесь значка справа для просмотра обработки.</p>'+
  '<button id="tasksMenu">Задания</button><button id="partsMenu">Улучшения ПК</button>'+
  '<button id="replay">Первая мысль<small>Повторить вступление</small></button><button id="audio">Музыка · '+(s.sound?'вкл.':'выкл.')+'</button><a href="../brain/play.html">Открыть «Живой мозг»</a>')
  $('tasksMenu').onclick=()=>{dialog.close();drawer(true)}
@@ -199,12 +203,18 @@ function menu(){
  $('replay').onclick=playFilm
  $('audio').onclick=()=>{s.sound=!s.sound;music(s.sound);save();$('audio').textContent='Музыка · '+(s.sound?'вкл.':'выкл.')}
 }
-$('menu').onclick=menu;$('heading').onclick=()=>drawer(true);$('close').onclick=()=>dialog.close()
-document.addEventListener('pointerdown',()=>{if(!film&&s.sound&&!playing)music(true)})
+$('menu').onclick=menu;$('title').onclick=()=>drawer(true);$('close').onclick=()=>dialog.close()
+function ensureMusic(e){
+ if(!s.sound||document.hidden||e?.target?.closest?.('#filmSound,#audio'))return
+ if(!playing||ac?.state!=='running')music(true)
+}
+document.addEventListener('pointerup',ensureMusic,true)
+document.addEventListener('keydown',ensureMusic,true)
+ensureMusic()
 document.addEventListener('visibilitychange',()=>{
  if(film)film.previous=null
  prev=performance.now();save()
- if(document.hidden)ac?.suspend();else if(playing)ac.resume()
+ if(document.hidden)ac?.suspend();else ensureMusic()
 })
 window.addEventListener('pagehide',save)
 function frame(now){

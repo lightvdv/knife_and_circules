@@ -4,6 +4,10 @@ const filmKey='synapse.firstThought.1'
 function firstScreening(){
  try{return !localStorage.getItem(filmKey)}catch{return true}
 }
+function soundActive(){return s.sound&&playing&&ac?.state==='running'}
+function syncSoundButton(){
+ if(film)$('filmSound').textContent=soundActive()?'♫ Выкл. звук':'♫ Вкл. звук'
+}
 function playFilm(){
  if(film)return
  dialog.close()
@@ -16,11 +20,11 @@ function playFilm(){
  document.body.append(layer)
  document.querySelector('main').inert=true
  film={layer,canvas:layer.firstChild,elapsed:0,previous:null}
- const showSound=()=>{$('filmSound').textContent=playing&&s.sound?'♫ Выкл. звук':'♫ Вкл. звук'}
- showSound()
+ ac?.addEventListener("statechange",syncSoundButton)
+ syncSoundButton()
  $('filmSound').onclick=()=>{
-  s.sound=!(playing&&s.sound)
-  music(s.sound);showSound();save()
+  s.sound=!soundActive()
+  music(s.sound);ac?.addEventListener("statechange",syncSoundButton);syncSoundButton();save()
  }
  $('skipFilm').onclick=endFilm
  layer.onkeydown=e=>{if(e.key==='Escape')endFilm()}
@@ -42,7 +46,7 @@ function filmFrame(now){
  film.previous=now
  const old=film.elapsed
  film.elapsed+=Math.min(.25,dt)
- if(old<14.1&&film.elapsed>=14.1&&s.sound&&playing)chime()
+ if(old<14.1&&film.elapsed>=14.1&&soundActive())chime()
  if(film.elapsed>=19)return endFilm()
  paintFilm(film.elapsed)
 }

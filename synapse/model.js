@@ -17,7 +17,19 @@ const cases=[
   ['01','12','14','23','43'],['01','14','42','23'],'Определите действие и объект по словам пилота.'],
  ['Проверить посылку','Этикетка','code',900,20,
   [['Считать код',8],['Найти адрес',9],['Выбрать маршрут',3],['Сверить индекс',2]],
-  ['01','02','14','24','43','13'],['01','12','24','43'],'Сверьте индекс по коду и адресу перед отправкой.']
+  ['01','02','14','24','43','13'],['01','12','24','43'],'Сверьте индекс по коду и адресу перед отправкой.'],
+ ['Найти поломку мотора','Шум мотора','wave',1650,26,
+  [['Убрать фон',1],['Найти стук',10],['Определить сбой',2],['Измерить ритм',7]],
+  ['01','12','14','42','23','43'],['01','12','24','43'],'Сравните ритм мотора с частотой стука.'],
+ ['Найти лесной пожар','Теплоснимок','heat',2700,34,
+  [['Найти жар',6],['Выделить дым',8],['Отметить очаг',3],['Учесть ветер',7]],
+  ['01','02','24','13','43'],['01','12','23','34'],'Найдите горячие точки. По ветру определите, откуда идёт дым.'],
+ ['Предсказать грозу','Метеорадар','radar',4100,44,
+  [['Найти тучи',8],['Измерить сдвиг',7],['Дать прогноз',3],['Оценить рост',6]],
+  ['01','12','14','24','23','43'],['01','14','42','23'],'По движению туч уточните, как быстро они растут.'],
+ ['Открыть экзопланету','Свет звезды','star',6000,58,
+  [['Сгладить шум',1],['Найти провалы',6],['Проверить орбиту',2],['Измерить период',7]],
+  ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
 function fresh(){return {stage:1,gpu:0,cpu:0,ram:0,index:0,cash:0,projects:cases.map(blank),sound:true}}
@@ -45,17 +57,18 @@ function evaluate(task,project,edges=project.edges){
 const parts={
  gpu:{title:'Видеокарта',color:'#62edff',cost:[25,100,350,1000,4000,12000]},
  cpu:{title:'Процессор',color:'#c49cff',cost:[40,150,500,1600,5500]},
- ram:{title:'ОЗУ',color:'#74ffd1',cost:[20,90,320]}
+ ram:{title:'ОЗУ',color:'#74ffd1',cost:[20,90,320,1200]}
 }
 function simulate(state,edges=state.projects[state.index].edges){
  const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
  const count=flows.filter(f=>f.running).length
- const spare=Math.max(0,count-(2+state.ram*2))
+ const capacity=2+state.ram*2,spare=Math.max(0,count-capacity)
+ const factor=1/(1+spare*.12)
  for(const [i,f] of flows.entries()){
-  f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)/(1+spare*.12)
+  f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
   f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
  }
- return {flows,count,spare,income:flows.reduce((sum,f)=>sum+f.income,0)}
+ return {flows,count,capacity,spare,loss:Math.round(100*(1-factor)),income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
 function withWire(edges,a,b){
  if(a===b||!b)return edges

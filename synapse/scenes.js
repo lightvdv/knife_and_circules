@@ -1,5 +1,5 @@
 // Each camera draws one sample at the rate of its own network.
-const inks=['#72ffda','#d4a1ff','#ffda88','#77eaff','#ffa587','#a2ef80']
+const inks=['#72ffda','#d4a1ff','#ffda88','#77eaff','#ffa587','#a2ef80','#ffd27a','#ff9871','#81d9ff','#d3b1ff']
 function drawSample(canvas,index,p,n){
  const c=canvas.getContext('2d'),ink=inks[index],white='#eaf7ff',night='#09172c'
  c.setTransform(2,0,0,2,0,0)
@@ -150,6 +150,65 @@ function drawSample(canvas,index,p,n){
    rect(x-42,55+50*p,84,2,'#ed534a')
    light(x,55+50*p,31,'#ff614764')
    if(p>.58)badge('Маршрут '+(1+n%8),x,21,108)
+   break
+  }
+  case 6:{
+   const period=52+n%4*9
+   for(let j=0;j<7;j++)line(14,29+j*18,346,29+j*18,'#223959')
+   for(let i=0;i<330;i+=3){
+    const beat=Math.exp(-Math.pow((i%period-15)/6,2))
+    const h=3+Math.abs(Math.sin(i*3+n))*(9+beat*44)
+    line(15+i,83-h,15+i,83+h,i<330*p?beat>.5?'#ff775e':ink:'#50607c',2)
+    if(i%period<3&&i<330*p-15)target(i+30,83,22,109,'#ff775e')
+   }
+   scan(15,24,330,118)
+   badge(p>.6?'Стук подшипника':'Шум двигателя',180,163,174)
+   break
+  }
+  case 7:{
+   const x=94+n*71%161
+   for(let i=0;i<240;i++){
+    const u=i*73%360,v=i*i*13%173
+    circle(u,v,5+i%8,['#152d49','#165051','#24726b'][i%3])
+   }
+   for(let i=0;i<9;i++){
+    const t=(i+p)/9
+    circle(x+82*t,106-72*t,7+17*t,'#c3d8ef40')
+   }
+   light(x,109,52,'#ff431bee')
+   for(let i=-2;i<=2;i++)circle(x+i*5,109+Math.sin(i+p*8)*5,6,'#ffd66c')
+   scan(0,0,360,184)
+   if(p*360>x){target(x,109,58,50);badge('Очаг пожара',x,157)}
+   break
+  }
+  case 8:{
+   for(let r=20;r<200;r+=30){
+    c.beginPath();c.arc(180,92,r,0,Math.PI*2);c.strokeStyle='#285471';c.lineWidth=1;c.stroke()
+   }
+   line(0,92,360,92,'#285471');line(180,0,180,184,'#285471')
+   for(let i=0;i<32;i++){
+    const a=6.28*p-i*.014
+    line(180,92,180+210*Math.cos(a),92+210*Math.sin(a),'#7efcd811',3)
+   }
+   const x=70+p*130,y=106-40*p+n%3*9
+   for(let i=0;i<34;i++)circle(x+Math.cos(i*7)*i,y+Math.sin(i*3)*i*.65,10+p*7,i<6?'#f95047':i<16?'#ffd04faa':'#48d57988')
+   for(let i=0;i<7;i++)circle(x+21+i*14,y-5-i*4,2,white)
+   target(x+122,y-34,25,25)
+   badge('Гроза через '+(25+n%6*5)+' мин',241,163,188)
+   break
+  }
+  case 9:{
+   for(let i=0;i<96;i++)circle(i*97%360,i*i*31%184,i%3*.46,'#d4deff99')
+   const r=8+n%4
+   light(180,63,93,'#ffab46ee');circle(180,63,42,'#ffcb79');light(170,57,45,'#fffbdc')
+   const x=180+244*(p-.5)
+   circle(x,63,r,'#1b2239')
+   for(let i=0;i<160;i++){
+    const h=131+Math.min(1,Math.max(0,(42+r-Math.abs(i-80)*244/160)/(2*r)))*r*3
+    circle(20+i*2,h+Math.sin(i*13)*1.3,1.5,i<160*p?ink:'#465576')
+   }
+   line(20+320*p,119,20+320*p,173,white)
+   if(p>.69)badge('Транзит',292,25,92)
    break
   }
  }

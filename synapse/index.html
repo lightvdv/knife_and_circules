@@ -59,7 +59,8 @@ button:active{filter:brightness(1.3)}button:disabled{opacity:.45}button:focus-vi
 main{height:100dvh;max-width:1300px;margin:auto;display:flex;flex-direction:column;background:#0d162e;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header,#actions,footer{display:flex;align-items:center;gap:9px}
 header{padding:9px 12px}#heading{flex:1}h1{font-size:clamp(14px,3vw,21px);line-height:1.1;margin:3px 0}
-small{display:block;font-size:11px;color:#9ab0d0}#count{color:#8de4f8;text-transform:uppercase;letter-spacing:1.4px;font-weight:700}
+small{display:block;font-size:11px;color:#9ab0d0}#heading #count{display:block;color:#7dffda;background:#153442;min-height:20px;padding:2px 7px;font-size:11px;letter-spacing:0;font-variant-numeric:tabular-nums}
+#heading #count.overload,#pc .pcDelta b.overload{color:#ff9b9e;background:#522334}
 #money{text-align:right;font-variant-numeric:tabular-nums}#cash{color:#ffdc96}#income,#accuracy,#pace{color:#7dffda}
 
 
@@ -164,9 +165,9 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 @media(orientation:portrait){#subtitle{bottom:19%}}
 </style>
 <main>
-<header><button id="menu" aria-label="Меню">☰</button><div id="heading"><small id="count"></small><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button><button id="pause" aria-label="Пауза"></button></header>
+<header><button id="menu" aria-label="Меню">☰</button><div id="heading"><button id="count"></button><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button><button id="pause" aria-label="Пауза"></button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><div id="nodes"></div><small id="version">Синапс · v0.3.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><div id="nodes"></div><small id="version">Синапс · v0.4.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -362,7 +363,19 @@ const cases=[
   ['01','12','14','23','43'],['01','14','42','23'],'Определите действие и объект по словам пилота.'],
  ['Проверить посылку','Этикетка','code',900,20,
   [['Считать код',8],['Найти адрес',9],['Выбрать маршрут',3],['Сверить индекс',2]],
-  ['01','02','14','24','43','13'],['01','12','24','43'],'Сверьте индекс по коду и адресу перед отправкой.']
+  ['01','02','14','24','43','13'],['01','12','24','43'],'Сверьте индекс по коду и адресу перед отправкой.'],
+ ['Найти поломку мотора','Шум мотора','wave',1650,26,
+  [['Убрать фон',1],['Найти стук',10],['Определить сбой',2],['Измерить ритм',7]],
+  ['01','12','14','42','23','43'],['01','12','24','43'],'Сравните ритм мотора с частотой стука.'],
+ ['Найти лесной пожар','Теплоснимок','heat',2700,34,
+  [['Найти жар',6],['Выделить дым',8],['Отметить очаг',3],['Учесть ветер',7]],
+  ['01','02','24','13','43'],['01','12','23','34'],'Найдите горячие точки. По ветру определите, откуда идёт дым.'],
+ ['Предсказать грозу','Метеорадар','radar',4100,44,
+  [['Найти тучи',8],['Измерить сдвиг',7],['Дать прогноз',3],['Оценить рост',6]],
+  ['01','12','14','24','23','43'],['01','14','42','23'],'По движению туч уточните, как быстро они растут.'],
+ ['Открыть экзопланету','Свет звезды','star',6000,58,
+  [['Сгладить шум',1],['Найти провалы',6],['Проверить орбиту',2],['Измерить период',7]],
+  ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
 function fresh(){return {stage:1,gpu:0,cpu:0,ram:0,index:0,cash:0,projects:cases.map(blank),sound:true}}
@@ -390,17 +403,18 @@ function evaluate(task,project,edges=project.edges){
 const parts={
  gpu:{title:'Видеокарта',color:'#62edff',cost:[25,100,350,1000,4000,12000]},
  cpu:{title:'Процессор',color:'#c49cff',cost:[40,150,500,1600,5500]},
- ram:{title:'ОЗУ',color:'#74ffd1',cost:[20,90,320]}
+ ram:{title:'ОЗУ',color:'#74ffd1',cost:[20,90,320,1200]}
 }
 function simulate(state,edges=state.projects[state.index].edges){
  const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
  const count=flows.filter(f=>f.running).length
- const spare=Math.max(0,count-(2+state.ram*2))
+ const capacity=2+state.ram*2,spare=Math.max(0,count-capacity)
+ const factor=1/(1+spare*.12)
  for(const [i,f] of flows.entries()){
-  f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)/(1+spare*.12)
+  f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
   f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
  }
- return {flows,count,spare,income:flows.reduce((sum,f)=>sum+f.income,0)}
+ return {flows,count,capacity,spare,loss:Math.round(100*(1-factor)),income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
 function withWire(edges,a,b){
  if(a===b||!b)return edges
@@ -429,7 +443,7 @@ function sampleText(i,n){
 }
 
 // Each camera draws one sample at the rate of its own network.
-const inks=['#72ffda','#d4a1ff','#ffda88','#77eaff','#ffa587','#a2ef80']
+const inks=['#72ffda','#d4a1ff','#ffda88','#77eaff','#ffa587','#a2ef80','#ffd27a','#ff9871','#81d9ff','#d3b1ff']
 function drawSample(canvas,index,p,n){
  const c=canvas.getContext('2d'),ink=inks[index],white='#eaf7ff',night='#09172c'
  c.setTransform(2,0,0,2,0,0)
@@ -582,6 +596,65 @@ function drawSample(canvas,index,p,n){
    if(p>.58)badge('Маршрут '+(1+n%8),x,21,108)
    break
   }
+  case 6:{
+   const period=52+n%4*9
+   for(let j=0;j<7;j++)line(14,29+j*18,346,29+j*18,'#223959')
+   for(let i=0;i<330;i+=3){
+    const beat=Math.exp(-Math.pow((i%period-15)/6,2))
+    const h=3+Math.abs(Math.sin(i*3+n))*(9+beat*44)
+    line(15+i,83-h,15+i,83+h,i<330*p?beat>.5?'#ff775e':ink:'#50607c',2)
+    if(i%period<3&&i<330*p-15)target(i+30,83,22,109,'#ff775e')
+   }
+   scan(15,24,330,118)
+   badge(p>.6?'Стук подшипника':'Шум двигателя',180,163,174)
+   break
+  }
+  case 7:{
+   const x=94+n*71%161
+   for(let i=0;i<240;i++){
+    const u=i*73%360,v=i*i*13%173
+    circle(u,v,5+i%8,['#152d49','#165051','#24726b'][i%3])
+   }
+   for(let i=0;i<9;i++){
+    const t=(i+p)/9
+    circle(x+82*t,106-72*t,7+17*t,'#c3d8ef40')
+   }
+   light(x,109,52,'#ff431bee')
+   for(let i=-2;i<=2;i++)circle(x+i*5,109+Math.sin(i+p*8)*5,6,'#ffd66c')
+   scan(0,0,360,184)
+   if(p*360>x){target(x,109,58,50);badge('Очаг пожара',x,157)}
+   break
+  }
+  case 8:{
+   for(let r=20;r<200;r+=30){
+    c.beginPath();c.arc(180,92,r,0,Math.PI*2);c.strokeStyle='#285471';c.lineWidth=1;c.stroke()
+   }
+   line(0,92,360,92,'#285471');line(180,0,180,184,'#285471')
+   for(let i=0;i<32;i++){
+    const a=6.28*p-i*.014
+    line(180,92,180+210*Math.cos(a),92+210*Math.sin(a),'#7efcd811',3)
+   }
+   const x=70+p*130,y=106-40*p+n%3*9
+   for(let i=0;i<34;i++)circle(x+Math.cos(i*7)*i,y+Math.sin(i*3)*i*.65,10+p*7,i<6?'#f95047':i<16?'#ffd04faa':'#48d57988')
+   for(let i=0;i<7;i++)circle(x+21+i*14,y-5-i*4,2,white)
+   target(x+122,y-34,25,25)
+   badge('Гроза через '+(25+n%6*5)+' мин',241,163,188)
+   break
+  }
+  case 9:{
+   for(let i=0;i<96;i++)circle(i*97%360,i*i*31%184,i%3*.46,'#d4deff99')
+   const r=8+n%4
+   light(180,63,93,'#ffab46ee');circle(180,63,42,'#ffcb79');light(170,57,45,'#fffbdc')
+   const x=180+244*(p-.5)
+   circle(x,63,r,'#1b2239')
+   for(let i=0;i<160;i++){
+    const h=131+Math.min(1,Math.max(0,(42+r-Math.abs(i-80)*244/160)/(2*r)))*r*3
+    circle(20+i*2,h+Math.sin(i*13)*1.3,1.5,i<160*p?ink:'#465576')
+   }
+   line(20+320*p,119,20+320*p,173,white)
+   if(p>.69)badge('Транзит',292,25,92)
+   break
+  }
  }
 }
 
@@ -590,6 +663,10 @@ let film=null
 const filmKey='synapse.firstThought.1'
 function firstScreening(){
  try{return !localStorage.getItem(filmKey)}catch{return true}
+}
+function soundActive(){return s.sound&&playing&&ac?.state==='running'}
+function syncSoundButton(){
+ if(film)$('filmSound').textContent=soundActive()?'♫ Выкл. звук':'♫ Вкл. звук'
 }
 function playFilm(){
  if(film)return
@@ -603,11 +680,11 @@ function playFilm(){
  document.body.append(layer)
  document.querySelector('main').inert=true
  film={layer,canvas:layer.firstChild,elapsed:0,previous:null}
- const showSound=()=>{$('filmSound').textContent=playing&&s.sound?'♫ Выкл. звук':'♫ Вкл. звук'}
- showSound()
+ ac?.addEventListener("statechange",syncSoundButton)
+ syncSoundButton()
  $('filmSound').onclick=()=>{
-  s.sound=!(playing&&s.sound)
-  music(s.sound);showSound();save()
+  s.sound=!soundActive()
+  music(s.sound);ac?.addEventListener("statechange",syncSoundButton);syncSoundButton();save()
  }
  $('skipFilm').onclick=endFilm
  layer.onkeydown=e=>{if(e.key==='Escape')endFilm()}
@@ -629,7 +706,7 @@ function filmFrame(now){
  film.previous=now
  const old=film.elapsed
  film.elapsed+=Math.min(.25,dt)
- if(old<14.1&&film.elapsed>=14.1&&s.sound&&playing)chime()
+ if(old<14.1&&film.elapsed>=14.1&&soundActive())chime()
  if(film.elapsed>=19)return endFilm()
  paintFilm(film.elapsed)
 }
@@ -850,7 +927,11 @@ const symbols=[
  'M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 7h6M9 11h6M9 15h3',
  'M12 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 1 0 0 3M5 13l3-4 5-2 3 5 4 1M13 7l-2 7-5 7M11 14l5 2 2 5',
  'M12 2l2 3v5l8 5v2l-8-2v4l2 2v1l-4-1-4 1v-1l2-2v-4l-8 2v-2l8-5V5Z',
- 'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7 5l9 5'
+ 'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7 5l9 5',
+ 'M3 9h3l3-3h7l2 3h2v9H9l-3-3H3zM10 3h6M13 3v3M1 10v5M23 10v6M11 12h4',
+ 'M13 2c1 6-6 7-4 12-2-1-3-3-3-5-8 15 19 18 13 2-1 2-2 2-2 2 2-5-1-9-4-11z',
+ 'M7 16H5a4 4 0 0 1 0-8 7 7 0 0 1 14 1 4 4 0 0 1 0 7h-2M13 11l-4 6h5l-4 5',
+ 'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M5 12C-9 24 27 10 22 7Q21 6 18 7'
 ]
 const glyph=i=>'<svg viewBox="0 0 24 24"><path d="'+symbols[i]+'"/></svg>'
 let expanded=-1,lastScene=0,previewTime=0
@@ -900,6 +981,7 @@ function initPanels(){
    if(Math.abs(dx)>Math.max(35,Math.abs(dy)*1.3)){e.preventDefault();drawer(dx<0)}
   },{passive:false})
  }
+ $('count').onclick=()=>shop('ram')
  $('pcBtn').onclick=()=>shop()
  let pressed=null
  $('raise').onpointerdown=()=>pressed=selected
@@ -969,16 +1051,16 @@ function updateShop(){
 function shop(k='gpu'){
  const price=parts[k].cost[s[k]],future=price&&simulate({...s,[k]:s[k]+1})
  const spec={gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
- const description={gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Без замедления работают до '+(2+s.ram*2)+' сетей. Каждый уровень добавляет место для двух сетей.'}
+ const description={gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждая работающая сеть занимает одно место.'+(price?' Улучшение добавит ещё два места.':' Достигнут максимум памяти.')}
  show('Мой ПК <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
  <div class="pcVisual">${computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+parts[id].title+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
  <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+parts[id].title+'<b>'+spec[id]+'</b></button>').join('')}</div>
  <div class="pcNote">${description[k]}</div>
- <div class="pcDelta">Работает сетей<b>${simulation.count} из ${cases.length}</b></div>
+ <div class="pcDelta">Загрузка ОЗУ<b class="${simulation.loss?'overload':''}">${simulation.count}/${simulation.capacity}${k==='ram'&&future?' → '+future.count+'/'+future.capacity:''}</b></div>
  <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
  <div class="pcDelta">Цена<b>${price?cash(price):'—'}</b></div>
  <button id="buyPart"></button>
- <div class="pcNote">${simulation.spare?'Нагрузка выше лимита ОЗУ. Все сети замедлены.':'Памяти достаточно'}</div></div></section>`)
+ <div class="pcNote">${simulation.spare?'Из-за нехватки ОЗУ скорость всех сетей снижена на '+simulation.loss+'%.':'Памяти достаточно'}</div></div></section>`)
  $('pc').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>shop(el.dataset.id))
  $('buyPart').onclick=()=>{
   if(!price||s.cash<price)return
@@ -989,7 +1071,7 @@ function shop(k='gpu'){
 
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.3.0'
+const key='synapse.v0.4.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
@@ -1008,10 +1090,10 @@ function openTask(index){
  if(index>=unlocked(s))return
  drawer(false);dialog.close();s.index=index;task=cases[index];project=s.projects[index]
  selected=drag=null;$('note').hidden=true
- $('title').textContent=task.title;$('count').textContent='Синапс'
+ $('title').textContent=task.title
  $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
   const color=['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
-  const path=i?art[task.ops[i-1][1]]:({wave:art[1],road:'M9 2L2 22M15 2L22 22M12 4v4m0 4v5',code:'M2 3v18m4-18v18m2-18v18m5-18v18m3-18v18m5-18v18'})[task.sample]
+  const path=i?art[task.ops[i-1][1]]:({heat:symbols[7],radar:symbols[8],star:symbols[9],wave:art[1],road:'M9 2L2 22M15 2L22 22M12 4v4m0 4v5',code:'M2 3v18m4-18v18m2-18v18m5-18v18m3-18v18m5-18v18'})[task.sample]
   return '<button id="n'+i+'" style="--c:'+color+'" aria-label="'+names(i)+'"><span class="core">'+(path?'<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>':'<span class="sample">'+task.sample+'</span>')+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
  }).join('')
  for(let i=0;i<5;i++)$('n'+i).onclick=e=>{if(e.detail===0)choose(i)}
@@ -1069,6 +1151,10 @@ function drawLines(){
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]
+ const {count,capacity,loss}=simulation
+ $('count').textContent='ОЗУ '+count+'/'+capacity+(loss?' · −'+loss+'%':'')
+ $('count').classList.toggle('overload',loss>0)
+ $('count').setAttribute('aria-label','Улучшить ОЗУ. Сетей '+count+' из '+capacity+'. Потеря скорости '+loss+'%')
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
@@ -1180,7 +1266,7 @@ function show(title,body){
 }
 function menu(){
  const count=unlocked(s)
- show('Синапс · '+count+' из 6','<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. Новые задания открываются за верные ответы всех сетей. Коснитесь значка справа для просмотра обработки.</p>'+
+ show('Синапс · '+count+' из '+cases.length,'<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. Новые задания открываются за верные ответы всех сетей. Коснитесь значка справа для просмотра обработки.</p>'+
  '<button id="tasksMenu">Задания</button><button id="partsMenu">Улучшения ПК</button>'+
  '<button id="replay">Первая мысль<small>Повторить вступление</small></button><button id="audio">Музыка · '+(s.sound?'вкл.':'выкл.')+'</button><a href="../brain/play.html">Открыть «Живой мозг»</a>')
  $('tasksMenu').onclick=()=>{dialog.close();drawer(true)}
@@ -1188,12 +1274,18 @@ function menu(){
  $('replay').onclick=playFilm
  $('audio').onclick=()=>{s.sound=!s.sound;music(s.sound);save();$('audio').textContent='Музыка · '+(s.sound?'вкл.':'выкл.')}
 }
-$('menu').onclick=menu;$('heading').onclick=()=>drawer(true);$('close').onclick=()=>dialog.close()
-document.addEventListener('pointerdown',()=>{if(!film&&s.sound&&!playing)music(true)})
+$('menu').onclick=menu;$('title').onclick=()=>drawer(true);$('close').onclick=()=>dialog.close()
+function ensureMusic(e){
+ if(!s.sound||document.hidden||e?.target?.closest?.('#filmSound,#audio'))return
+ if(!playing||ac?.state!=='running')music(true)
+}
+document.addEventListener('pointerup',ensureMusic,true)
+document.addEventListener('keydown',ensureMusic,true)
+ensureMusic()
 document.addEventListener('visibilitychange',()=>{
  if(film)film.previous=null
  prev=performance.now();save()
- if(document.hidden)ac?.suspend();else if(playing)ac.resume()
+ if(document.hidden)ac?.suspend();else ensureMusic()
 })
 window.addEventListener('pagehide',save)
 function frame(now){
