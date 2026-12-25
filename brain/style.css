@@ -239,3 +239,10 @@ dialog:has(#pc) h2{display:flex;align-items:center;flex:1;justify-content:space-
  #upgrades span{font-size:0}
  #upgrades span:after{content:'ПК';font-size:13px}
 }
+#film{position:fixed;inset:0;z-index:100;isolation:isolate;touch-action:none}
+#film canvas{position:absolute;inset:0;width:100%;height:100%}
+#film button{position:absolute;top:calc(9px + env(safe-area-inset-top));padding:0 15px;min-height:42px;color:#ecf5ff;background:#081426a3;border-radius:24px;border:1px solid #bbd9ff36;font-size:13px}
+#filmSound{left:calc(10px + env(safe-area-inset-left))}
+#skipFilm{right:calc(10px + env(safe-area-inset-right))}
+#subtitle{position:absolute;left:0;right:0;bottom:12%;font:500 clamp(17px,min(5vw,5.6vh),34px)/1.3 system-ui;text-align:center;color:#fff;text-shadow:0 2px 4px #000,0 0 14px #030619,0 0 30px #72cfff88}
+#film i{position:absolute;inset:auto 0 0;height:2px;background:#92eaff;transform-origin:left}

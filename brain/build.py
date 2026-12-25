@@ -14,6 +14,6 @@ style.textContent = %s
 document.head.append(style)
 document.getElementById('launch').outerHTML = %s
 """ % tuple(json.dumps(read(name), ensure_ascii=False) for name in ('style.css', 'layout.html'))
-bundle += '\n'.join(read(name + '.js') for name in ('version', 'model', 'sky', 'updater', 'scenes', 'stream', 'computer', 'app'))
+bundle += '\n'.join(read(name + '.js') for name in ('version', 'model', 'sky', 'updater', 'scenes', 'stream', 'computer', 'intro', 'app'))
 (root / 'game.js').write_text(bundle, encoding='utf-8')
 (root / 'play.html').write_text(read('index.html'), encoding='utf-8')

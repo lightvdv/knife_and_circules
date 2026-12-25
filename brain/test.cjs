@@ -72,7 +72,7 @@ assert.ok(read('update.html').includes('updater.js?v='+version))
 assert.equal(read('play.html'),read('index.html'))
 const bundle=read('game.js')
 assert.ok(bundle.startsWith('// Living brain v'+version+'\n'))
-for(const file of ['version.js','model.js','sky.js','updater.js','scenes.js','stream.js','computer.js','app.js']){
+for(const file of ['version.js','model.js','sky.js','updater.js','scenes.js','stream.js','computer.js','intro.js','app.js']){
  assert.ok(bundle.includes(read(file)),'Rebuild with python brain/build.py after editing '+file)
 }
 for(const file of ['style.css','layout.html']){

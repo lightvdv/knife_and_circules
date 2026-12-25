@@ -207,6 +207,7 @@ function menu(){
  modal('Живой мозг · v'+BRAIN_VERSION,button('Как играть','Жесты и обучение','instructions()')+
  (streaming?button(s.hideTip?'Вернуть подсказку':'Скрыть подсказку','','s.hideTip=!s.hideTip;dlg.close();clearSelection();refresh()')+button('Навыки сети','Назначение и нагрузка узлов','areaGuide()')+button('Мой ПК · '+usd(s.points),'Видеокарта, процессор и память','shop()')+button('Сбросить соединения','Сохранить деньги и оборудование','confirmClear()')+button('В центр','','dlg.close();clearSelection();center();refresh()'):'')+
  button(streaming?'Шесть опытов':'Поток номеров','Перейти в другой режим','switchMode()')+
+ (streaming?button('Первая мысль','Повторить вступление','playFilm()'):'')+
  button('Музыка · '+(sound?'вкл.':'выкл.'),'','toggleSound()')+
  (navigator.vibrate?button('Вибрация · '+(vibration?'вкл.':'выкл.'),'','vibration=!vibration;save();buzz();menu()'):'')+
  button('Установить на Android',navigator.serviceWorker?.controller?'Офлайн-режим готов':'Откройте в Chrome','installApp()')+
@@ -467,9 +468,10 @@ field.addEventListener('pointercancel',cancelGesture)
 field.addEventListener('wheel',e=>{e.preventDefault();const p=local(e);focusAt(p,world(p),zoom*Math.exp(-e.deltaY*.001))},{passive:false})
 let audioStarted=false
 document.addEventListener('pointerdown',()=>{
- if(!audioStarted&&sound){audioStarted=true;music(true)}
+ if(!film&&!audioStarted&&sound){audioStarted=true;music(true)}
 })
 document.addEventListener('visibilitychange',()=>{
+ if(film)film.previous=null
  if(document.hidden){save();cancelGesture();ac?.suspend()}else if(playing)ac.resume()
  last=performance.now()
 })
@@ -477,6 +479,7 @@ window.addEventListener('pagehide',save)
 let last=performance.now(),painted=0,updated=0,saved=0
 function frame(now){
  const dt=clamp((now-last)/1000,0,.12);last=now
+ if(film){if(film.elapsed>=16)draw(flow);filmFrame(now);requestAnimationFrame(frame);return}
  if(!paused&&!document.hidden&&!dlg.open){
   t+=dt
   if(streaming){
@@ -503,5 +506,6 @@ function frame(now){
 }
 if(streaming)setupStream()
 refresh();resize()
+ if(streaming&&firstScreening())playFilm()
 new ResizeObserver(resize).observe(field)
 requestAnimationFrame(frame)
