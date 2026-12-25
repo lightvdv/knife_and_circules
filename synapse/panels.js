@@ -55,12 +55,21 @@ function initPanels(){
   },{passive:false})
  }
  $('pcBtn').onclick=()=>shop()
+ $('boost').onclick=()=>{
+  const {targets,cost}=upgradePlan(project,flow,s.cash)
+  if(!targets.length)return
+  const old=simulation.income
+  s.cash-=cost
+  for(const i of targets)project.levels[i]++
+  selected=null;refresh();save()
+  say('Улучшено · '+targets.length+' · '+delta(simulation.income-old))
+ }
  let pressed=null
  $('raise').onpointerdown=()=>pressed=selected
  $('raise').onclick=e=>{
   const target=pressed;pressed=null
   if(!selected||(e.detail&&selected!==target))return
-  const i=selected,level=project.levels[i],price=level===1?15:100
+  const i=selected,level=project.levels[i],price=neuronPrice(level)
   if(level>=3)return
   if(s.cash<price)return say('Не хватает '+cash(price-s.cash),true)
   const old=simulation.income
@@ -72,7 +81,7 @@ function placeRaise(){
  const el=$('raise')
  el.hidden=!selected||project.levels[selected]>=3
  if(el.hidden)return
- const {x,y}=coords[selected],price=project.levels[selected]===1?15:100
+ const {x,y}=coords[selected],price=neuronPrice(project.levels[selected])
  const r=$('n1').offsetWidth/2+24
  const options=[-.8,-2.34,0,Math.PI,.65,2.49].map(a=>{
   const left=Math.max(24,Math.min(W-24,x+r*Math.cos(a))),top=Math.max(band+24,Math.min(H-24,y+r*Math.sin(a)))
@@ -88,6 +97,9 @@ function flashError(i){
  $('job'+i).animate([{color:'#ff556c'},{color:'#ff556c',offset:.4},{color:'#53e7a9'}],320)
 }
 function updatePanels(){
+ const {targets,cost,next}=upgradePlan(project,flow,s.cash)
+ $('boost').disabled=!targets.length
+ $('boostCost').textContent=cost?'×'+targets.length+' · '+cash(cost):!flow.running?'Нет сети':next?'От '+cash(next):'Максимум'
  simulation.flows.forEach((f,i)=>{
   const job=$('job'+i),p=s.projects[i],card=$('card'+i)
   const locked=i>=unlocked(s)

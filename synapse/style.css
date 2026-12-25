@@ -119,3 +119,16 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
  .drawerTitle{padding:2px 4px}#cards article>button{padding:7px 9px}
 }
 @media(orientation:portrait){#subtitle{bottom:19%}}
+#boost{background:linear-gradient(115deg,#e1ceff,#a9abff);color:#251743;white-space:nowrap}
+#boost small{color:#393269;font-variant-numeric:tabular-nums}
+#boost:disabled{opacity:.68}
+@media(max-width:740px){
+ #actions{gap:4px}
+ #actions button{padding:5px 6px;font-size:12px}
+ #actions small{font-size:9px}
+ #actions #undo{font-size:18px;min-width:32px}
+}
+@media(max-width:370px){
+ #actions button{font-size:11px;padding-inline:4px}
+ #actions small{font-size:8px}
+}

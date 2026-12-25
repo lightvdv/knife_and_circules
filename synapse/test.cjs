@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
 const bundle=read('index.html')
-for(const f of ['style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
+for(const f of ['computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
 function test(){
  const state=fresh()
  assert.equal(unlocked(state),2)
@@ -37,6 +37,16 @@ function test(){
   assert.deepEqual(withWire(['12'],2,1),['21'])
   console.log(c.title,auto.accuracy,best.accuracy)
  }
+ const network=state.projects[0],flow=evaluate(cases[0],network)
+ assert.equal(upgradePlan(network,flow,14).cost,0)
+ assert.equal(upgradePlan(network,flow,30).targets.length,2)
+ assert.equal(upgradePlan(network,flow,460).cost,60)
+ const mixed={...network,levels:[0,2,3,1,2]}
+ assert.deepEqual(upgradePlan(mixed,flow,100).targets,[3])
+ assert.equal(upgradePlan(mixed,flow,215).cost,215)
+ assert.equal(upgradePlan(mixed,evaluate(cases[0],mixed,['03']),215).cost,15)
+ assert.equal(upgradePlan(mixed,evaluate(cases[0],mixed,[]),215).cost,0)
+ assert.equal(upgradePlan({...network,levels:[0,3,3,3,3]},flow,500).cost,0)
  const all=simulate(state)
  assert.equal(all.count,10)
  assert.equal(all.income,all.flows.reduce((v,f)=>v+f.income,0))

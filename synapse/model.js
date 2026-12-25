@@ -94,3 +94,20 @@ function sampleText(i,n){
  if(i===2)return '₽ '+(921+n*193%3000)+',50'
  return cases[i].sample
 }
+
+const neuronPrice=level=>[0,15,100][level]
+function upgradePlan(project,flow,budget){
+ const targets=[],levels=project.levels
+ let cost=0,next=0
+ if(flow.running){
+  const active=[...flow.active].filter(i=>i&&levels[i]<3)
+  active.sort((a,b)=>levels[a]-levels[b]||a-b)
+  for(const i of active){
+   const price=neuronPrice(levels[i])
+   if(cost+price>budget){next=price;break}
+   targets.push(i)
+   cost+=price
+  }
+ }
+ return {targets,cost,next}
+}
