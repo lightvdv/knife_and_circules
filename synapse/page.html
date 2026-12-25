@@ -4,11 +4,14 @@
 <link rel="icon" href="../brain/icon.svg"><style>/*css*/</style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><small id="count"></small><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button><button id="pause" aria-label="Пауза"></button></header>
-<section id="stats"><output id="note" hidden></output><b id="hits"></b><div id="track"><i></i></div><span id="accuracy"></span><span id="rate"></span></section>
-<div id="stage"><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><div id="nodes"></div><small id="version">Синапс · v0.2.0</small><button id="raise" hidden></button></section>
+
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><div id="nodes"></div><small id="version">Синапс · v0.3.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
-<aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div><p>Все настроенные сети работают параллельно. Нажмите на задание, чтобы изменить его сеть.</p></aside>
-<footer><div id="tip"></div><div id="actions"><button id="undo" aria-label="Отменить изменение">↶</button><button id="clear" aria-label="Очистить связи">Сброс</button><button id="auto">Сделать автоматом<small>Быстро, но не оптимально</small></button><button id="next" hidden>Дальше ›</button></div></footer>
+<aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
+<div id="preview"><div class="cameraBar"><span id="cameraLabel"></span><b id="payout"></b></div>
+<canvas id="scene" width="720" height="368" aria-label="Обработка задания"></canvas>
+<button id="editNetwork">Настроить сеть</button></div><p>Все настроенные сети работают параллельно. Выберите задание, чтобы увидеть обработку и перейти к его сети.</p></aside>
+<footer><div id="tip"></div><div id="actions"><button id="undo" aria-label="Отменить изменение">↶</button><button id="clear" aria-label="Очистить связи">Сброс</button><button id="auto">Сделать автоматом<small>Быстро, но не оптимально</small></button></div></footer>
 </main><dialog><button id="close" aria-label="Закрыть">×</button><div id="contents"></div></dialog>
 <script>/*js*/</script></html>

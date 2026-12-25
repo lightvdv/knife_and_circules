@@ -7,18 +7,42 @@ const symbols=[
  'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M7 5l9 5'
 ]
 const glyph=i=>'<svg viewBox="0 0 24 24"><path d="'+symbols[i]+'"/></svg>'
-function drawer(open){
+let expanded=-1,lastScene=0,previewTime=0
+function drawer(open,index=s.index){
  $('drawer').hidden=$('shade').hidden=!open
  $('expand').setAttribute('aria-expanded',open)
- if(open){updatePanels();$('fold').focus({preventScroll:true})}
+ for(const el of document.querySelectorAll('main > :not(#drawer):not(#shade)'))el.inert=open
+ if(open){
+  $('fold').focus({preventScroll:true})
+  preview(index)
+ }else expanded=-1
+}
+function preview(i){
+ expanded=i
+ const box=$('preview')
+ $('row'+i).append(box)
+ updatePanels()
+ animatePanel(performance.now(),true)
+ $('drawer').scrollTop=$('row'+i).offsetTop-$('cards').offsetTop
+}
+function animatePanel(now,force=false){
+ if(expanded<0||(!force&&now-lastScene<33))return
+ if(!paused)previewTime+=Math.min(100,now-lastScene)/3200
+ lastScene=now
+ simulation.flows.forEach((f,i)=>{
+  $('step'+i).style.transform='scaleX('+(f.running?s.projects[i].progress:0)+')'
+ })
+ const p=s.projects[expanded],live=simulation.flows[expanded].running
+ drawSample($('scene'),expanded,live?p.progress:previewTime%1,live?p.done:Math.floor(previewTime))
 }
 function initPanels(){
  $('shortcuts').innerHTML=cases.map((c,i)=>'<button id="job'+i+'"><span>'+glyph(i)+'</span><i id="orbit'+i+'"></i></button>').join('')
- $('cards').innerHTML=cases.map((c,i)=>'<button id="card'+i+'">'+glyph(i)+'<div>'+c.title+'<small></small></div></button>').join('')
+ $('cards').innerHTML=cases.map((c,i)=>`<article id="row${i}"><button id="card${i}">${glyph(i)}<div>${c.title}<small></small><span class="track"><i id="step${i}"></i></span></div></button></article>`).join('')
  cases.forEach((c,i)=>{
-  $('job'+i).onclick=()=>openTask(i)
-  $('card'+i).onclick=()=>openTask(i)
+  $('job'+i).onclick=()=>drawer(true,i)
+  $('card'+i).onclick=()=>preview(i)
  })
+ $('editNetwork').onclick=()=>openTask(expanded)
  $('expand').onclick=()=>drawer(true)
  $('fold').onclick=$('shade').onclick=()=>drawer(false)
  document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)})
@@ -66,15 +90,26 @@ function flashError(i){
 function updatePanels(){
  simulation.flows.forEach((f,i)=>{
   const job=$('job'+i),p=s.projects[i],card=$('card'+i)
+  const locked=i>=unlocked(s)
+  job.classList.toggle('locked',locked)
   job.classList.toggle('live',f.running)
   job.classList.toggle('current',s.index===i)
   job.style.setProperty('--level',f.accuracy+'%')
   job.setAttribute('aria-label',cases[i].title+' · '+f.accuracy+'%')
   $('orbit'+i).style.transform='rotate('+p.progress+'turn)'
   if(!$('drawer').hidden){
-   card.classList.toggle('current',s.index===i)
-   const result=p.best?'★'.repeat(p.best):p.hits+'/'+cases[i].goal
-   card.querySelector('small').textContent=f.running?result+' · '+f.accuracy+'% · '+f.speed.toFixed(1).replace('.',',')+' шт/мин · '+cash(f.income)+'/мин':'Собрать сеть · '+cash(cases[i].price)+' за ответ'
+   card.classList.toggle('current',expanded===i)
+   card.setAttribute('aria-expanded',expanded===i)
+   const rate=f.speed.toFixed(1).replace('.',',')
+   const remaining=cases[i].need-totalHits(s)
+   card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
+   if(expanded===i){
+    $('cameraLabel').textContent=!f.running?'Пример обработки':paused?'Пауза':p.correct===false?'Ошибка распознавания':'Обработка'
+    $('cameraLabel').style.color=p.correct===false&&f.running&&!paused?'#ffa4a4':'#81f8da'
+    $('payout').textContent=f.running&&p.done?(p.correct?'+':'')+cash(p.correct?cases[i].price:0):cash(cases[i].price)+' за ответ'
+    $('editNetwork').hidden=locked
+    $('editNetwork').textContent=f.running?'Настроить сеть':'Собрать сеть'
+   }
   }
  })
  if(dialog.open&&$('pc'))updateShop()

@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.2.0'
+const key='synapse.v0.3.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
@@ -16,9 +16,10 @@ function say(text,loss=false){
  notice=setTimeout(()=>$('note').hidden=true,2000)
 }
 function openTask(index){
+ if(index>=unlocked(s))return
  drawer(false);dialog.close();s.index=index;task=cases[index];project=s.projects[index]
  selected=drag=null;$('note').hidden=true
- $('title').textContent=task.title;$('count').textContent='Синапс  /  0'+(index+1)+' из 06'
+ $('title').textContent=task.title;$('count').textContent='Синапс'
  $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
   const color=['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
   const path=i?art[task.ops[i-1][1]]:({wave:art[1],road:'M9 2L2 22M15 2L22 22M12 4v4m0 4v5',code:'M2 3v18m4-18v18m2-18v18m5-18v18m3-18v18m5-18v18'})[task.sample]
@@ -91,17 +92,8 @@ function refresh(){
 function stats(){
  updatePanels()
  const sample=$('n0').querySelector('.sample')
- if(sample){
-  const plates=['А 487 КТ','О 703 РВ','К 920 МН','Т 614 СА','В 841 ЕК']
-  sample.textContent=s.index===0?plates[project.done%plates.length]:'₽ '+(921+project.done*193%3000)+',50'
- }
+ if(sample)sample.textContent=sampleText(s.index,project.done)
  $('cash').textContent=compact(s.cash);$('income').textContent=compact(simulation.income)+'/мин'
- $('rate').textContent=flow.speed.toFixed(1).replace('.',',')+' шт/мин'
- $('accuracy').textContent=flow.running?'Точность '+flow.accuracy+'%':'Точность —'
- $('hits').textContent=project.best?'★'.repeat(project.best)+' Готово':project.hits+' / '+task.goal+' верно'
- $('track').firstChild.style.width=Math.min(100,100*project.hits/task.goal)+'%'
- $('next').hidden=!project.best
- $('next').textContent=s.index===cases.length-1?'Итоги':'Дальше ›'
 }
 function hint(){
  placeRaise()
@@ -188,7 +180,6 @@ $('board').onpointercancel=()=>{drag=null;drawLines();placeRaise()}
 $('auto').onclick=()=>edit([...task.auto])
 $('clear').onclick=()=>edit([])
 $('undo').onclick=()=>{const prior=historyLog[s.index].pop();if(prior)edit(prior,false)}
-$('next').onclick=()=>s.index===cases.length-1?menu():openTask(s.index+1)
 $('pace').onclick=()=>{scale=({1:2,2:5,5:10,10:1})[scale];$('pace').textContent='×'+scale}
 $('pause').onclick=()=>{
  paused=!paused;$('pause').classList.toggle('stopped',paused);$('pause').setAttribute('aria-label',paused?'Продолжить':'Пауза')
@@ -199,25 +190,28 @@ function show(title,body){
  dialog.showModal()
 }
 function menu(){
- const count=s.projects.filter(p=>p.best).length
- show('Синапс · '+count+' из 6','<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. За 80% точности даём две звезды, за 95% — три. После настройки дождитесь верного ответа.</p>'+
+ const count=unlocked(s)
+ show('Синапс · '+count+' из 6','<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. Новые задания открываются за верные ответы всех сетей. Коснитесь значка справа для просмотра обработки.</p>'+
  '<button id="tasksMenu">Задания</button><button id="partsMenu">Улучшения ПК</button>'+
- '<button id="audio">Музыка · '+(s.sound?'вкл.':'выкл.')+'</button><a href="../brain/play.html">Открыть «Живой мозг»</a>')
+ '<button id="replay">Первая мысль<small>Повторить вступление</small></button><button id="audio">Музыка · '+(s.sound?'вкл.':'выкл.')+'</button><a href="../brain/play.html">Открыть «Живой мозг»</a>')
  $('tasksMenu').onclick=()=>{dialog.close();drawer(true)}
  $('partsMenu').onclick=()=>shop()
+ $('replay').onclick=playFilm
  $('audio').onclick=()=>{s.sound=!s.sound;music(s.sound);save();$('audio').textContent='Музыка · '+(s.sound?'вкл.':'выкл.')}
 }
 $('menu').onclick=menu;$('heading').onclick=()=>drawer(true);$('close').onclick=()=>dialog.close()
-document.addEventListener('pointerdown',()=>{if(s.sound&&!playing)music(true)})
+document.addEventListener('pointerdown',()=>{if(!film&&s.sound&&!playing)music(true)})
 document.addEventListener('visibilitychange',()=>{
+ if(film)film.previous=null
  prev=performance.now();save()
  if(document.hidden)ac?.suspend();else if(playing)ac.resume()
 })
 window.addEventListener('pagehide',save)
 function frame(now){
+ if(film){filmFrame(now);requestAnimationFrame(frame);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!paused&&!document.hidden&&simulation.count){
-  const old=project.best
+  const old=unlocked(s)
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -231,12 +225,14 @@ function frame(now){
   })
   if(changed){
    stats();save()
-   if(project.best>old){say('Задание выполнено · '+'★'.repeat(project.best));chime()}
+   if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }
  }
+ if(!$('drawer').hidden)animatePanel(now)
  requestAnimationFrame(frame)
 }
 initPanels()
 openTask(s.index)
+if(firstScreening())playFilm()
 new ResizeObserver(resize).observe($('board'))
 requestAnimationFrame(frame)

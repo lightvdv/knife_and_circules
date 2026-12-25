@@ -1,9 +1,15 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
 const bundle=read('index.html')
-for(const f of ['style.css','app.js','model.js','panels.js'])assert.ok(bundle.includes(read(f)))
+for(const f of ['style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
 function test(){
  const state=fresh()
+ assert.equal(unlocked(state),2)
+ for(const [i,c] of cases.entries()){
+  state.projects[0].hits=c.need
+  assert.equal(unlocked(state),Math.max(2,i+1))
+ }
+ state.projects[0].hits=0
  for(const [i,c] of cases.entries()){
   const p=state.projects[i]
   assert.equal(p.edges.length,0)
@@ -11,7 +17,7 @@ function test(){
   assert.equal(tick(p,c,empty,120),0)
   p.edges=[...c.auto]
   const auto=evaluate(c,p)
-  assert.ok(auto.running&&auto.stars<3)
+  assert.ok(auto.running&&auto.accuracy<95)
   assert.equal(auto.active.size,5)
   for(let node=1;node<=4;node++){
    const upgraded=blank()
@@ -19,13 +25,13 @@ function test(){
    assert.ok(evaluate(c,upgraded,c.auto).speed>auto.speed)
   }
   assert.ok(tick(p,c,auto,180,()=>0)>0)
-  assert.equal(p.best,auto.stars)
+  assert.ok(p.correct)
   p.edges=[...c.good]
   const best=evaluate(c,p)
   assert.equal(best.accuracy,99)
   assert.ok(best.income>auto.income)
   tick(p,c,best,10,()=>0)
-  assert.equal(p.best,3)
+  assert.ok(p.hits>0)
   assert.equal(withWire(p.edges,2,0),p.edges)
   assert.equal(withWire(p.edges,1,1),p.edges)
   assert.deepEqual(withWire(['12'],2,1),['21'])
