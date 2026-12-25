@@ -1,12 +1,13 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.1.0'
+const key='synapse.v0.2.0'
 try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 const historyLog=cases.map(()=>[])
-let project,task,flow,W,H,dust,coords,selected=null,drag=null,scale=1,paused=false,notice,prev=performance.now()
+let project,task,flow,simulation,W,H,dust,coords,selected=null,drag=null,scale=1,paused=false,notice,prev=performance.now()
 const names=i=>i?task.ops[i-1][0]:task.source
 const cash=n=>'$'+n.toLocaleString('en-US')
+const compact=n=>n>=1000000?'$'+(n/1000000).toFixed(1)+'M':n>=10000?'$'+(n/1000).toFixed(1)+'K':cash(n)
 const delta=n=>n?(n>0?'+':'−')+cash(Math.abs(n))+'/мин':'Доход прежний'
 function say(text,loss=false){
  clearTimeout(notice)
@@ -15,7 +16,7 @@ function say(text,loss=false){
  notice=setTimeout(()=>$('note').hidden=true,2000)
 }
 function openTask(index){
- dialog.close();s.index=index;task=cases[index];project=s.projects[index]
+ drawer(false);dialog.close();s.index=index;task=cases[index];project=s.projects[index]
  selected=drag=null;$('note').hidden=true
  $('title').textContent=task.title;$('count').textContent='Синапс  /  0'+(index+1)+' из 06'
  $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
@@ -39,7 +40,7 @@ function resize(){
  })
  const bg=$('bg')
  if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H;galaxy(bg.getContext('2d'))}
- drag=null;drawLines()
+ drag=null;drawLines();placeRaise()
 }
 function endpoint(i){return i===-1?drag.p:coords[i]}
 function curve(a,b){
@@ -77,7 +78,7 @@ function drawLines(){
  if(paused)$('lines').pauseAnimations()
 }
 function refresh(){
- flow=evaluate(task,project)
+ simulation=simulate(s);flow=simulation.flows[s.index]
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
@@ -88,12 +89,13 @@ function refresh(){
  drawLines();stats();hint()
 }
 function stats(){
+ updatePanels()
  const sample=$('n0').querySelector('.sample')
  if(sample){
   const plates=['А 487 КТ','О 703 РВ','К 920 МН','Т 614 СА','В 841 ЕК']
   sample.textContent=s.index===0?plates[project.done%plates.length]:'₽ '+(921+project.done*193%3000)+',50'
  }
- $('cash').textContent=cash(s.cash);$('income').textContent=cash(flow.income)+'/мин'
+ $('cash').textContent=compact(s.cash);$('income').textContent=compact(simulation.income)+'/мин'
  $('rate').textContent=flow.speed.toFixed(1).replace('.',',')+' шт/мин'
  $('accuracy').textContent=flow.running?'Точность '+flow.accuracy+'%':'Точность —'
  $('hits').textContent=project.best?'★'.repeat(project.best)+' Готово':project.hits+' / '+task.goal+' верно'
@@ -102,15 +104,11 @@ function stats(){
  $('next').textContent=s.index===cases.length-1?'Итоги':'Дальше ›'
 }
 function hint(){
+ placeRaise()
  const el=$('tip')
  if(selected!==null){
   if(!selected){el.textContent='Теперь коснитесь нужной операции.';return}
-  const i=selected,lv=project.levels[i],price=lv===1?15:100
-  el.innerHTML='<div>Выберите следующий узел '+(lv===3?'· ★★★':'<button id="raise">↑ '+cash(price)+'</button>')+'</div>'
-  if(lv<3)$('raise').onclick=()=>{
-   if(s.cash<price)return say('Не хватает '+cash(price-s.cash),true)
-   s.cash-=price;project.levels[i]++;selected=null;refresh();save();say(names(i)+' · уровень '+(lv+1))
-  }
+  el.textContent=names(selected)+' · '+(project.levels[selected]===3?'максимум':'ур. '+project.levels[selected])+' · Выберите следующий узел.'
   return
  }
  const missing=task.good.find(e=>!project.edges.includes(e)&&flow.active.has(+e[0]))
@@ -119,10 +117,10 @@ function hint(){
 }
 function edit(edges,remember=true){
  if(remember&&JSON.stringify(project.edges)===JSON.stringify(edges)){selected=null;refresh();return say('Такая схема уже собрана')}
- const old=flow.income,log=historyLog[s.index]
+ const old=simulation.income,log=historyLog[s.index]
  if(remember){log.push(project.edges);if(log.length>50)log.shift()}
  selected=null;project.edges=edges;refresh();save()
- const gain=flow.income-old
+ const gain=simulation.income-old
  say(!edges.length?'Связи сброшены':!flow.running?'Продолжите цепочку до «'+names(3)+'»':delta(gain)+' · '+flow.accuracy+'%',gain<0)
  if(playing)tone(gain<0?52:74,ac.currentTime,.32,.05)
 }
@@ -136,7 +134,11 @@ function point(e){
  return {x:e.clientX-box.left,y:e.clientY-box.top}
 }
 function hit(p){
- return coords.findIndex(({x,y},i)=>Math.hypot(x-p.x,y-p.y)<=Math.max(27,$('n'+i).offsetWidth/2+5))
+ return coords.findIndex(({x,y},i)=>{
+  const el=$('n'+i)
+  if(!i)return Math.abs(x-p.x)<=el.offsetWidth/2+4&&Math.abs(y-p.y)<=Math.max(23,el.offsetHeight/2+4)
+  return Math.hypot(x-p.x,y-p.y)<=Math.max(27,el.offsetWidth/2+5)
+ })
 }
 function tapLine(p){
  for(const path of $('lines').querySelectorAll('[data-link]')){
@@ -145,7 +147,7 @@ function tapLine(p){
    const q=path.getPointAtLength(n)
    if(Math.hypot(q.x-p.x,q.y-p.y)>14)continue
    const e=path.dataset.link,without=project.edges.filter(l=>l!==e)
-   const gain=evaluate(task,project,without).income-flow.income
+   const gain=simulate(s,without).income-simulation.income
    show(names(+e[0])+' → '+names(+e[1]),'<p>При удалении · '+delta(gain)+'</p><button id="remove">Удалить связь</button>')
    $('remove').onclick=()=>{dialog.close();edit(without)}
    return
@@ -154,7 +156,7 @@ function tapLine(p){
  selected=null;refresh()
 }
 $('board').onpointerdown=e=>{
- if(!e.isPrimary)return
+ if(!e.isPrimary||e.target.closest('#raise'))return
  const p=point(e),i=hit(p)
  drag={start:p,p,i,move:false}
  $('board').setPointerCapture(e.pointerId)
@@ -167,8 +169,8 @@ $('board').onpointermove=e=>{
  $('dragLine').setAttribute('d',curve(drag.i,-1))
  const i=hit(p)
  if(i>0&&i!==drag.i){
-  const after=evaluate(task,project,withWire(project.edges,drag.i,i))
-  say(after.running?after.accuracy+'% · '+delta(after.income-flow.income):'Затем подключите «'+names(3)+'»',after.income<flow.income)
+  const forecast=simulate(s,withWire(project.edges,drag.i,i)),after=forecast.flows[s.index]
+  say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):'Затем подключите «'+names(3)+'»',forecast.income<simulation.income)
  }else $('note').hidden=true
 }
 $('board').onpointerup=e=>{
@@ -182,7 +184,7 @@ $('board').onpointerup=e=>{
  }else if(i>=0)choose(i)
  else tapLine(p)
 }
-$('board').onpointercancel=()=>{drag=null;drawLines()}
+$('board').onpointercancel=()=>{drag=null;drawLines();placeRaise()}
 $('auto').onclick=()=>edit([...task.auto])
 $('clear').onclick=()=>edit([])
 $('undo').onclick=()=>{const prior=historyLog[s.index].pop();if(prior)edit(prior,false)}
@@ -198,13 +200,14 @@ function show(title,body){
 }
 function menu(){
  const count=s.projects.filter(p=>p.best).length
- show('Синапс · '+count+' из 6','<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Работает только выбранная сеть. За 80% точности даём две звезды, за 95% — три. После настройки дождитесь верного ответа.</p>'+
- cases.map((c,i)=>'<button data-case="'+i+'" class="'+(i===s.index?'current':'')+'">'+(i+1)+'. '+c.title+'<small>'+(s.projects[i].best?'★'.repeat(s.projects[i].best):s.projects[i].hits+' / '+c.goal+' верно')+' · '+cash(c.price)+' за ответ</small></button>').join('')+
+ show('Синапс · '+count+' из 6','<p>Соединяйте узлы пальцем или двумя касаниями. Нажмите на линию для удаления. Каждая настроенная сеть продолжает зарабатывать. Для усиления коснитесь нейрона и нажмите ↑. Бирюзовые линии помогают решению, оранжевые можно улучшить. За 80% точности даём две звезды, за 95% — три. После настройки дождитесь верного ответа.</p>'+
+ '<button id="tasksMenu">Задания</button><button id="partsMenu">Улучшения ПК</button>'+
  '<button id="audio">Музыка · '+(s.sound?'вкл.':'выкл.')+'</button><a href="../brain/play.html">Открыть «Живой мозг»</a>')
- dialog.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>openTask(+b.dataset.case))
+ $('tasksMenu').onclick=()=>{dialog.close();drawer(true)}
+ $('partsMenu').onclick=()=>shop()
  $('audio').onclick=()=>{s.sound=!s.sound;music(s.sound);save();$('audio').textContent='Музыка · '+(s.sound?'вкл.':'выкл.')}
 }
-$('menu').onclick=menu;$('heading').onclick=menu;$('close').onclick=()=>dialog.close()
+$('menu').onclick=menu;$('heading').onclick=()=>drawer(true);$('close').onclick=()=>dialog.close()
 document.addEventListener('pointerdown',()=>{if(s.sound&&!playing)music(true)})
 document.addEventListener('visibilitychange',()=>{
  prev=performance.now();save()
@@ -213,16 +216,27 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',save)
 function frame(now){
  const dt=Math.min(.2,(now-prev)/1000);prev=now
- if(!paused&&!document.hidden&&flow.running){
-  const old=project.best,done=project.done
-  s.cash+=tick(project,task,flow,dt*scale)
-  if(done!==project.done){
+ if(!paused&&!document.hidden&&simulation.count){
+  const old=project.best
+  let changed=false
+  simulation.flows.forEach((f,i)=>{
+   if(!f.running)return
+   const p=s.projects[i],done=p.done,hits=p.hits
+   s.cash+=tick(p,cases[i],f,dt*scale)
+   if(done!==p.done){
+    changed=true
+    if(p.hits===hits)flashError(i)
+   }
+   $('orbit'+i).style.transform='rotate('+p.progress+'turn)'
+  })
+  if(changed){
    stats();save()
    if(project.best>old){say('Задание выполнено · '+'★'.repeat(project.best));chime()}
   }
  }
  requestAnimationFrame(frame)
 }
+initPanels()
 openTask(s.index)
 new ResizeObserver(resize).observe($('board'))
 requestAnimationFrame(frame)

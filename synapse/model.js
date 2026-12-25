@@ -2,25 +2,25 @@
 const cases=[
  ['Прочитать номер авто','Снимок номера','А 487 КТ',12,5,
   [['Убрать блики',6],['Выделить знаки',8],['Прочитать знаки',9],['Проверить формат',2]],
-  ['01','02','12','23','34'],['03','34'],'Проведите от снимка номера к «Прочитать знаки».'],
+  ['01','02','12','23','34'],['01','12','23','34'],'Проведите от снимка номера к «Прочитать знаки».'],
  ['Узнать водителя','Запись голоса','wave',16,8,
   [['Отсечь шум',1],['Снять отпечаток',10],['Сверить голос',2],['Найти подделку',6]],
-  ['01','02','12','23','14','43'],['02','23'],'Соедините запись с отпечатком, затем сверьте голос.'],
+  ['01','02','12','23','14','43'],['01','12','23','34'],'Соедините запись с отпечатком, затем сверьте голос.'],
  ['Посчитать сумму чека','Фото чека','₽ 921,50',18,10,
   [['Найти цены',6],['Считать скидки',9],['Сложить суммы',5],['Сверить итог',2]],
-  ['01','02','13','23','34'],['01','13'],'Подайте цены и скидки на сложение отдельно.'],
+  ['01','02','13','23','34'],['02','21','13','34'],'Подайте цены и скидки на сложение отдельно.'],
  ['Заметить пешехода','Ночная камера','road',20,12,
   [['Осветлить кадр',6],['Найти силуэт',8],['Оценить риск',3],['Отследить шаг',7]],
-  ['01','12','23','24','43'],['02','23'],'Свяжите силуэт с оценкой риска. Учитывайте движение.'],
+  ['01','12','23','24','43'],['01','12','23','34'],'Свяжите силуэт с оценкой риска. Учитывайте движение.'],
  ['Распознать команду','Речь пилота','wave',24,15,
   [['Разделить слова',1],['Узнать глагол',9],['Собрать команду',3],['Найти объект',6]],
-  ['01','12','14','23','43'],['01','13'],'Определите действие и объект по словам пилота.'],
+  ['01','12','14','23','43'],['01','14','42','23'],'Определите действие и объект по словам пилота.'],
  ['Проверить посылку','Этикетка','code',30,20,
   [['Считать код',8],['Найти адрес',9],['Выбрать маршрут',3],['Сверить индекс',2]],
-  ['01','02','14','24','43','13'],['01','13'],'Сверьте индекс по коду и адресу перед отправкой.']
+  ['01','02','14','24','43','13'],['01','12','24','43'],'Сверьте индекс по коду и адресу перед отправкой.']
 ].map(([title,source,sample,goal,price,ops,good,auto,hint])=>({title,source,sample,goal,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,best:0})
-function fresh(){return {stage:1,index:0,cash:0,projects:cases.map(blank),sound:true}}
+function fresh(){return {stage:1,gpu:0,cpu:0,ram:0,index:0,cash:0,projects:cases.map(blank),sound:true}}
 function evaluate(task,project,edges=project.edges){
  const active=new Set([0])
  for(let i=1;i<=4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
@@ -37,10 +37,25 @@ function evaluate(task,project,edges=project.edges){
  const excess=edges.filter(e=>!valid.includes(e)&&e[1]!=='3').length
  const quality=valid.length/task.good.length
  const accuracy=running?Math.max(20,Math.round(56+43*quality-4*excess)):0
- const levels=[...connected].reduce((v,i)=>v+project.levels[i]-1,0)
+ const levels=[...active].filter(i=>i!==0).reduce((v,i)=>v+project.levels[i]-1,0)
  const speed=running?(15+quality*14+levels*4)*.95**(edges.length-valid.length):0
  const income=Math.round(speed*accuracy*task.price/100)
  return {active,valid,running,accuracy,speed,income,stars:!running?0:accuracy>=95?3:accuracy>=80?2:1}
+}
+const parts={
+ gpu:{title:'Видеокарта',color:'#62edff',cost:[25,100,350,1000,4000,12000]},
+ cpu:{title:'Процессор',color:'#c49cff',cost:[40,150,500,1600,5500]},
+ ram:{title:'ОЗУ',color:'#74ffd1',cost:[20,90,320]}
+}
+function simulate(state,edges=state.projects[state.index].edges){
+ const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
+ const count=flows.filter(f=>f.running).length
+ const spare=Math.max(0,count-(2+state.ram*2))
+ for(const [i,f] of flows.entries()){
+  f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)/(1+spare*.12)
+  f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
+ }
+ return {flows,count,spare,income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
 function withWire(edges,a,b){
  if(a===b||!b)return edges

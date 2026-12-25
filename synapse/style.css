@@ -43,3 +43,51 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 #nodes .rank:empty{display:none}
 @media(orientation:landscape) and (max-height:365px){#actions{gap:5px}#tip{font-size:12px}#nodes .name{top:calc(100% + 6px)}}
 @media(max-width:360px){#auto{font-size:11px}#auto small{font-size:8px}#next{padding-inline:4px}#stats{font-size:11px}#actions{gap:4px}}
+:root{--gold:#ffdc96}
+#stage{position:relative;display:flex;flex:1;min-height:0}
+#pcBtn,#raise{background:linear-gradient(120deg,#a6ffd7,#62e9fc);color:#042234;font-weight:800;white-space:nowrap}
+#raise{position:absolute;transform:translate(-50%,-50%);width:45px;height:45px;border-radius:50%;box-shadow:0 0 0 2px #07172b,0 0 18px #7af3d888;padding:0;font-size:21px;line-height:1}
+#raise small{color:inherit}
+#contents:has(#pc) h2{margin:0 54px 6px 0;min-height:42px;align-items:center}
+#contents #pc .partSelect{background:transparent;margin:0;padding:0;width:29.5%;min-height:0;min-width:0}
+#contents #pc .partSelect.gpu{width:68%}
+#contents #pc .partSelect.ram{width:21%}
+#contents #pc button{text-align:center}
+#contents #pc .partTabs button{margin:0;padding:6px 1px;font-size:11px}
+#contents #pc #buyPart{padding:9px 2px}
+#rail{width:51px;background:linear-gradient(#1b2846,#0b1329);border-left:1px solid #2b4160;display:flex;flex-direction:column;touch-action:pan-y}
+#expand,#fold{font-size:23px;min-height:35px;padding:0;color:#a7c8f0}
+#shortcuts{overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;min-height:0;padding:3px 0}
+#shortcuts button{position:relative;color:#8697b6;min-height:50px;width:100%;border-radius:0;padding:0;display:grid;place-items:center;background:none;--size:36px}
+#shortcuts .live{color:#53e7a9}
+#shortcuts .current{box-shadow:inset 3px 0 #80fff2;background:#304064}
+#shortcuts span,#shortcuts i{position:absolute;width:var(--size);height:var(--size);border-radius:50%}
+#shortcuts span{border:1.5px solid currentColor;display:grid;place-items:center;overflow:hidden;background:#0d172f}
+#shortcuts span:before{content:'';position:absolute;inset:auto 0 0;height:var(--level);background:linear-gradient(currentColor,#1d514d);opacity:.9;transition:height .3s}
+#shortcuts svg,#cards svg{stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;width:21px;height:21px;position:relative;flex:none}
+#shortcuts .live svg{color:white;filter:drop-shadow(0 1px 2px #061734)}
+#shortcuts .live i:before{content:'';position:absolute;width:6px;height:6px;border-radius:50%;background:white;box-shadow:0 0 7px 2px currentColor;top:-3px;left:calc(50% - 3px)}
+#shade{position:fixed;inset:0;background:#030718a6;z-index:3;border-radius:0}
+#drawer{position:fixed;inset:0 0 0 auto;z-index:4;width:min(355px,96vw);overflow-y:auto;background:#101b33;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));box-shadow:-10px 0 50px #0007;touch-action:pan-y}
+.drawerTitle,#cards button{display:flex;align-items:center;gap:12px}
+.drawerTitle{justify-content:space-between;font-size:19px;margin:0 3px 12px}
+#cards button{width:100%;margin-bottom:7px;padding:15px 10px;text-align:left;background:#1c2b46}
+#cards button.current{background:#133c49;box-shadow:inset 0 0 0 1px #5ce2d0}
+#cards svg{color:#8affea}#cards small{margin-top:5px;color:#b3cce0}
+#drawer p{font-size:13px;color:#afbfde}
+@media(orientation:landscape) and (max-height:500px){
+ #rail{width:43px}#expand{min-height:28px;line-height:26px}
+ #shortcuts button{min-height:clamp(32px,calc((100dvh - 174px)/6),46px);--size:clamp(24px,calc((100dvh - 210px)/6),30px)}
+ #shortcuts svg{width:17px;height:17px}
+ #contents:has(#pc) h2{font-size:17px;margin-bottom:0}
+}
+@media(max-width:460px){
+ header{gap:4px;padding-inline:5px}
+ #heading{min-width:0}h1{font-size:13px}#count{font-size:8px;letter-spacing:.3px}
+ #money{font-size:13px}#income{font-size:10px}
+ header button{min-width:33px;padding:0 6px}
+ #pcBtn{font-size:12px}
+ #rail{width:44px}
+ #shortcuts button{--size:31px}
+ #nodes .name{font-size:11px;white-space:normal;width:118px}
+}

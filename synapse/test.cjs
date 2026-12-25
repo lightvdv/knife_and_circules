@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
 const bundle=read('index.html')
-for(const f of ['style.css','app.js','model.js'])assert.ok(bundle.includes(read(f)))
+for(const f of ['style.css','app.js','model.js','panels.js'])assert.ok(bundle.includes(read(f)))
 function test(){
  const state=fresh()
  for(const [i,c] of cases.entries()){
@@ -11,9 +11,15 @@ function test(){
   assert.equal(tick(p,c,empty,120),0)
   p.edges=[...c.auto]
   const auto=evaluate(c,p)
-  assert.ok(auto.running&&auto.stars===1)
+  assert.ok(auto.running&&auto.stars<3)
+  assert.equal(auto.active.size,5)
+  for(let node=1;node<=4;node++){
+   const upgraded=blank()
+   upgraded.levels[node]++
+   assert.ok(evaluate(c,upgraded,c.auto).speed>auto.speed)
+  }
   assert.ok(tick(p,c,auto,180,()=>0)>0)
-  assert.equal(p.best,1)
+  assert.equal(p.best,auto.stars)
   p.edges=[...c.good]
   const best=evaluate(c,p)
   assert.equal(best.accuracy,99)
@@ -25,5 +31,13 @@ function test(){
   assert.deepEqual(withWire(['12'],2,1),['21'])
   console.log(c.title,auto.accuracy,best.accuracy)
  }
+ const all=simulate(state)
+ assert.equal(all.count,6)
+ assert.equal(all.spare,4)
+ assert.equal(all.income,all.flows.reduce((v,f)=>v+f.income,0))
+ for(const part of Object.keys(parts))assert.ok(simulate({...state,[part]:1}).income>all.income)
+ assert.equal(simulate(state,[]).count,5)
+ assert.equal(simulate({...state,index:3}).income,all.income)
+ assert.equal(simulate({...state,ram:2}).spare,0)
 }
 vm.runInNewContext(read('model.js')+'\n('+test+')()',{assert,console})
