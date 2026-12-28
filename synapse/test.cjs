@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
 const bundle=read('index.html')
-for(const f of ['computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
+for(const f of ['lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
 function test(){
  const state=fresh()
  assert.equal(unlocked(state),2)
@@ -61,4 +61,32 @@ function test(){
  assert.equal(simulate(state).flows[0].speed,all.flows[0].speed)
  assert.ok(simulate({...state,ram:1}).income>simulate(state).income)
 }
-vm.runInNewContext(read('model.js')+'\n('+test+')()',{assert,console})
+vm.runInNewContext(read('lab.js')+'\n'+read('model.js')+'\n('+test+')()',{assert,console})
+function testLab(){
+ const state=fresh()
+ assert.equal(state.stage,2)
+ assert.equal(unlocked(state),6)
+ for(const [i,c] of cases.entries()){
+  const p=state.projects[i]
+  const l=evaluate(c,p,c.auto),r=evaluate(c,p,['01','14','43']),both=evaluate(c,p,c.good)
+  assert.ok(l.running&&r.running&&both.running)
+  assert.notEqual(l.skills[0],r.skills[0])
+  assert.ok(l.speed>both.speed&&both.accuracy>l.accuracy)
+  assert.ok(!evaluate(c,p,['03']).running)
+ }
+ const p=state.projects[0]
+ p.edges=cases[0].auto
+ const f=simulate(state).flows[0]
+ researchHits(state,0,f,40)
+ assert.equal(state.xp[1],0)
+ state.benches=[0,1,2]
+ researchHits(state,0,f,20)
+ assert.equal(state.xp[1],20)
+ assert.ok(simulate(state).flows[0].speed>f.speed)
+ assert.equal(state.news.length,1)
+ researchHits(state,0,evaluate(cases[0],p,cases[0].good),8)
+ assert.equal(state.xp[2],4)
+ assert.equal(state.xp[1],24)
+ assert.ok(labStatus(state).fear>5)
+}
+vm.runInNewContext(read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})

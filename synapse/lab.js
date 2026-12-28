@@ -1,0 +1,124 @@
+// Stage two shares the editor but has its own portfolio and research ledger.
+const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
+const traits=[
+ ['Интеллект','#c8a0ff','ИИ предложил новый алгоритм обучения.'],
+ ['Взаимодействие','#62edcb','Врачи и инженеры пригласили ИИ в свои команды.'],
+ ['Автономность','#ffb779','Самостоятельные решения ИИ вызвали общественные споры.'],
+ ['Управление','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
+]
+const research=[
+ ['Хирургия','Снимок пациента','Найти цель','Помочь врачу','Вести робота','Проверить шов',1,2,18],
+ ['Умный склад','Камера склада','Найти груз','Изучить спрос','Вести погрузчик','Проверить груз',0,3,16],
+ ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
+ ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
+ ['Энергосеть','Показания сети','Найти пик','Управлять сетью','Изучить пики','Сверить баланс',3,0,24],
+ ['Робототехника','Камера дрона','Найти путь','Вести группу','Лететь самому','Проверить цель',3,2,25]
+].map(([title,source,start,a,b,end,x,y,price])=>({
+ title,source,price,need:0,paths:[x,y],
+ ops:[[start,6],[a,[7,8,3,5][x]],[end,2],[b,[7,8,3,5][y]]],
+ good:['01','12','23','14','43'],auto:['01','12','23'],
+ hint:'Проведите от картинки к «'+start+'» или нажмите «Выбрать путь».'
+}))
+function labFlow(task,project,edges){
+ const active=new Set([0])
+ for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
+ const valid=edges.filter(e=>task.good.includes(e)&&active.has(+e[0]))
+ const branches=[2,4].filter(i=>['01','1'+i,i+'3'].every(e=>valid.includes(e)))
+ const running=branches.length>0
+ const skills=branches.map(i=>task.paths[i===2?0:1])
+ const excess=edges.length-(running?1+2*branches.length:valid.length)
+ const levels=[1,3,...branches].reduce((sum,i)=>sum+project.levels[i]-1,0)
+ const accuracy=running?Math.max(30,(branches.length===2?99:92)-excess*6):0
+ const speed=running?(30+levels*4)*(branches.length===2?.8:1)*.94**excess:0
+ return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*task.price/100)}
+}
+function researchHits(state,index,f,hits){
+ if(!hits||!state.benches.includes(index))return
+ for(const id of f.skills){
+  const before=state.xp[id],after=before+hits/f.skills.length
+  state.xp[id]=after
+  if(before<20&&after>=20)state.news.unshift(id)
+ }
+}
+function labStatus(state){
+ const [mind,people,auto,control]=state.xp
+ const trust=Math.min(100,Math.round(30+people*.65+mind*.18))
+ const fear=Math.min(100,Math.round(5+auto*.55+control*.25))
+ const paths=['Исследователь','Партнёр','Независимый ИИ','Координатор']
+ const order=[0,1,2,3].sort((a,b)=>state.xp[b]-state.xp[a])
+ const pair=order.slice(0,2).sort().join('')
+ const future={'01':'Симбиоз','02':'Независимость','03':'Технократия','12':'Советник','13':'Утопия','23':fear>trust?'Доминирование':'Опекун'}
+ return {trust,fear,path:!state.xp[order[0]]?'Нет специализации':state.xp[order[1]]>=20?future[pair]:paths[order[0]]}
+}
+function skillsText(f){
+ return f.skills.map(i=>traits[i][0]).join(' + ')
+}
+
+function initLab(){
+ document.body.classList.add('lab')
+ $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
+ $('pcBtn').textContent='✦ ИИ'
+ $('pcBtn').setAttribute('aria-label','Развитие ИИ и стенды')
+ $('pcBtn').onclick=profile
+ $('auto').innerHTML='Выбрать путь<small>Собрать сеть</small>'
+ $('auto').onclick=pickPath
+ $('drawer').querySelector('strong').textContent='Проекты'
+ $('drawer').querySelector('p').textContent='Три стенда дают опыт. Все работающие сети приносят деньги. Управление стендами — в «✦ ИИ».'
+}
+function pickPath(){
+ show(task.title,'<p>Выберите, чему учится ИИ. Схема изменится, купленные уровни сохранятся.</p>'+
+ task.paths.map((id,i)=>'<button id="path'+i+'">'+names(i?4:2)+'<small style="color:'+traits[id][1]+'">'+traits[id][0]+' · '+['доверие ↑','доверие ↑↑','страх ↑↑','страх ↑'][id]+'</small></button>').join('')+
+ '<p>Можно собрать обе ветви вручную. Точность вырастет, скорость снизится, опыт разделится поровну.</p>')
+ for(const i of [0,1])$('path'+i).onclick=()=>{
+  dialog.close()
+  edit(i?['01','14','43']:['01','12','23'])
+ }
+}
+function labHint(){
+ if(!project.edges.length)return task.hint
+ if(!flow.running){
+  if(!project.edges.includes('01'))return 'Соедините источник с «'+names(1)+'».'
+  const next=[2,4].find(i=>project.edges.includes('1'+i))
+  return next?'От «'+names(next)+'» к «'+names(3)+'».':'От «'+names(1)+'» к «'+names(2)+'» или «'+names(4)+'».'
+ }
+ if(!s.benches.includes(s.index))return 'Только доход · Выделите стенд через «✦ ИИ».'
+ return '✦ '+flow.skills.map(id=>traits[id][0]+' '+Math.floor(s.xp[id])).join(' + ')
+}
+function updateProfile(){
+ const {path,trust,fear}=labStatus(s)
+ $('future').textContent=path
+ const stars=$('constellation')
+ const points=[[55,21],[110,8],[178,26],[250,11],[308,28],[270,45],[203,49],[138,39],[84,53],[22,42],[145,12],[226,34]]
+ const signature=s.xp.map(v=>v>=20?3:v>=10?2:v>0?1:0).join('')
+ if(stars.dataset.signature!==signature){
+  stars.dataset.signature=signature
+  stars.innerHTML=traits.map(([,color],id)=>{
+   const count=Math.min(3,Math.floor(s.xp[id]/10)+1)
+   const group=points.slice(id*3,id*3+count)
+   return '<polyline points="'+group.map(pt=>pt.join(',')).join(' ')+'" stroke="'+color+'" opacity=".45" fill="none"/>'+group.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="'+(s.xp[id]?2.6:1.2)+'" fill="'+color+'"/>').join('')
+  }).join('')
+ }
+ $('society').textContent='Доверие '+trust+'% · Страх '+fear+'%'
+ traits.forEach(([name],i)=>{
+  const xp=s.xp[i]
+  $('xp'+i).textContent=Math.floor(xp)+(xp>=20?' · +15%':' / 20')
+  $('xpBar'+i).style.width=Math.min(100,xp*5)+'%'
+ })
+ $('news').textContent=s.news.length?traits[s.news[0]][2]:'За 20 очков направление ускорит свои сети на 15%.'
+}
+function profile(){
+ const active=s.benches.includes(s.index),full=s.benches.length>=3
+ show('Развитие ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
+ ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}">${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span></div>`).join('')}
+ <p id="news"></p>
+ <strong>Стенды · ${s.benches.length}/3</strong>
+ <p>На стенде верный ответ даёт 1 очко опыта. Без стенда сеть продолжает зарабатывать.</p>
+ ${s.benches.map(i=>`<button data-slot="${i}">${cases[i].title} · снять<small>${skillsText(simulation.flows[i])}</small></button>`).join('')}
+ ${!active&&flow.running?`<button id="assign" class="current" ${full?'disabled':''}>${full?'Освободите стенд':'На стенд · '+task.title}</button>`:''}
+ <button id="hardware">Улучшить оборудование</button></section>`)
+ updateProfile()
+ function change(slots){s.benches=slots;refresh();save();profile()}
+ for(const el of $('profile').querySelectorAll('[data-slot]'))el.onclick=()=>change(s.benches.filter(i=>i!==Number(el.dataset.slot)))
+ if($('assign'))$('assign').onclick=()=>change([...s.benches,s.index])
+ $('hardware').onclick=()=>shop()
+}

@@ -49,7 +49,7 @@ function drawSample(canvas,index,p,n){
  rect(left-1,0,span+2,184,night)
  light(165,88,208,ink+'29')
  // Thin signal traces carry the audio and document scenes into the margins.
- if([1,2,4,6].includes(index))for(const dir of [-1,1]){
+ if(!lab&&[1,2,4,6].includes(index))for(const dir of [-1,1]){
   const y=[0,86,92,0,55,0,83][index]
   for(let j=0;j*6<span/2-176;j++){
    const x=180+dir*(178+j*6)
@@ -57,7 +57,92 @@ function drawSample(canvas,index,p,n){
    line(x,y-h,x,y+h,ink+'68',2)
   }
  }
- switch(index){
+ switch(lab?index+10:index){
+  case 10:{
+   // Vital signs and a registered surgical target.
+   for(let i=-10;i<12;i++)line(180+i*20,8,180+i*20,175,'#184455')
+   for(let i=0;i<9;i++)line(-20,i*20,380,i*20,'#184455')
+   for(let i=0;i<3;i++){
+    c.beginPath();c.ellipse(180,90,60+i*8,55+i*5,0,0,Math.PI*2)
+    c.strokeStyle='#52849c';c.lineWidth=2;c.stroke()
+   }
+   for(const d of [-1,1]){
+    c.beginPath();c.ellipse(180+d*29,86,22,40,d*.24,0,Math.PI*2)
+    c.fillStyle='#11263a';c.fill();c.strokeStyle='#8be5ef';c.stroke()
+   }
+   const x=207+3*Math.sin(angle)
+   light(x,84,30,'#ff7b82bb');circle(x,84,6,'#ff9f9f');target(x,84,38,36)
+   const y=87+65*Math.sin(angle)
+   line(100,y,260,y,ink,2)
+   for(const u of [0,272]){
+    let last=92
+    for(let i=1;i<88;i++){
+     const z=i-45+10*Math.sin(angle),v=92+5*Math.sin(z*.22)+Math.sin(z*.45)*Math.exp(-z*z/92)*39
+     line(u+i-1,last,u+i,v,ink,2);last=v
+    }
+   }
+   break
+  }
+  case 11:{
+   for(let i=0;i<5;i++)for(const y of [20,117]){
+    const x=12+i*70
+    rect(x,y,57,45,'#284763',3)
+    for(let j=0;j<3;j++)rect(x+4+j*17,y+6,14,32,'#cc9564',2)
+   }
+   line(0,91,360,91,'#5e719a',3)
+   const x=180-142*Math.cos(angle)
+   rect(x-30,70,60,42,'#45a6bb',9);rect(x-18,74,36,34,'#e6b77b',3)
+   rect(x-3,74,6,34,'#fae3ac');target(x,91,70,48)
+   light(x,91,50,'#88edff66')
+   break
+  }
+  case 12:{
+   for(let i=0;i<3;i++){
+    const x=88+(i%2)*78,y=18+50*i
+    rect(x,y,118,40,i%2?'#285686':'#23505d',13)
+    for(let j=0;j<3;j++)circle(x+42+j*17,y+20+4*Math.sin(angle*2-j+i),4,white)
+   }
+   for(let j=0;j<22;j++){
+    const h=3+Math.abs(Math.sin(j*.4+angle))*17
+    line(225+j*4,137-h,225+j*4,137+h,ink,2)
+   }
+   break
+  }
+  case 13:{
+   rect(40,8,280,162,'#0a1227',10)
+   for(let i=0;i<3;i++)circle(57+i*12,21,3,['#ff8282','#ffe485','#6cffbe'][i])
+   for(let j=0;j<8;j++){
+    const y=39+j*16,x=58+(j%4)*9
+    rect(x,y,29,6,'#bb96ff',2);rect(x+35,y,65+(j*41)%74,6,j===4?'#ff9587':'#4997ab',2)
+   }
+   target(173,106,232,17);scan(58,97,228,17,.5-.5*Math.cos(angle))
+   break
+  }
+  case 14:{
+   const hubs=[[36,125],[94,43],[166,116],[235,31],[325,99],[270,145]]
+   for(let i=0;i<hubs.length;i++){
+    const [x,y]=hubs[i],[a,b]=hubs[(i+1)%hubs.length]
+    line(x,y,a,b,'#5494aa',3)
+    const u=(p+i*.31)%1
+    circle(x+(a-x)*u,y+(b-y)*u,4,white)
+    light(x,y,36,ink+'99');rect(x-12,y-12,24,24,night,4)
+    line(x-4,y+6,x-4,y-3,ink,3);line(x+3,y+6,x+3,y-7,ink,3)
+   }
+   break
+  }
+  case 15:{
+   for(let j=0;j<9;j++)line(0,11+j*20,360,11+j*20,'#244964')
+   for(let j=0;j<18;j++)line(j*20,0,j*20,184,'#244964')
+   const x=180+94*Math.sin(angle),y=89+32*Math.sin(2*angle)
+   for(const a of [-1,1])for(const b of [-1,1]){
+    const u=x+a*29,v=y+b*22
+    line(x,y,u,v,'#81b5cb',6);circle(u,v,15,'#477387')
+    line(u-12*Math.cos(angle*7),v-12*Math.sin(angle*7),u+12*Math.cos(angle*7),v+12*Math.sin(angle*7),ink,4)
+   }
+   rect(x-13,y-22,26,44,'#d7f1ff',8);circle(x,y+9,7,night);target(x,y,105,88)
+   break
+  }
+
   case 0:{
    // Night skyline and moving reflections on wet asphalt.
    const sky=c.createLinearGradient(0,0,0,74)

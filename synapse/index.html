@@ -186,11 +186,27 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
  #actions button{font-size:11px;padding-inline:4px}
  #actions small{font-size:8px}
 }
+#labStage{font-size:10px;color:#9fdbff;font-weight:700}
+.lab #pcBtn{background:linear-gradient(120deg,#bb9aff,#8eefff)}
+.lab #shortcuts .studying:after{content:'✦';position:absolute;color:#ffda87;right:1px;top:0;text-shadow:0 0 4px #000}
+#profile .trait{margin-top:10px;font-size:14px}
+#profile .trait b{float:right}
+#profile .track{height:5px}
+#profile .track i{transform:none;background:currentColor}
+#future{color:#91ffdc;font-size:21px;font-weight:700}
+#profile p{margin:9px 0;font-size:12px}
+#society{font-size:13px}
+#contents #dev{margin-top:12px}
+.lab #tip{color:#a8eaff}
+#profile{position:relative}
+#constellation{position:absolute;inset:0;width:100%;height:52px;pointer-events:none;opacity:.75;mask-image:linear-gradient(90deg,#0002,#0004 50%,#000)}
+#constellation circle{filter:drop-shadow(0 0 3px #bef)}
+#profile #future,#profile #society{position:relative;z-index:1;text-shadow:0 0 6px #071226}
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.10.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.11.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -375,8 +391,133 @@ function computerArt(){
  </svg>`
 }
 
+// Stage two shares the editor but has its own portfolio and research ledger.
+const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
+const traits=[
+ ['Интеллект','#c8a0ff','ИИ предложил новый алгоритм обучения.'],
+ ['Взаимодействие','#62edcb','Врачи и инженеры пригласили ИИ в свои команды.'],
+ ['Автономность','#ffb779','Самостоятельные решения ИИ вызвали общественные споры.'],
+ ['Управление','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
+]
+const research=[
+ ['Хирургия','Снимок пациента','Найти цель','Помочь врачу','Вести робота','Проверить шов',1,2,18],
+ ['Умный склад','Камера склада','Найти груз','Изучить спрос','Вести погрузчик','Проверить груз',0,3,16],
+ ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
+ ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
+ ['Энергосеть','Показания сети','Найти пик','Управлять сетью','Изучить пики','Сверить баланс',3,0,24],
+ ['Робототехника','Камера дрона','Найти путь','Вести группу','Лететь самому','Проверить цель',3,2,25]
+].map(([title,source,start,a,b,end,x,y,price])=>({
+ title,source,price,need:0,paths:[x,y],
+ ops:[[start,6],[a,[7,8,3,5][x]],[end,2],[b,[7,8,3,5][y]]],
+ good:['01','12','23','14','43'],auto:['01','12','23'],
+ hint:'Проведите от картинки к «'+start+'» или нажмите «Выбрать путь».'
+}))
+function labFlow(task,project,edges){
+ const active=new Set([0])
+ for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
+ const valid=edges.filter(e=>task.good.includes(e)&&active.has(+e[0]))
+ const branches=[2,4].filter(i=>['01','1'+i,i+'3'].every(e=>valid.includes(e)))
+ const running=branches.length>0
+ const skills=branches.map(i=>task.paths[i===2?0:1])
+ const excess=edges.length-(running?1+2*branches.length:valid.length)
+ const levels=[1,3,...branches].reduce((sum,i)=>sum+project.levels[i]-1,0)
+ const accuracy=running?Math.max(30,(branches.length===2?99:92)-excess*6):0
+ const speed=running?(30+levels*4)*(branches.length===2?.8:1)*.94**excess:0
+ return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*task.price/100)}
+}
+function researchHits(state,index,f,hits){
+ if(!hits||!state.benches.includes(index))return
+ for(const id of f.skills){
+  const before=state.xp[id],after=before+hits/f.skills.length
+  state.xp[id]=after
+  if(before<20&&after>=20)state.news.unshift(id)
+ }
+}
+function labStatus(state){
+ const [mind,people,auto,control]=state.xp
+ const trust=Math.min(100,Math.round(30+people*.65+mind*.18))
+ const fear=Math.min(100,Math.round(5+auto*.55+control*.25))
+ const paths=['Исследователь','Партнёр','Независимый ИИ','Координатор']
+ const order=[0,1,2,3].sort((a,b)=>state.xp[b]-state.xp[a])
+ const pair=order.slice(0,2).sort().join('')
+ const future={'01':'Симбиоз','02':'Независимость','03':'Технократия','12':'Советник','13':'Утопия','23':fear>trust?'Доминирование':'Опекун'}
+ return {trust,fear,path:!state.xp[order[0]]?'Нет специализации':state.xp[order[1]]>=20?future[pair]:paths[order[0]]}
+}
+function skillsText(f){
+ return f.skills.map(i=>traits[i][0]).join(' + ')
+}
+
+function initLab(){
+ document.body.classList.add('lab')
+ $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
+ $('pcBtn').textContent='✦ ИИ'
+ $('pcBtn').setAttribute('aria-label','Развитие ИИ и стенды')
+ $('pcBtn').onclick=profile
+ $('auto').innerHTML='Выбрать путь<small>Собрать сеть</small>'
+ $('auto').onclick=pickPath
+ $('drawer').querySelector('strong').textContent='Проекты'
+ $('drawer').querySelector('p').textContent='Три стенда дают опыт. Все работающие сети приносят деньги. Управление стендами — в «✦ ИИ».'
+}
+function pickPath(){
+ show(task.title,'<p>Выберите, чему учится ИИ. Схема изменится, купленные уровни сохранятся.</p>'+
+ task.paths.map((id,i)=>'<button id="path'+i+'">'+names(i?4:2)+'<small style="color:'+traits[id][1]+'">'+traits[id][0]+' · '+['доверие ↑','доверие ↑↑','страх ↑↑','страх ↑'][id]+'</small></button>').join('')+
+ '<p>Можно собрать обе ветви вручную. Точность вырастет, скорость снизится, опыт разделится поровну.</p>')
+ for(const i of [0,1])$('path'+i).onclick=()=>{
+  dialog.close()
+  edit(i?['01','14','43']:['01','12','23'])
+ }
+}
+function labHint(){
+ if(!project.edges.length)return task.hint
+ if(!flow.running){
+  if(!project.edges.includes('01'))return 'Соедините источник с «'+names(1)+'».'
+  const next=[2,4].find(i=>project.edges.includes('1'+i))
+  return next?'От «'+names(next)+'» к «'+names(3)+'».':'От «'+names(1)+'» к «'+names(2)+'» или «'+names(4)+'».'
+ }
+ if(!s.benches.includes(s.index))return 'Только доход · Выделите стенд через «✦ ИИ».'
+ return '✦ '+flow.skills.map(id=>traits[id][0]+' '+Math.floor(s.xp[id])).join(' + ')
+}
+function updateProfile(){
+ const {path,trust,fear}=labStatus(s)
+ $('future').textContent=path
+ const stars=$('constellation')
+ const points=[[55,21],[110,8],[178,26],[250,11],[308,28],[270,45],[203,49],[138,39],[84,53],[22,42],[145,12],[226,34]]
+ const signature=s.xp.map(v=>v>=20?3:v>=10?2:v>0?1:0).join('')
+ if(stars.dataset.signature!==signature){
+  stars.dataset.signature=signature
+  stars.innerHTML=traits.map(([,color],id)=>{
+   const count=Math.min(3,Math.floor(s.xp[id]/10)+1)
+   const group=points.slice(id*3,id*3+count)
+   return '<polyline points="'+group.map(pt=>pt.join(',')).join(' ')+'" stroke="'+color+'" opacity=".45" fill="none"/>'+group.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="'+(s.xp[id]?2.6:1.2)+'" fill="'+color+'"/>').join('')
+  }).join('')
+ }
+ $('society').textContent='Доверие '+trust+'% · Страх '+fear+'%'
+ traits.forEach(([name],i)=>{
+  const xp=s.xp[i]
+  $('xp'+i).textContent=Math.floor(xp)+(xp>=20?' · +15%':' / 20')
+  $('xpBar'+i).style.width=Math.min(100,xp*5)+'%'
+ })
+ $('news').textContent=s.news.length?traits[s.news[0]][2]:'За 20 очков направление ускорит свои сети на 15%.'
+}
+function profile(){
+ const active=s.benches.includes(s.index),full=s.benches.length>=3
+ show('Развитие ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
+ ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}">${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span></div>`).join('')}
+ <p id="news"></p>
+ <strong>Стенды · ${s.benches.length}/3</strong>
+ <p>На стенде верный ответ даёт 1 очко опыта. Без стенда сеть продолжает зарабатывать.</p>
+ ${s.benches.map(i=>`<button data-slot="${i}">${cases[i].title} · снять<small>${skillsText(simulation.flows[i])}</small></button>`).join('')}
+ ${!active&&flow.running?`<button id="assign" class="current" ${full?'disabled':''}>${full?'Освободите стенд':'На стенд · '+task.title}</button>`:''}
+ <button id="hardware">Улучшить оборудование</button></section>`)
+ updateProfile()
+ function change(slots){s.benches=slots;refresh();save();profile()}
+ for(const el of $('profile').querySelectorAll('[data-slot]'))el.onclick=()=>change(s.benches.filter(i=>i!==Number(el.dataset.slot)))
+ if($('assign'))$('assign').onclick=()=>change([...s.benches,s.index])
+ $('hardware').onclick=()=>shop()
+}
+
 // IDs 0..4 are local to a single assignment. Each pair describes a useful handoff.
-const cases=[
+const cases=lab?research:[
  ['Прочитать номер авто','Снимок номера','А 487 КТ',0,5,
   [['Убрать блики',6],['Выделить знаки',8],['Прочитать знаки',9],['Проверить формат',2]],
   ['01','02','12','23','34'],['01','12','23','34'],'Проведите от снимка номера к «Прочитать знаки».'],
@@ -409,8 +550,9 @@ const cases=[
   ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
-function fresh(){return {stage:1,gpu:0,cpu:0,ram:0,index:0,cash:0,projects:cases.map(blank),sound:true}}
+function fresh(){return {...(lab?{xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(blank),sound:true}}
 function evaluate(task,project,edges=project.edges){
+ if(task.paths)return labFlow(task,project,edges)
  const active=new Set([0])
  for(let i=1;i<=4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const useful=task.good.filter(e=>edges.includes(e)&&active.has(+e[0]))
@@ -442,6 +584,7 @@ function simulate(state,edges=state.projects[state.index].edges){
  const factor=1+state.ram*.12
  for(const [i,f] of flows.entries()){
   f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
+  if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=20).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
  }
  return {flows,count,income:flows.reduce((sum,f)=>sum+f.income,0)}
@@ -540,7 +683,7 @@ function drawSample(canvas,index,p,n){
  rect(left-1,0,span+2,184,night)
  light(165,88,208,ink+'29')
  // Thin signal traces carry the audio and document scenes into the margins.
- if([1,2,4,6].includes(index))for(const dir of [-1,1]){
+ if(!lab&&[1,2,4,6].includes(index))for(const dir of [-1,1]){
   const y=[0,86,92,0,55,0,83][index]
   for(let j=0;j*6<span/2-176;j++){
    const x=180+dir*(178+j*6)
@@ -548,7 +691,92 @@ function drawSample(canvas,index,p,n){
    line(x,y-h,x,y+h,ink+'68',2)
   }
  }
- switch(index){
+ switch(lab?index+10:index){
+  case 10:{
+   // Vital signs and a registered surgical target.
+   for(let i=-10;i<12;i++)line(180+i*20,8,180+i*20,175,'#184455')
+   for(let i=0;i<9;i++)line(-20,i*20,380,i*20,'#184455')
+   for(let i=0;i<3;i++){
+    c.beginPath();c.ellipse(180,90,60+i*8,55+i*5,0,0,Math.PI*2)
+    c.strokeStyle='#52849c';c.lineWidth=2;c.stroke()
+   }
+   for(const d of [-1,1]){
+    c.beginPath();c.ellipse(180+d*29,86,22,40,d*.24,0,Math.PI*2)
+    c.fillStyle='#11263a';c.fill();c.strokeStyle='#8be5ef';c.stroke()
+   }
+   const x=207+3*Math.sin(angle)
+   light(x,84,30,'#ff7b82bb');circle(x,84,6,'#ff9f9f');target(x,84,38,36)
+   const y=87+65*Math.sin(angle)
+   line(100,y,260,y,ink,2)
+   for(const u of [0,272]){
+    let last=92
+    for(let i=1;i<88;i++){
+     const z=i-45+10*Math.sin(angle),v=92+5*Math.sin(z*.22)+Math.sin(z*.45)*Math.exp(-z*z/92)*39
+     line(u+i-1,last,u+i,v,ink,2);last=v
+    }
+   }
+   break
+  }
+  case 11:{
+   for(let i=0;i<5;i++)for(const y of [20,117]){
+    const x=12+i*70
+    rect(x,y,57,45,'#284763',3)
+    for(let j=0;j<3;j++)rect(x+4+j*17,y+6,14,32,'#cc9564',2)
+   }
+   line(0,91,360,91,'#5e719a',3)
+   const x=180-142*Math.cos(angle)
+   rect(x-30,70,60,42,'#45a6bb',9);rect(x-18,74,36,34,'#e6b77b',3)
+   rect(x-3,74,6,34,'#fae3ac');target(x,91,70,48)
+   light(x,91,50,'#88edff66')
+   break
+  }
+  case 12:{
+   for(let i=0;i<3;i++){
+    const x=88+(i%2)*78,y=18+50*i
+    rect(x,y,118,40,i%2?'#285686':'#23505d',13)
+    for(let j=0;j<3;j++)circle(x+42+j*17,y+20+4*Math.sin(angle*2-j+i),4,white)
+   }
+   for(let j=0;j<22;j++){
+    const h=3+Math.abs(Math.sin(j*.4+angle))*17
+    line(225+j*4,137-h,225+j*4,137+h,ink,2)
+   }
+   break
+  }
+  case 13:{
+   rect(40,8,280,162,'#0a1227',10)
+   for(let i=0;i<3;i++)circle(57+i*12,21,3,['#ff8282','#ffe485','#6cffbe'][i])
+   for(let j=0;j<8;j++){
+    const y=39+j*16,x=58+(j%4)*9
+    rect(x,y,29,6,'#bb96ff',2);rect(x+35,y,65+(j*41)%74,6,j===4?'#ff9587':'#4997ab',2)
+   }
+   target(173,106,232,17);scan(58,97,228,17,.5-.5*Math.cos(angle))
+   break
+  }
+  case 14:{
+   const hubs=[[36,125],[94,43],[166,116],[235,31],[325,99],[270,145]]
+   for(let i=0;i<hubs.length;i++){
+    const [x,y]=hubs[i],[a,b]=hubs[(i+1)%hubs.length]
+    line(x,y,a,b,'#5494aa',3)
+    const u=(p+i*.31)%1
+    circle(x+(a-x)*u,y+(b-y)*u,4,white)
+    light(x,y,36,ink+'99');rect(x-12,y-12,24,24,night,4)
+    line(x-4,y+6,x-4,y-3,ink,3);line(x+3,y+6,x+3,y-7,ink,3)
+   }
+   break
+  }
+  case 15:{
+   for(let j=0;j<9;j++)line(0,11+j*20,360,11+j*20,'#244964')
+   for(let j=0;j<18;j++)line(j*20,0,j*20,184,'#244964')
+   const x=180+94*Math.sin(angle),y=89+32*Math.sin(2*angle)
+   for(const a of [-1,1])for(const b of [-1,1]){
+    const u=x+a*29,v=y+b*22
+    line(x,y,u,v,'#81b5cb',6);circle(u,v,15,'#477387')
+    line(u-12*Math.cos(angle*7),v-12*Math.sin(angle*7),u+12*Math.cos(angle*7),v+12*Math.sin(angle*7),ink,4)
+   }
+   rect(x-13,y-22,26,44,'#d7f1ff',8);circle(x,y+9,7,night);target(x,y,105,88)
+   break
+  }
+
   case 0:{
    // Night skyline and moving reflections on wet asphalt.
    const sky=c.createLinearGradient(0,0,0,74)
@@ -1134,6 +1362,11 @@ const symbols=[
  'M7 16H5a4 4 0 0 1 0-8 7 7 0 0 1 14 1 4 4 0 0 1 0 7h-2M13 11l-4 6h5l-4 5',
  'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M5 12C-9 24 27 10 22 7Q21 6 18 7'
 ]
+if(lab)symbols.splice(0,6,
+ 'M8 3h8v5h5v8h-5v5H8v-5H3V8h5Z',symbols[5],
+ 'M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z',
+ 'M7 6l-5 6 5 6m10-12 5 6-5 6M14 3l-4 18',
+ 'M14 2 4 14h7l-1 8 10-13h-7Z',symbols[4])
 const glyph=i=>'<svg viewBox="0 0 24 24"><path d="'+symbols[i]+'"/></svg>'
 let lastScene=0
 const cameraTimes=cases.map(()=>0)
@@ -1221,12 +1454,17 @@ function flashError(i){
  $('job'+i).animate([{color:'#ff556c'},{color:'#ff556c',offset:.4},{color:'#53e7a9'}],320)
 }
 function updatePanels(){
+ if(lab){
+  if(selected===null)$('tip').textContent=labHint()
+  if(dialog.open&&$('profile'))updateProfile()
+ }
  const {targets,cost,next}=upgradePlan(project,flow,s.cash)
  $('boost').disabled=!targets.length
  $('boostCost').textContent=cost?'×'+targets.length+' · '+cash(cost):!flow.running?'Нет сети':next?'От '+cash(next):'Максимум'
  simulation.flows.forEach((f,i)=>{
   const job=$('job'+i),p=s.projects[i],card=$('card'+i)
   const locked=i>=unlocked(s)
+  job.classList.toggle('studying',lab&&s.benches.includes(i))
   job.classList.toggle('locked',locked)
   job.classList.toggle('live',f.running)
   job.classList.toggle('current',s.index===i)
@@ -1239,6 +1477,7 @@ function updatePanels(){
    const rate=f.speed.toFixed(1).replace('.',',')
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
+   if(lab&&f.running)card.querySelector('small').textContent+=' · '+(s.benches.includes(i)?'✦ '+skillsText(f):'Только доход')
   }
  })
  if(dialog.open&&$('pc'))updateShop()
@@ -1273,9 +1512,13 @@ function shop(k='gpu'){
 
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.10.0'
-try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+const key=lab?'synapse.lab.1':'synapse.v0.10.0'
+try{
+ s=JSON.parse(localStorage.getItem(key))||s
+ const sound=localStorage.getItem('synapse.sound')
+ if(sound!==null)s.sound=sound==='true'
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
 const names=i=>i?task.ops[i-1][0]:task.source
@@ -1303,7 +1546,7 @@ function openTask(index){
  selected=drag=null;$('note').hidden=true
  $('title').textContent=task.title
  $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
-  const color=['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
+  const color=lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
   const content=i?'<svg viewBox="0 0 24 24"><path d="'+art[task.ops[i-1][1]]+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
   if(!i)return '<button id="n0" class="source" aria-label="'+task.source+'">'+content+'</button>'
   return '<button id="n' +i+'" style="--c:'+color+';--offset:-'+(i*.71)+'s" aria-label="'+names(i)+'">'+dendrites(i)+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
@@ -1320,7 +1563,7 @@ function resize(){
  $('stage').style.setProperty('--band',band+'px')
  const h=H-band
  const size=Math.max(38,Math.min(74,wide?h*.34:h*.18,W*.16))
- const layout=wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
+ const layout=lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
  coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*W,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
@@ -1391,21 +1634,34 @@ function hint(){
  placeRaise()
  const el=$('tip')
  if(selected!==null){
+  if(lab&&(selected===2||selected===4)){
+   const id=task.paths[selected===2?0:1]
+   el.textContent=traits[id][0]+' · '+names(selected)+' → '+names(3)
+   return
+  }
   if(!selected){el.textContent='Теперь коснитесь нужной операции.';return}
   el.textContent=names(selected)+' · '+(project.levels[selected]===3?'максимум':'ур. '+project.levels[selected])+' · Выберите следующий узел.'
   return
  }
+ if(lab){el.textContent=labHint();return}
  const missing=task.good.find(e=>!project.edges.includes(e)&&flow.active.has(+e[0]))
  const extra=project.edges.find(e=>!task.good.includes(e))
  el.textContent=!project.edges.length?task.hint:!flow.running?'Доведите сигнал до «'+names(3)+'».':missing?'Подсказка · '+names(+missing[0])+' → '+names(+missing[1]):extra?'Проверьте лишнюю связь «'+names(+extra[0])+' → '+names(+extra[1])+'».':'Схема готова. Коснитесь нейрона, чтобы ускорить его.'
 }
 function edit(edges,remember=true){
  if(remember&&JSON.stringify(project.edges)===JSON.stringify(edges)){selected=null;refresh();return say('Такая схема уже собрана')}
+ const wasRunning=flow.running
  const old=simulation.income,log=historyLog[s.index]
  if(remember){log.push(project.edges);if(log.length>50)log.shift()}
- selected=null;project.edges=edges;refresh();save()
+ selected=null;project.edges=edges
+ if(lab){
+  const running=evaluate(task,project).running
+  if(!running)s.benches=s.benches.filter(i=>i!==s.index)
+  else if(!wasRunning&&s.benches.length<3&&!s.benches.includes(s.index))s.benches.push(s.index)
+ }
+ refresh();save()
  const gain=simulation.income-old
- say(!edges.length?'Связи сброшены':!flow.running?'Продолжите цепочку до «'+names(3)+'»':delta(gain)+' · '+flow.accuracy+'%',gain<0)
+ say(!edges.length?'Связи сброшены':!flow.running?(lab?'Связь создана':'Продолжите цепочку до «'+names(3)+'»'):delta(gain)+' · '+flow.accuracy+'%',gain<0)
  if(playing)tone(gain<0?52:74,ac.currentTime,.32,.05)
 }
 function choose(i){
@@ -1454,6 +1710,10 @@ $('board').onpointermove=e=>{
  const i=hit(p)
  if(i>0&&i!==drag.i){
   const forecast=simulate(s,withWire(project.edges,drag.i,i)),after=forecast.flows[s.index]
+  if(lab&&!after.running){
+   say(j===1?'Выберите одну из двух ветвей':j===3?'Сначала подключите ветвь':traits[task.paths[j===2?0:1]][0]+' → '+names(3))
+   return
+  }
   say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):'Затем подключите «'+names(3)+'»',forecast.income<simulation.income)
  }else $('note').hidden=true
 }
@@ -1481,7 +1741,15 @@ function menu(){
  const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
  show('Меню','<button id="restart">Начать заново</button>'+
   '<button id="audio">'+musicLabel()+'</button>'+
-  '<button id="replay">Повторить вступление</button>')
+  '<button id="replay">Повторить вступление</button>'+
+  '<button id="dev" class="current">'+(lab?'← Вернуться на ПК':'Лаборатория · уровень 2')+'<small>Режим разработчика</small></button>')
+ $('dev').onclick=()=>{
+  save()
+  const url=new URL(location.href)
+  if(lab)url.searchParams.delete('lab')
+  else url.searchParams.set('lab','1')
+  location.replace(url)
+ }
  $('restart').onclick=confirmRestart
  $('audio').onclick=()=>{
   s.sound=!s.sound
@@ -1491,7 +1759,7 @@ function menu(){
  $('replay').onclick=playFilm
 }
 function confirmRestart(){
- show('Начать заново?','<p>Все сети, улучшения и деньги этой партии будут потеряны.</p>'+
+ show('Начать заново?','<p>Только этот уровень. Все сети, улучшения и деньги этой партии будут потеряны.</p>'+
   '<button id="cancelRestart">Отмена</button><button id="confirmRestart">Начать заново</button>')
  $('cancelRestart').onclick=menu
  $('cancelRestart').focus()
@@ -1521,7 +1789,7 @@ function frame(now){
  if(film){filmFrame(now);requestAnimationFrame(frame);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
-  const old=unlocked(s)
+  const old=unlocked(s),discoveries=s.news?.length
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -1530,11 +1798,15 @@ function frame(now){
    if(done!==p.done){
     changed=true
     if(p.hits===hits)flashError(i)
+    else if(lab)researchHits(s,i,f,p.hits-hits)
    }
    $('orbit'+i).style.transform='rotate('+p.progress+'turn)'
   })
   if(changed){
-   stats();save()
+   if(lab&&s.news.length>discoveries){
+    refresh();say(traits[s.news[0]][0]+' · скорость +15%');chime()
+   }else stats()
+   save()
    if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }
  }
@@ -1542,8 +1814,9 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 initPanels()
+if(lab)initLab()
 openTask(s.index)
-if(firstScreening())playFilm()
+if(!lab&&firstScreening())playFilm()
 new ResizeObserver(resize).observe($('board'))
 requestAnimationFrame(frame)
 </script></html>

@@ -10,6 +10,11 @@ const symbols=[
  'M7 16H5a4 4 0 0 1 0-8 7 7 0 0 1 14 1 4 4 0 0 1 0 7h-2M13 11l-4 6h5l-4 5',
  'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M5 12C-9 24 27 10 22 7Q21 6 18 7'
 ]
+if(lab)symbols.splice(0,6,
+ 'M8 3h8v5h5v8h-5v5H8v-5H3V8h5Z',symbols[5],
+ 'M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z',
+ 'M7 6l-5 6 5 6m10-12 5 6-5 6M14 3l-4 18',
+ 'M14 2 4 14h7l-1 8 10-13h-7Z',symbols[4])
 const glyph=i=>'<svg viewBox="0 0 24 24"><path d="'+symbols[i]+'"/></svg>'
 let lastScene=0
 const cameraTimes=cases.map(()=>0)
@@ -97,12 +102,17 @@ function flashError(i){
  $('job'+i).animate([{color:'#ff556c'},{color:'#ff556c',offset:.4},{color:'#53e7a9'}],320)
 }
 function updatePanels(){
+ if(lab){
+  if(selected===null)$('tip').textContent=labHint()
+  if(dialog.open&&$('profile'))updateProfile()
+ }
  const {targets,cost,next}=upgradePlan(project,flow,s.cash)
  $('boost').disabled=!targets.length
  $('boostCost').textContent=cost?'×'+targets.length+' · '+cash(cost):!flow.running?'Нет сети':next?'От '+cash(next):'Максимум'
  simulation.flows.forEach((f,i)=>{
   const job=$('job'+i),p=s.projects[i],card=$('card'+i)
   const locked=i>=unlocked(s)
+  job.classList.toggle('studying',lab&&s.benches.includes(i))
   job.classList.toggle('locked',locked)
   job.classList.toggle('live',f.running)
   job.classList.toggle('current',s.index===i)
@@ -115,6 +125,7 @@ function updatePanels(){
    const rate=f.speed.toFixed(1).replace('.',',')
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
+   if(lab&&f.running)card.querySelector('small').textContent+=' · '+(s.benches.includes(i)?'✦ '+skillsText(f):'Только доход')
   }
  })
  if(dialog.open&&$('pc'))updateShop()

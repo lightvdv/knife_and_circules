@@ -1,5 +1,5 @@
 // IDs 0..4 are local to a single assignment. Each pair describes a useful handoff.
-const cases=[
+const cases=lab?research:[
  ['Прочитать номер авто','Снимок номера','А 487 КТ',0,5,
   [['Убрать блики',6],['Выделить знаки',8],['Прочитать знаки',9],['Проверить формат',2]],
   ['01','02','12','23','34'],['01','12','23','34'],'Проведите от снимка номера к «Прочитать знаки».'],
@@ -32,8 +32,9 @@ const cases=[
   ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
-function fresh(){return {stage:1,gpu:0,cpu:0,ram:0,index:0,cash:0,projects:cases.map(blank),sound:true}}
+function fresh(){return {...(lab?{xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(blank),sound:true}}
 function evaluate(task,project,edges=project.edges){
+ if(task.paths)return labFlow(task,project,edges)
  const active=new Set([0])
  for(let i=1;i<=4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const useful=task.good.filter(e=>edges.includes(e)&&active.has(+e[0]))
@@ -65,6 +66,7 @@ function simulate(state,edges=state.projects[state.index].edges){
  const factor=1+state.ram*.12
  for(const [i,f] of flows.entries()){
   f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
+  if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=20).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
  }
  return {flows,count,income:flows.reduce((sum,f)=>sum+f.income,0)}

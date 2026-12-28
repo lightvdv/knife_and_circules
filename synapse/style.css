@@ -132,3 +132,19 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
  #actions button{font-size:11px;padding-inline:4px}
  #actions small{font-size:8px}
 }
+#labStage{font-size:10px;color:#9fdbff;font-weight:700}
+.lab #pcBtn{background:linear-gradient(120deg,#bb9aff,#8eefff)}
+.lab #shortcuts .studying:after{content:'✦';position:absolute;color:#ffda87;right:1px;top:0;text-shadow:0 0 4px #000}
+#profile .trait{margin-top:10px;font-size:14px}
+#profile .trait b{float:right}
+#profile .track{height:5px}
+#profile .track i{transform:none;background:currentColor}
+#future{color:#91ffdc;font-size:21px;font-weight:700}
+#profile p{margin:9px 0;font-size:12px}
+#society{font-size:13px}
+#contents #dev{margin-top:12px}
+.lab #tip{color:#a8eaff}
+#profile{position:relative}
+#constellation{position:absolute;inset:0;width:100%;height:52px;pointer-events:none;opacity:.75;mask-image:linear-gradient(90deg,#0002,#0004 50%,#000)}
+#constellation circle{filter:drop-shadow(0 0 3px #bef)}
+#profile #future,#profile #society{position:relative;z-index:1;text-shadow:0 0 6px #071226}

@@ -1,8 +1,12 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key='synapse.v0.10.0'
-try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+const key=lab?'synapse.lab.1':'synapse.v0.10.0'
+try{
+ s=JSON.parse(localStorage.getItem(key))||s
+ const sound=localStorage.getItem('synapse.sound')
+ if(sound!==null)s.sound=sound==='true'
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
 const names=i=>i?task.ops[i-1][0]:task.source
@@ -30,7 +34,7 @@ function openTask(index){
  selected=drag=null;$('note').hidden=true
  $('title').textContent=task.title
  $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
-  const color=['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
+  const color=lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
   const content=i?'<svg viewBox="0 0 24 24"><path d="'+art[task.ops[i-1][1]]+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
   if(!i)return '<button id="n0" class="source" aria-label="'+task.source+'">'+content+'</button>'
   return '<button id="n' +i+'" style="--c:'+color+';--offset:-'+(i*.71)+'s" aria-label="'+names(i)+'">'+dendrites(i)+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
@@ -47,7 +51,7 @@ function resize(){
  $('stage').style.setProperty('--band',band+'px')
  const h=H-band
  const size=Math.max(38,Math.min(74,wide?h*.34:h*.18,W*.16))
- const layout=wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
+ const layout=lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
  coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*W,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
@@ -118,21 +122,34 @@ function hint(){
  placeRaise()
  const el=$('tip')
  if(selected!==null){
+  if(lab&&(selected===2||selected===4)){
+   const id=task.paths[selected===2?0:1]
+   el.textContent=traits[id][0]+' · '+names(selected)+' → '+names(3)
+   return
+  }
   if(!selected){el.textContent='Теперь коснитесь нужной операции.';return}
   el.textContent=names(selected)+' · '+(project.levels[selected]===3?'максимум':'ур. '+project.levels[selected])+' · Выберите следующий узел.'
   return
  }
+ if(lab){el.textContent=labHint();return}
  const missing=task.good.find(e=>!project.edges.includes(e)&&flow.active.has(+e[0]))
  const extra=project.edges.find(e=>!task.good.includes(e))
  el.textContent=!project.edges.length?task.hint:!flow.running?'Доведите сигнал до «'+names(3)+'».':missing?'Подсказка · '+names(+missing[0])+' → '+names(+missing[1]):extra?'Проверьте лишнюю связь «'+names(+extra[0])+' → '+names(+extra[1])+'».':'Схема готова. Коснитесь нейрона, чтобы ускорить его.'
 }
 function edit(edges,remember=true){
  if(remember&&JSON.stringify(project.edges)===JSON.stringify(edges)){selected=null;refresh();return say('Такая схема уже собрана')}
+ const wasRunning=flow.running
  const old=simulation.income,log=historyLog[s.index]
  if(remember){log.push(project.edges);if(log.length>50)log.shift()}
- selected=null;project.edges=edges;refresh();save()
+ selected=null;project.edges=edges
+ if(lab){
+  const running=evaluate(task,project).running
+  if(!running)s.benches=s.benches.filter(i=>i!==s.index)
+  else if(!wasRunning&&s.benches.length<3&&!s.benches.includes(s.index))s.benches.push(s.index)
+ }
+ refresh();save()
  const gain=simulation.income-old
- say(!edges.length?'Связи сброшены':!flow.running?'Продолжите цепочку до «'+names(3)+'»':delta(gain)+' · '+flow.accuracy+'%',gain<0)
+ say(!edges.length?'Связи сброшены':!flow.running?(lab?'Связь создана':'Продолжите цепочку до «'+names(3)+'»'):delta(gain)+' · '+flow.accuracy+'%',gain<0)
  if(playing)tone(gain<0?52:74,ac.currentTime,.32,.05)
 }
 function choose(i){
@@ -181,6 +198,10 @@ $('board').onpointermove=e=>{
  const i=hit(p)
  if(i>0&&i!==drag.i){
   const forecast=simulate(s,withWire(project.edges,drag.i,i)),after=forecast.flows[s.index]
+  if(lab&&!after.running){
+   say(j===1?'Выберите одну из двух ветвей':j===3?'Сначала подключите ветвь':traits[task.paths[j===2?0:1]][0]+' → '+names(3))
+   return
+  }
   say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):'Затем подключите «'+names(3)+'»',forecast.income<simulation.income)
  }else $('note').hidden=true
 }
@@ -208,7 +229,15 @@ function menu(){
  const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
  show('Меню','<button id="restart">Начать заново</button>'+
   '<button id="audio">'+musicLabel()+'</button>'+
-  '<button id="replay">Повторить вступление</button>')
+  '<button id="replay">Повторить вступление</button>'+
+  '<button id="dev" class="current">'+(lab?'← Вернуться на ПК':'Лаборатория · уровень 2')+'<small>Режим разработчика</small></button>')
+ $('dev').onclick=()=>{
+  save()
+  const url=new URL(location.href)
+  if(lab)url.searchParams.delete('lab')
+  else url.searchParams.set('lab','1')
+  location.replace(url)
+ }
  $('restart').onclick=confirmRestart
  $('audio').onclick=()=>{
   s.sound=!s.sound
@@ -218,7 +247,7 @@ function menu(){
  $('replay').onclick=playFilm
 }
 function confirmRestart(){
- show('Начать заново?','<p>Все сети, улучшения и деньги этой партии будут потеряны.</p>'+
+ show('Начать заново?','<p>Только этот уровень. Все сети, улучшения и деньги этой партии будут потеряны.</p>'+
   '<button id="cancelRestart">Отмена</button><button id="confirmRestart">Начать заново</button>')
  $('cancelRestart').onclick=menu
  $('cancelRestart').focus()
@@ -248,7 +277,7 @@ function frame(now){
  if(film){filmFrame(now);requestAnimationFrame(frame);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
-  const old=unlocked(s)
+  const old=unlocked(s),discoveries=s.news?.length
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -257,11 +286,15 @@ function frame(now){
    if(done!==p.done){
     changed=true
     if(p.hits===hits)flashError(i)
+    else if(lab)researchHits(s,i,f,p.hits-hits)
    }
    $('orbit'+i).style.transform='rotate('+p.progress+'turn)'
   })
   if(changed){
-   stats();save()
+   if(lab&&s.news.length>discoveries){
+    refresh();say(traits[s.news[0]][0]+' · скорость +15%');chime()
+   }else stats()
+   save()
    if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }
  }
@@ -269,7 +302,8 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 initPanels()
+if(lab)initLab()
 openTask(s.index)
-if(firstScreening())playFilm()
+if(!lab&&firstScreening())playFilm()
 new ResizeObserver(resize).observe($('board'))
 requestAnimationFrame(frame)
