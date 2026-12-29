@@ -93,3 +93,30 @@ function testLab(){
  assert.ok(labStatus(state).fear>5)
 }
 vm.runInNewContext(read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+function testLabRewire(){
+ const state=fresh()
+ for(const [index,task] of cases.entries()){
+  state.index=index
+  const p=state.projects[index]
+  p.levels[1]=2
+  for(const branch of [2,4]){
+   const edges=labWire(task,labWire(task,[],3,branch),branch,1)
+   setLabEdges(state,edges)
+   assert.ok(simulate(state).flows[index].running)
+   assert.deepEqual(state.benches,[index])
+   Object.assign(p,{hits:2,done:3,progress:.91,correct:true})
+   setLabEdges(state,[...edges].reverse())
+   assert.equal(p.progress,.91)
+   for(const next of [task.auto,['01','14','43'],task.auto,[],task.auto,[]]){
+    if(sameWires(p.edges,next))continue
+    Object.assign(p,{hits:2,done:3,progress:.91,correct:true})
+    setLabEdges(state,next)
+    assert.equal(p.hits+p.done+p.progress,0)
+    assert.equal(p.correct,null)
+    assert.equal(p.levels[1],2)
+    assert.equal(state.benches.length,next.length?1:0)
+   }
+  }
+ }
+}
+vm.runInNewContext(read('lab.js')+'\n'+read('model.js')+'\n('+testLabRewire+')()',{assert,location:{search:'?lab=1'},URLSearchParams})

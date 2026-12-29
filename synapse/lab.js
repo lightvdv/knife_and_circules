@@ -17,8 +17,24 @@ const research=[
  title,source,price,need:0,paths:[x,y],
  ops:[[start,6],[a,[7,8,3,5][x]],[end,2],[b,[7,8,3,5][y]]],
  good:['01','12','23','14','43'],auto:['01','12','23'],
- hint:'Проведите от картинки к «'+start+'» или нажмите «Выбрать путь».'
+ hint:'От «'+start+'» к «'+a+'» или «'+b+'».'
 }))
+// The source feeds the first operation when a branch is drawn by hand.
+function labWire(task,edges,a,b){
+ if(task.good.includes(''+b+a))[a,b]=[b,a]
+ if(a===1&&(b===2||b===4))edges=withWire(edges,0,1)
+ return withWire(edges,a,b)
+}
+function setLabEdges(state,edges){
+ const index=state.index,p=state.projects[index],task=research[index]
+ if(sameWires(p.edges,edges))return
+ const wasRunning=labFlow(task,p,p.edges).running
+ const running=labFlow(task,p,edges).running
+ // Work in progress and the last result belong to this wiring only.
+ Object.assign(p,blank(),{edges,levels:p.levels})
+ if(!running)state.benches=state.benches.filter(i=>i!==index)
+ else if(!wasRunning&&state.benches.length<3&&!state.benches.includes(index))state.benches.push(index)
+}
 function labFlow(task,project,edges){
  const active=new Set([0])
  for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
@@ -73,7 +89,7 @@ function updatePathStatus(){
  if(!dialog.open||!status)return
  if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
  else if(!s.benches.includes(s.index))status.textContent='Без стенда этот проект приносит только деньги.'
- else status.textContent='Стенд работает · '+flow.skills.map(id=>traits[id][0]+' '+s.xp[id].toLocaleString('ru-RU')).join(' · ')+'. Опыт начисляется за верные ответы.'
+ else status.textContent='Текущая схема · верно '+project.hits+' из '+project.done+'. При смене схемы счёт начнётся заново. Общий опыт ИИ сохранится.'
 }
 function pickPath(){
  const presets=[task.auto,['01','14','43']]
@@ -102,7 +118,7 @@ function labHint(){
   return next?'От «'+names(next)+'» к «'+names(3)+'».':'От «'+names(1)+'» к «'+names(2)+'» или «'+names(4)+'».'
  }
  if(!s.benches.includes(s.index))return 'Только доход · Выделите стенд через «✦ ИИ».'
- return '✦ '+flow.skills.map(id=>traits[id][0]+' '+Math.floor(s.xp[id])).join(' + ')
+ return '✦ '+skillsText(flow)+' · '+flow.accuracy+'% · '+Math.round(flow.speed)+'/мин'
 }
 function updateProfile(){
  const {path,trust,fear}=labStatus(s)
@@ -128,7 +144,7 @@ function updateProfile(){
 }
 function profile(){
  const active=s.benches.includes(s.index),full=s.benches.length>=3
- show('Развитие ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
+ show('Общий опыт ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
  ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}">${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span></div>`).join('')}
  <p id="news"></p>
  <strong>Стенды · ${s.benches.length}/3</strong>

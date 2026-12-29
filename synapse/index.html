@@ -208,7 +208,7 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.11.1</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.11.2</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -412,8 +412,24 @@ const research=[
  title,source,price,need:0,paths:[x,y],
  ops:[[start,6],[a,[7,8,3,5][x]],[end,2],[b,[7,8,3,5][y]]],
  good:['01','12','23','14','43'],auto:['01','12','23'],
- hint:'Проведите от картинки к «'+start+'» или нажмите «Выбрать путь».'
+ hint:'От «'+start+'» к «'+a+'» или «'+b+'».'
 }))
+// The source feeds the first operation when a branch is drawn by hand.
+function labWire(task,edges,a,b){
+ if(task.good.includes(''+b+a))[a,b]=[b,a]
+ if(a===1&&(b===2||b===4))edges=withWire(edges,0,1)
+ return withWire(edges,a,b)
+}
+function setLabEdges(state,edges){
+ const index=state.index,p=state.projects[index],task=research[index]
+ if(sameWires(p.edges,edges))return
+ const wasRunning=labFlow(task,p,p.edges).running
+ const running=labFlow(task,p,edges).running
+ // Work in progress and the last result belong to this wiring only.
+ Object.assign(p,blank(),{edges,levels:p.levels})
+ if(!running)state.benches=state.benches.filter(i=>i!==index)
+ else if(!wasRunning&&state.benches.length<3&&!state.benches.includes(index))state.benches.push(index)
+}
 function labFlow(task,project,edges){
  const active=new Set([0])
  for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
@@ -468,7 +484,7 @@ function updatePathStatus(){
  if(!dialog.open||!status)return
  if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
  else if(!s.benches.includes(s.index))status.textContent='Без стенда этот проект приносит только деньги.'
- else status.textContent='Стенд работает · '+flow.skills.map(id=>traits[id][0]+' '+s.xp[id].toLocaleString('ru-RU')).join(' · ')+'. Опыт начисляется за верные ответы.'
+ else status.textContent='Текущая схема · верно '+project.hits+' из '+project.done+'. При смене схемы счёт начнётся заново. Общий опыт ИИ сохранится.'
 }
 function pickPath(){
  const presets=[task.auto,['01','14','43']]
@@ -497,7 +513,7 @@ function labHint(){
   return next?'От «'+names(next)+'» к «'+names(3)+'».':'От «'+names(1)+'» к «'+names(2)+'» или «'+names(4)+'».'
  }
  if(!s.benches.includes(s.index))return 'Только доход · Выделите стенд через «✦ ИИ».'
- return '✦ '+flow.skills.map(id=>traits[id][0]+' '+Math.floor(s.xp[id])).join(' + ')
+ return '✦ '+skillsText(flow)+' · '+flow.accuracy+'% · '+Math.round(flow.speed)+'/мин'
 }
 function updateProfile(){
  const {path,trust,fear}=labStatus(s)
@@ -523,7 +539,7 @@ function updateProfile(){
 }
 function profile(){
  const active=s.benches.includes(s.index),full=s.benches.length>=3
- show('Развитие ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
+ show('Общий опыт ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
  ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}">${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span></div>`).join('')}
  <p id="news"></p>
  <strong>Стенды · ${s.benches.length}/3</strong>
@@ -1673,24 +1689,23 @@ function hint(){
 }
 function edit(edges,remember=true){
  if(remember&&sameWires(project.edges,edges)){selected=null;refresh();return say('Такая схема уже собрана')}
- const wasRunning=flow.running
  const old=simulation.income,log=historyLog[s.index]
  if(remember){log.push(project.edges);if(log.length>50)log.shift()}
- selected=null;project.edges=edges
- if(lab){
-  const running=evaluate(task,project).running
-  if(!running)s.benches=s.benches.filter(i=>i!==s.index)
-  else if(!wasRunning&&s.benches.length<3&&!s.benches.includes(s.index))s.benches.push(s.index)
- }
+ selected=null
+ if(lab)setLabEdges(s,edges)
+ else project.edges=edges
  refresh();save()
  const gain=simulation.income-old
  say(!edges.length?'Связи сброшены':!flow.running?(lab?'Связь создана':'Продолжите цепочку до «'+names(3)+'»'):delta(gain)+' · '+flow.accuracy+'%',gain<0)
  if(playing)tone(gain<0?52:74,ac.currentTime,.32,.05)
 }
+function connect(a,b){
+ return lab?labWire(task,project.edges,a,b):withWire(project.edges,a,b)
+}
 function choose(i){
  if(selected===null||selected===i){selected=selected===i?null:i;refresh();return}
  if(!i)return say('Отсюда данные поступают в сеть',true)
- edit(withWire(project.edges,selected,i))
+ edit(connect(selected,i))
 }
 function point(e){
  const box=$('board').getBoundingClientRect()
@@ -1732,9 +1747,11 @@ $('board').onpointermove=e=>{
  $('dragLine').setAttribute('d',curve(drag.i,-1))
  const i=hit(p)
  if(i>0&&i!==drag.i){
-  const forecast=simulate(s,withWire(project.edges,drag.i,i)),after=forecast.flows[s.index]
+  const forecast=simulate(s,connect(drag.i,i)),after=forecast.flows[s.index]
   if(lab&&!after.running){
-   say(j===1?'Выберите одну из двух ветвей':j===3?'Сначала подключите ветвь':traits[task.paths[j===2?0:1]][0]+' → '+names(3))
+   const branch=[drag.i,i].find(k=>k===2||k===4)
+   if(branch)say(traits[task.paths[branch===2?0:1]][0]+' · '+names(branch))
+   else say('Сначала выберите ветвь')
    return
   }
   say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):'Затем подключите «'+names(3)+'»',forecast.income<simulation.income)
@@ -1744,9 +1761,9 @@ $('board').onpointerup=e=>{
  if(!drag||!e.isPrimary)return
  const {i,move}=drag;drag=null;$('dragLine').removeAttribute('d')
  const p=point(e),j=hit(p)
- if(move){
+ if(move||(i>=0&&j>=0&&i!==j)){
   $('note').hidden=true
-  if(j>0&&j!==i)edit(withWire(project.edges,i,j))
+  if(j>0&&j!==i)edit(connect(i,j))
   else if(j===0)say('Начните с источника данных',true)
  }else if(i>=0)choose(i)
  else tapLine(p)

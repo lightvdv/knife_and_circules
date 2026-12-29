@@ -138,24 +138,23 @@ function hint(){
 }
 function edit(edges,remember=true){
  if(remember&&sameWires(project.edges,edges)){selected=null;refresh();return say('Такая схема уже собрана')}
- const wasRunning=flow.running
  const old=simulation.income,log=historyLog[s.index]
  if(remember){log.push(project.edges);if(log.length>50)log.shift()}
- selected=null;project.edges=edges
- if(lab){
-  const running=evaluate(task,project).running
-  if(!running)s.benches=s.benches.filter(i=>i!==s.index)
-  else if(!wasRunning&&s.benches.length<3&&!s.benches.includes(s.index))s.benches.push(s.index)
- }
+ selected=null
+ if(lab)setLabEdges(s,edges)
+ else project.edges=edges
  refresh();save()
  const gain=simulation.income-old
  say(!edges.length?'Связи сброшены':!flow.running?(lab?'Связь создана':'Продолжите цепочку до «'+names(3)+'»'):delta(gain)+' · '+flow.accuracy+'%',gain<0)
  if(playing)tone(gain<0?52:74,ac.currentTime,.32,.05)
 }
+function connect(a,b){
+ return lab?labWire(task,project.edges,a,b):withWire(project.edges,a,b)
+}
 function choose(i){
  if(selected===null||selected===i){selected=selected===i?null:i;refresh();return}
  if(!i)return say('Отсюда данные поступают в сеть',true)
- edit(withWire(project.edges,selected,i))
+ edit(connect(selected,i))
 }
 function point(e){
  const box=$('board').getBoundingClientRect()
@@ -197,9 +196,11 @@ $('board').onpointermove=e=>{
  $('dragLine').setAttribute('d',curve(drag.i,-1))
  const i=hit(p)
  if(i>0&&i!==drag.i){
-  const forecast=simulate(s,withWire(project.edges,drag.i,i)),after=forecast.flows[s.index]
+  const forecast=simulate(s,connect(drag.i,i)),after=forecast.flows[s.index]
   if(lab&&!after.running){
-   say(j===1?'Выберите одну из двух ветвей':j===3?'Сначала подключите ветвь':traits[task.paths[j===2?0:1]][0]+' → '+names(3))
+   const branch=[drag.i,i].find(k=>k===2||k===4)
+   if(branch)say(traits[task.paths[branch===2?0:1]][0]+' · '+names(branch))
+   else say('Сначала выберите ветвь')
    return
   }
   say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):'Затем подключите «'+names(3)+'»',forecast.income<simulation.income)
@@ -209,9 +210,9 @@ $('board').onpointerup=e=>{
  if(!drag||!e.isPrimary)return
  const {i,move}=drag;drag=null;$('dragLine').removeAttribute('d')
  const p=point(e),j=hit(p)
- if(move){
+ if(move||(i>=0&&j>=0&&i!==j)){
   $('note').hidden=true
-  if(j>0&&j!==i)edit(withWire(project.edges,i,j))
+  if(j>0&&j!==i)edit(connect(i,j))
   else if(j===0)say('Начните с источника данных',true)
  }else if(i>=0)choose(i)
  else tapLine(p)
