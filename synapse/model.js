@@ -66,7 +66,7 @@ function simulate(state,edges=state.projects[state.index].edges){
  const factor=1+state.ram*.12
  for(const [i,f] of flows.entries()){
   f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
-  if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=20).length/f.skills.length
+  if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
  }
  return {flows,count,income:flows.reduce((sum,f)=>sum+f.income,0)}

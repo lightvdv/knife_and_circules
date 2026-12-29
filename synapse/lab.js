@@ -1,5 +1,6 @@
 // Stage two shares the editor but has its own portfolio and research ledger.
 const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
+const skillGoal=500
 const traits=[
  ['Интеллект','#c8a0ff','ИИ предложил новый алгоритм обучения.'],
  ['Взаимодействие','#62edcb','Врачи и инженеры пригласили ИИ в свои команды.'],
@@ -56,18 +57,18 @@ function researchHits(state,index,f,hits){
  for(const id of f.skills){
   const before=state.xp[id],after=before+hits/f.skills.length
   state.xp[id]=after
-  if(before<20&&after>=20)state.news.unshift(id)
+  if(before<skillGoal&&after>=skillGoal)state.news.unshift(id)
  }
 }
 function labStatus(state){
- const [mind,people,auto,control]=state.xp
+ const [mind,people,auto,control]=state.xp.map(value=>value*20/skillGoal)
  const trust=Math.min(100,Math.round(30+people*.65+mind*.18))
  const fear=Math.min(100,Math.round(5+auto*.55+control*.25))
  const paths=['Исследователь','Партнёр','Независимый ИИ','Координатор']
  const order=[0,1,2,3].sort((a,b)=>state.xp[b]-state.xp[a])
  const pair=order.slice(0,2).sort().join('')
  const future={'01':'Симбиоз','02':'Независимость','03':'Технократия','12':'Советник','13':'Утопия','23':fear>trust?'Доминирование':'Опекун'}
- return {trust,fear,path:!state.xp[order[0]]?'Нет специализации':state.xp[order[1]]>=20?future[pair]:paths[order[0]]}
+ return {trust,fear,path:!state.xp[order[0]]?'Нет специализации':state.xp[order[1]]>=skillGoal?future[pair]:paths[order[0]]}
 }
 function skillsText(f){
  return f.skills.map(i=>traits[i][0]).join(' + ')
@@ -134,11 +135,11 @@ function updateProfile(){
  $('future').textContent=path
  const stars=$('constellation')
  const points=[[55,21],[110,8],[178,26],[250,11],[308,28],[270,45],[203,49],[138,39],[84,53],[22,42],[145,12],[226,34]]
- const signature=s.xp.map(v=>v>=20?3:v>=10?2:v>0?1:0).join('')
+ const signature=s.xp.map(v=>v>=skillGoal?3:v>=skillGoal/2?2:v>0?1:0).join('')
  if(stars.dataset.signature!==signature){
   stars.dataset.signature=signature
   stars.innerHTML=traits.map(([,color],id)=>{
-   const count=Math.min(3,Math.floor(s.xp[id]/10)+1)
+   const count=Math.min(3,Math.floor(2*s.xp[id]/skillGoal)+1)
    const group=points.slice(id*3,id*3+count)
    return '<polyline points="'+group.map(pt=>pt.join(',')).join(' ')+'" stroke="'+color+'" opacity=".45" fill="none"/>'+group.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="'+(s.xp[id]?2.6:1.2)+'" fill="'+color+'"/>').join('')
   }).join('')
@@ -146,10 +147,10 @@ function updateProfile(){
  $('society').textContent='Доверие '+trust+'% · Страх '+fear+'%'
  traits.forEach(([name],i)=>{
   const xp=s.xp[i]
-  $('xp'+i).textContent=Math.floor(xp)+(xp>=20?' · +15%':' / 20')
-  $('xpBar'+i).style.width=Math.min(100,xp*5)+'%'
+  $('xp'+i).textContent=Math.floor(xp)+(xp>=skillGoal?' · +15%':' / '+skillGoal)
+  $('xpBar'+i).style.width=Math.min(100,100*xp/skillGoal)+'%'
  })
- $('news').textContent=s.news.length?traits[s.news[0]][2]:'За 20 очков направление ускорит свои сети на 15%.'
+ $('news').textContent=s.news.length?traits[s.news[0]][2]:'За '+skillGoal+' очков направление ускорит свои сети на 15%.'
 }
 function profile(){
  const active=s.benches.includes(s.index),full=s.benches.length>=3

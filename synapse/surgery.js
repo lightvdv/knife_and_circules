@@ -1,15 +1,16 @@
 // A surgical simulation. All nodes are available from the first operation.
 const surgery={
  surgery:true,title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
- ops:[['Анализ снимка',6],['Диагностика',8],['Помощь врачу',10],['Планирование',7],['Контроль',1],['Робот-хирург',3],['Самообучение',5]],
+ ops:[['Поиск опухоли',6],['Контур опухоли',8],['Помощь врачу',10],['План операции',7],['Пульс пациента',1],['Робот-хирург',3],['Разбор исхода',5]],
  auto:['01','12','23'],good:['01','12','23','24','43','05','53','46','56','37','67'],
- roles:['Снимок → Анализ снимка','Находит подозрительный участок. Передайте его в диагностику.',
- 'Уточняет границы опухоли. Дальше нужен врач или план.',
- 'Показывает хирургу рекомендации. Растёт доверие.',
- 'Строит маршрут по границам опухоли. Передайте план врачу или роботу.',
- 'Следит за пульсом. Соедините с врачом или роботом для снижения риска.',
- 'Действует самостоятельно. Быстрее врача, но повышает страх.',
- 'Учится на результате врача или робота. Ускоряет сеть и развивает интеллект.']
+ roles:['Снимок поступит в «Поиск опухоли» автоматически.',
+ 'Находит опухоль на снимке. Следующий шаг — «Контур опухоли».',
+ 'Показывает, что удалить. Следующий шаг — «План операции».',
+ 'Врач принимает решение. «Разбор исхода» научит ИИ на его опыте.',
+ 'Кому передать план? Врач повышает доверие, робот работает быстрее.',
+ 'Подключите пульс к врачу или роботу. Точность вырастет, скорость снизится.',
+ 'Робот быстрее, но повышает страх. Передайте результат в «Разбор исхода».',
+ 'Подключите врача или робота. ИИ учится на результатах и работает быстрее.']
 }
 function newSurgery(){
  return {...blank(),experience:0,levels:[0,1,1,1,1,1,1,1]}
@@ -48,7 +49,7 @@ function surgeryFlow(p,edges){
  const accuracy=running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
  const levels=[...active].reduce((v,i)=>v+(i?p.levels[i]-1:0),0)
  const speed=running?((robot&&!doctor?46:30)+4*levels)*(watched?.84:1)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
- const reason=!precise?'Границы опухоли не уточнены':!planned?'Не удалось выбрать маршрут':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
+ const reason=!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
  return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*surgery.price/100),
   scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
 }
@@ -56,9 +57,9 @@ function surgeryPresets(){
  const route=(id,watch=false)=>['01','12','24','4'+id,...(watch?['05','5'+id]:[])]
  return [
   ['Помощь врачу','Взаимодействие · доверие ↑',route(3)],
-  ['Врач и монитор','Выше точность, ниже скорость',route(3,true)],
+  ['Врач и пульс','Выше точность, ниже скорость',route(3,true)],
   ['Робот-хирург','Автономность · страх ↑',route(6)],
-  ['Робот и монитор','Контроль пульса снижает риск',route(6,true)],
+  ['Робот и пульс','Контроль пульса снижает риск',route(6,true)],
   ['Обучение робота','Автономность + интеллект',[...route(6,true),'67']]
  ]
 }
@@ -73,19 +74,27 @@ function surgeryPicker(){
  updatePathStatus()
  options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
 }
-function surgeryHint(){
- if(!project.edges.length)return 'Анализ снимка → Диагностика → Помощь врачу'
- if(!flow.scan)return 'Подайте снимок на «Анализ снимка».'
- if(!flow.running){
-  if(!flow.diagnosed)return 'Анализ снимка → Диагностика. Нужны границы опухоли.'
-  if(flow.plan)return 'Передайте план врачу или роботу.'
-  return 'Диагностика → Помощь врачу. Врач получит границы опухоли.'
+function surgeryTargets(node,f,edges){
+ if(node!==null){
+  const next=[[1],[2],[4],[7],[3,6],[3,6],[7],[3,6]]
+  return next[node].filter(i=>!edges.includes(''+node+i)&&!edges.includes(''+i+node))
  }
+ if(!f.scan||!f.diagnosed)return [1,2]
+ if(!f.plan)return [2,4]
+ if(!f.running)return [4,3,6]
+ if(!f.planned)return [4,...[3,6].filter(i=>f.active.has(i)&&!edges.includes('4'+i))]
+ return []
+}
+function surgeryHint(){
+ const score=flow.running?flow.accuracy+'% · ':''
+ if(!flow.scan)return 'Соедините «Поиск опухоли» и «Контур опухоли».'
+ if(!flow.diagnosed)return score+'Без контура можно задеть здоровую ткань. Уточните границы опухоли.'
+ if(!flow.plan)return score+'Соедините «Контур опухоли» и «План операции» для точности.'
+ if(!flow.running)return 'От плана к врачу для доверия или к роботу для скорости.'
+ if(!flow.planned)return score+'Передайте план исполнителю вместо снимка или контура.'
  if(!s.benches.includes(0))return 'Опыт не растёт. Выделите стенд через «✦ ИИ».'
- if(!flow.precise)return 'Обход диагностики · '+flow.accuracy+'%. Уточните границы опухоли.'
- if(flow.plan&&!flow.planned)return 'Передайте план врачу или роботу вместо прямой связи.'
- if(flow.monitor&&!flow.watched)return 'Соедините контроль с исполнителем.'
- return skillsText(flow)+' · '+flow.accuracy+'% · '+Math.round(flow.speed)+' оп./мин'
+ if(flow.monitor&&!flow.watched)return score+'Соедините пульс с исполнителем.'
+ return skillsText(flow)+' · '+score+Math.round(flow.speed)+' оп./мин'
 }
 function surgeryLayout(wide){
  const horizontal=[[.12,.28],[.35,.28],[.83,.28],[.59,.28],[.39,.69],[.69,.69],[.89,.69]]

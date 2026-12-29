@@ -39,6 +39,8 @@ canvas,#nodes,#lines{position:absolute;inset:0;width:100%;height:100%;pointer-ev
 #nodes .source:after{content:'';position:absolute;bottom:-3px;left:50%;transform:translateX(-50%) rotate(45deg);width:7px;height:7px;background:#e1ffff;box-shadow:0 0 6px 2px #6effff,0 0 15px 6px #129fe9}
 #nodes .source.selected:after{outline:1px solid white;outline-offset:5px}
 #nodes .source.selected #scene{filter:brightness(1.26)}
+#nodes .suggested .core{outline:2px dashed #88ffe5;outline-offset:5px}
+#nodes .suggested .name{color:#9effee;background:#073034}
 #nodes .selected .core{outline:2px solid white;outline-offset:5px;box-shadow:0 0 28px var(--c)}
 .name{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);font-size:clamp(11px,1.65vmin,15px);font-weight:650;white-space:nowrap;text-shadow:0 1px 3px black,0 0 6px #000;line-height:1.1}
 .rank{position:absolute;z-index:1;top:-12px;color:var(--ring);background:#111932;padding:0 4px;border-radius:7px;font-size:11px}

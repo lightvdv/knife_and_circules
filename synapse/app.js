@@ -3,6 +3,7 @@ let s=fresh()
 const key=lab?'synapse.lab.1':'synapse.v0.10.0'
 try{
  s=JSON.parse(localStorage.getItem(key))||s
+ if(lab)s.news=s.news.filter(id=>s.xp[id]>=skillGoal)
  const sound=localStorage.getItem('synapse.sound')
  if(sound!==null)s.sound=sound==='true'
 }catch{}
@@ -118,10 +119,12 @@ function drawLines(){
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]
+ const suggested=task.surgery?surgeryTargets(selected,flow,project.edges):[]
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
   b.classList.toggle('selected',selected===i)
+  b.classList.toggle('suggested',suggested.includes(i))
   if(!i)return
   b.dataset.level=project.levels[i]
   b.querySelector('.rank').textContent=i&&project.levels[i]>1?'★'.repeat(project.levels[i]):''

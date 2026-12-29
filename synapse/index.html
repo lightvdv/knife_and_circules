@@ -93,6 +93,8 @@ canvas,#nodes,#lines{position:absolute;inset:0;width:100%;height:100%;pointer-ev
 #nodes .source:after{content:'';position:absolute;bottom:-3px;left:50%;transform:translateX(-50%) rotate(45deg);width:7px;height:7px;background:#e1ffff;box-shadow:0 0 6px 2px #6effff,0 0 15px 6px #129fe9}
 #nodes .source.selected:after{outline:1px solid white;outline-offset:5px}
 #nodes .source.selected #scene{filter:brightness(1.26)}
+#nodes .suggested .core{outline:2px dashed #88ffe5;outline-offset:5px}
+#nodes .suggested .name{color:#9effee;background:#073034}
 #nodes .selected .core{outline:2px solid white;outline-offset:5px;box-shadow:0 0 28px var(--c)}
 .name{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);font-size:clamp(11px,1.65vmin,15px);font-weight:650;white-space:nowrap;text-shadow:0 1px 3px black,0 0 6px #000;line-height:1.1}
 .rank{position:absolute;z-index:1;top:-12px;color:var(--ring);background:#111932;padding:0 4px;border-radius:7px;font-size:11px}
@@ -214,7 +216,7 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.12.1</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.12.2</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -402,15 +404,16 @@ function computerArt(){
 // A surgical simulation. All nodes are available from the first operation.
 const surgery={
  surgery:true,title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
- ops:[['Анализ снимка',6],['Диагностика',8],['Помощь врачу',10],['Планирование',7],['Контроль',1],['Робот-хирург',3],['Самообучение',5]],
+ ops:[['Поиск опухоли',6],['Контур опухоли',8],['Помощь врачу',10],['План операции',7],['Пульс пациента',1],['Робот-хирург',3],['Разбор исхода',5]],
  auto:['01','12','23'],good:['01','12','23','24','43','05','53','46','56','37','67'],
- roles:['Снимок → Анализ снимка','Находит подозрительный участок. Передайте его в диагностику.',
- 'Уточняет границы опухоли. Дальше нужен врач или план.',
- 'Показывает хирургу рекомендации. Растёт доверие.',
- 'Строит маршрут по границам опухоли. Передайте план врачу или роботу.',
- 'Следит за пульсом. Соедините с врачом или роботом для снижения риска.',
- 'Действует самостоятельно. Быстрее врача, но повышает страх.',
- 'Учится на результате врача или робота. Ускоряет сеть и развивает интеллект.']
+ roles:['Снимок поступит в «Поиск опухоли» автоматически.',
+ 'Находит опухоль на снимке. Следующий шаг — «Контур опухоли».',
+ 'Показывает, что удалить. Следующий шаг — «План операции».',
+ 'Врач принимает решение. «Разбор исхода» научит ИИ на его опыте.',
+ 'Кому передать план? Врач повышает доверие, робот работает быстрее.',
+ 'Подключите пульс к врачу или роботу. Точность вырастет, скорость снизится.',
+ 'Робот быстрее, но повышает страх. Передайте результат в «Разбор исхода».',
+ 'Подключите врача или робота. ИИ учится на результатах и работает быстрее.']
 }
 function newSurgery(){
  return {...blank(),experience:0,levels:[0,1,1,1,1,1,1,1]}
@@ -449,7 +452,7 @@ function surgeryFlow(p,edges){
  const accuracy=running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
  const levels=[...active].reduce((v,i)=>v+(i?p.levels[i]-1:0),0)
  const speed=running?((robot&&!doctor?46:30)+4*levels)*(watched?.84:1)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
- const reason=!precise?'Границы опухоли не уточнены':!planned?'Не удалось выбрать маршрут':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
+ const reason=!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
  return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*surgery.price/100),
   scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
 }
@@ -457,9 +460,9 @@ function surgeryPresets(){
  const route=(id,watch=false)=>['01','12','24','4'+id,...(watch?['05','5'+id]:[])]
  return [
   ['Помощь врачу','Взаимодействие · доверие ↑',route(3)],
-  ['Врач и монитор','Выше точность, ниже скорость',route(3,true)],
+  ['Врач и пульс','Выше точность, ниже скорость',route(3,true)],
   ['Робот-хирург','Автономность · страх ↑',route(6)],
-  ['Робот и монитор','Контроль пульса снижает риск',route(6,true)],
+  ['Робот и пульс','Контроль пульса снижает риск',route(6,true)],
   ['Обучение робота','Автономность + интеллект',[...route(6,true),'67']]
  ]
 }
@@ -474,19 +477,27 @@ function surgeryPicker(){
  updatePathStatus()
  options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
 }
-function surgeryHint(){
- if(!project.edges.length)return 'Анализ снимка → Диагностика → Помощь врачу'
- if(!flow.scan)return 'Подайте снимок на «Анализ снимка».'
- if(!flow.running){
-  if(!flow.diagnosed)return 'Анализ снимка → Диагностика. Нужны границы опухоли.'
-  if(flow.plan)return 'Передайте план врачу или роботу.'
-  return 'Диагностика → Помощь врачу. Врач получит границы опухоли.'
+function surgeryTargets(node,f,edges){
+ if(node!==null){
+  const next=[[1],[2],[4],[7],[3,6],[3,6],[7],[3,6]]
+  return next[node].filter(i=>!edges.includes(''+node+i)&&!edges.includes(''+i+node))
  }
+ if(!f.scan||!f.diagnosed)return [1,2]
+ if(!f.plan)return [2,4]
+ if(!f.running)return [4,3,6]
+ if(!f.planned)return [4,...[3,6].filter(i=>f.active.has(i)&&!edges.includes('4'+i))]
+ return []
+}
+function surgeryHint(){
+ const score=flow.running?flow.accuracy+'% · ':''
+ if(!flow.scan)return 'Соедините «Поиск опухоли» и «Контур опухоли».'
+ if(!flow.diagnosed)return score+'Без контура можно задеть здоровую ткань. Уточните границы опухоли.'
+ if(!flow.plan)return score+'Соедините «Контур опухоли» и «План операции» для точности.'
+ if(!flow.running)return 'От плана к врачу для доверия или к роботу для скорости.'
+ if(!flow.planned)return score+'Передайте план исполнителю вместо снимка или контура.'
  if(!s.benches.includes(0))return 'Опыт не растёт. Выделите стенд через «✦ ИИ».'
- if(!flow.precise)return 'Обход диагностики · '+flow.accuracy+'%. Уточните границы опухоли.'
- if(flow.plan&&!flow.planned)return 'Передайте план врачу или роботу вместо прямой связи.'
- if(flow.monitor&&!flow.watched)return 'Соедините контроль с исполнителем.'
- return skillsText(flow)+' · '+flow.accuracy+'% · '+Math.round(flow.speed)+' оп./мин'
+ if(flow.monitor&&!flow.watched)return score+'Соедините пульс с исполнителем.'
+ return skillsText(flow)+' · '+score+Math.round(flow.speed)+' оп./мин'
 }
 function surgeryLayout(wide){
  const horizontal=[[.12,.28],[.35,.28],[.83,.28],[.59,.28],[.39,.69],[.69,.69],[.89,.69]]
@@ -496,6 +507,7 @@ function surgeryLayout(wide){
 
 // Stage two shares the editor but has its own portfolio and research ledger.
 const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
+const skillGoal=500
 const traits=[
  ['Интеллект','#c8a0ff','ИИ предложил новый алгоритм обучения.'],
  ['Взаимодействие','#62edcb','Врачи и инженеры пригласили ИИ в свои команды.'],
@@ -552,18 +564,18 @@ function researchHits(state,index,f,hits){
  for(const id of f.skills){
   const before=state.xp[id],after=before+hits/f.skills.length
   state.xp[id]=after
-  if(before<20&&after>=20)state.news.unshift(id)
+  if(before<skillGoal&&after>=skillGoal)state.news.unshift(id)
  }
 }
 function labStatus(state){
- const [mind,people,auto,control]=state.xp
+ const [mind,people,auto,control]=state.xp.map(value=>value*20/skillGoal)
  const trust=Math.min(100,Math.round(30+people*.65+mind*.18))
  const fear=Math.min(100,Math.round(5+auto*.55+control*.25))
  const paths=['Исследователь','Партнёр','Независимый ИИ','Координатор']
  const order=[0,1,2,3].sort((a,b)=>state.xp[b]-state.xp[a])
  const pair=order.slice(0,2).sort().join('')
  const future={'01':'Симбиоз','02':'Независимость','03':'Технократия','12':'Советник','13':'Утопия','23':fear>trust?'Доминирование':'Опекун'}
- return {trust,fear,path:!state.xp[order[0]]?'Нет специализации':state.xp[order[1]]>=20?future[pair]:paths[order[0]]}
+ return {trust,fear,path:!state.xp[order[0]]?'Нет специализации':state.xp[order[1]]>=skillGoal?future[pair]:paths[order[0]]}
 }
 function skillsText(f){
  return f.skills.map(i=>traits[i][0]).join(' + ')
@@ -630,11 +642,11 @@ function updateProfile(){
  $('future').textContent=path
  const stars=$('constellation')
  const points=[[55,21],[110,8],[178,26],[250,11],[308,28],[270,45],[203,49],[138,39],[84,53],[22,42],[145,12],[226,34]]
- const signature=s.xp.map(v=>v>=20?3:v>=10?2:v>0?1:0).join('')
+ const signature=s.xp.map(v=>v>=skillGoal?3:v>=skillGoal/2?2:v>0?1:0).join('')
  if(stars.dataset.signature!==signature){
   stars.dataset.signature=signature
   stars.innerHTML=traits.map(([,color],id)=>{
-   const count=Math.min(3,Math.floor(s.xp[id]/10)+1)
+   const count=Math.min(3,Math.floor(2*s.xp[id]/skillGoal)+1)
    const group=points.slice(id*3,id*3+count)
    return '<polyline points="'+group.map(pt=>pt.join(',')).join(' ')+'" stroke="'+color+'" opacity=".45" fill="none"/>'+group.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="'+(s.xp[id]?2.6:1.2)+'" fill="'+color+'"/>').join('')
   }).join('')
@@ -642,10 +654,10 @@ function updateProfile(){
  $('society').textContent='Доверие '+trust+'% · Страх '+fear+'%'
  traits.forEach(([name],i)=>{
   const xp=s.xp[i]
-  $('xp'+i).textContent=Math.floor(xp)+(xp>=20?' · +15%':' / 20')
-  $('xpBar'+i).style.width=Math.min(100,xp*5)+'%'
+  $('xp'+i).textContent=Math.floor(xp)+(xp>=skillGoal?' · +15%':' / '+skillGoal)
+  $('xpBar'+i).style.width=Math.min(100,100*xp/skillGoal)+'%'
  })
- $('news').textContent=s.news.length?traits[s.news[0]][2]:'За 20 очков направление ускорит свои сети на 15%.'
+ $('news').textContent=s.news.length?traits[s.news[0]][2]:'За '+skillGoal+' очков направление ускорит свои сети на 15%.'
 }
 function profile(){
  const active=s.benches.includes(s.index),full=s.benches.length>=3
@@ -732,7 +744,7 @@ function simulate(state,edges=state.projects[state.index].edges){
  const factor=1+state.ram*.12
  for(const [i,f] of flows.entries()){
   f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
-  if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=20).length/f.skills.length
+  if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
  }
  return {flows,count,income:flows.reduce((sum,f)=>sum+f.income,0)}
@@ -1703,6 +1715,7 @@ let s=fresh()
 const key=lab?'synapse.lab.1':'synapse.v0.10.0'
 try{
  s=JSON.parse(localStorage.getItem(key))||s
+ if(lab)s.news=s.news.filter(id=>s.xp[id]>=skillGoal)
  const sound=localStorage.getItem('synapse.sound')
  if(sound!==null)s.sound=sound==='true'
 }catch{}
@@ -1818,10 +1831,12 @@ function drawLines(){
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]
+ const suggested=task.surgery?surgeryTargets(selected,flow,project.edges):[]
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
   b.classList.toggle('selected',selected===i)
+  b.classList.toggle('suggested',suggested.includes(i))
   if(!i)return
   b.dataset.level=project.levels[i]
   b.querySelector('.rank').textContent=i&&project.levels[i]>1?'★'.repeat(project.levels[i]):''
