@@ -70,16 +70,54 @@ function drawSample(canvas,index,p,n){
     c.beginPath();c.ellipse(180+d*29,86,22,40,d*.24,0,Math.PI*2)
     c.fillStyle='#11263a';c.fill();c.strokeStyle='#8be5ef';c.stroke()
    }
-   const x=207+3*Math.sin(angle)
-   light(x,84,30,'#ff7b82bb');circle(x,84,6,'#ff9f9f');target(x,84,38,36)
-   const y=87+65*Math.sin(angle)
-   line(100,y,260,y,ink,2)
-   for(const u of [0,272]){
-    let last=92
-    for(let i=1;i<88;i++){
-     const z=i-45+10*Math.sin(angle),v=92+5*Math.sin(z*.22)+Math.sin(z*.45)*Math.exp(-z*z/92)*39
-     line(u+i-1,last,u+i,v,ink,2);last=v
+   const x=207+3*Math.sin(angle),y=84+Math.cos(angle)*2
+   const f=flow
+   circle(x,y,10,'#5a415b')
+   if(f.scan){
+    light(x,y,28,'#ff5943dd');circle(x,y,9,'#ff9a88')
+    const beam=86+62*Math.sin(angle)
+    line(104,beam,256,beam,'#48dfff',2)
+    target(x,y,43,40,'#83daff')
+   }
+   if(f.diagnosed){
+    c.beginPath()
+    for(let i=0;i<=48;i++){
+     const a=2*Math.PI*i/48,r=13+2*Math.sin(a*3)
+     c.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))
     }
+    c.closePath();c.strokeStyle='#e0aaff';c.lineWidth=2.5;c.stroke()
+   }
+   if(f.plan){
+    c.save();c.setLineDash([5,4]);c.lineDashOffset=-p*36
+    line(124,125,167,113,'#ffdb79',3);line(167,113,x,y,'#ffdb79',3);c.restore()
+   }
+   if(f.doctor){
+    line(89,48,x-25,y-17,ink,1.5)
+    rect(9,23,87,45,'#123642',8)
+    rect(23,32,7,25,ink,1);rect(14,41,25,7,ink,1)
+    label('Врач',65,51,16)
+    target(53,45,88,46)
+   }
+   if(f.robot){
+    const ax=282+8*Math.sin(angle),ay=48+9*Math.cos(angle)
+    const u=x+22+6*Math.cos(angle),v=y+5
+    for(const [a,b,d,e] of [[337,16,ax,ay],[ax,ay,u,v]]){
+     line(a,b,d,e,'#47526a',17);line(a,b,d,e,'#bfcede',11)
+     circle(a,b,11,'#122840');circle(a,b,7,'#ffbf77')
+    }
+    line(u,v,x+11,y,'#ffd099',4)
+    circle(u,v,6,'#f5a76a')
+   }
+   if(f.monitor){
+    let last=112
+    for(let i=1;i<94;i++){
+     const z=i-46+12*Math.sin(angle),v=112+4*Math.sin(z*.22)+Math.sin(z*.45)*Math.exp(-z*z/92)*34
+     line(257+i-1,last,257+i,v,'#ff82ac',2.6);last=v
+    }
+   }
+   if(f.learning)for(let j=0;j<12;j++){
+    const a=angle+j*Math.PI/6
+    circle(60+25*Math.cos(a),115+25*Math.sin(a),1+j/5,'#dbb1ff')
    }
    break
   }

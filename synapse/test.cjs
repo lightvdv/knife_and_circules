@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
 const bundle=read('index.html')
-for(const f of ['lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
+for(const f of ['surgery.js','lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
 function test(){
  const state=fresh()
  assert.equal(unlocked(state),2)
@@ -61,7 +61,7 @@ function test(){
  assert.equal(simulate(state).flows[0].speed,all.flows[0].speed)
  assert.ok(simulate({...state,ram:1}).income>simulate(state).income)
 }
-vm.runInNewContext(read('lab.js')+'\n'+read('model.js')+'\n('+test+')()',{assert,console})
+vm.runInNewContext(read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+test+')()',{assert,console})
 function testLab(){
  const state=fresh()
  assert.equal(state.stage,2)
@@ -71,6 +71,7 @@ function testLab(){
   assert.ok(sameWires([...c.auto].reverse(),c.auto))
   assert.ok(!sameWires(c.good,c.auto))
   assert.ok(!sameWires(c.auto,['01','14','43']))
+  if(c.surgery)continue
   const l=evaluate(c,p,c.auto),r=evaluate(c,p,['01','14','43']),both=evaluate(c,p,c.good)
   assert.ok(l.running&&r.running&&both.running)
   assert.notEqual(l.skills[0],r.skills[0])
@@ -87,15 +88,17 @@ function testLab(){
  assert.equal(state.xp[1],20)
  assert.ok(simulate(state).flows[0].speed>f.speed)
  assert.equal(state.news.length,1)
- researchHits(state,0,evaluate(cases[0],p,cases[0].good),8)
+ p.experience=100
+ researchHits(state,0,evaluate(cases[0],p,['01','12','23','26']),8)
  assert.equal(state.xp[2],4)
  assert.equal(state.xp[1],24)
  assert.ok(labStatus(state).fear>5)
 }
-vm.runInNewContext(read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testLabRewire(){
  const state=fresh()
  for(const [index,task] of cases.entries()){
+  if(task.surgery)continue
   state.index=index
   const p=state.projects[index]
   p.levels[1]=2
@@ -119,4 +122,54 @@ function testLabRewire(){
   }
  }
 }
-vm.runInNewContext(read('lab.js')+'\n'+read('model.js')+'\n('+testLabRewire+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLabRewire+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+function testSurgery(){
+ const state=fresh(),p=state.projects[0],flow=()=>simulate(state).flows[0]
+ const wire=(a,b)=>setLabEdges(state,labWire(surgery,p.edges,a,b))
+ assert.equal(surgicalCount(p),3)
+ assert.equal(surgeryFlow(p,['01','16']).running,false)
+ wire(1,2)
+ assert.equal(flow().running,false)
+ wire(2,3)
+ assert.deepEqual(state.benches,[0])
+ assert.equal(flow().accuracy,83)
+ assert.deepEqual(flow().skills,[1])
+ const initial=labStatus(state)
+ researchHits(state,0,flow(),19)
+ assert.ok(labStatus(state).trust>initial.trust)
+ for(const [xp,count] of [[20,4],[50,5],[100,6],[200,7]]){
+  researchHits(state,0,flow(),xp-1-p.experience)
+  assert.equal(surgicalCount(p),count-1)
+  researchHits(state,0,flow(),1)
+  assert.equal(surgicalCount(p),count)
+  for(const [,,edges,need] of surgeryPresets(p)){
+   if(need<=xp)assert.ok(surgeryFlow(p,edges).running)
+  }
+ }
+ const [doctor,guarded,robot,safe,learn]=surgeryPresets(p).map(([,,e])=>surgeryFlow(p,e))
+ assert.ok(doctor.accuracy>83&&guarded.accuracy>doctor.accuracy)
+ assert.ok(robot.speed>doctor.speed&&safe.speed<robot.speed&&safe.accuracy>robot.accuracy)
+ assert.ok(learn.speed>safe.speed)
+ assert.deepEqual(learn.skills,[2,0])
+ p.levels[1]=2
+ for(const i of [2,0,2,2]){
+  setLabEdges(state,surgeryPresets(p)[i][2])
+  assert.equal(p.experience,200)
+  assert.equal(state.xp[2],0)
+ }
+ setLabEdges(state,[])
+ assert.equal(flow().running,false)
+ assert.deepEqual(state.benches,[])
+ researchHits(state,0,robot,10)
+ assert.equal(p.experience,200)
+ assert.equal(p.levels[1],2)
+ wire(6,1)
+ assert.equal(flow().accuracy,48)
+ assert.match(flow().reason,/Границы/)
+ researchHits(state,0,flow(),10)
+ assert.ok(labStatus(state).fear>initial.fear)
+ wire(1,2);wire(2,4);wire(4,6);wire(5,6)
+ assert.equal(flow().accuracy,safe.accuracy)
+ assert.ok(!p.edges.includes('16'))
+}
+vm.runInNewContext(read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testSurgery+')()',{assert,location:{search:'?lab=1'},URLSearchParams})

@@ -150,3 +150,9 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 #profile #future,#profile #society{position:relative;z-index:1;text-shadow:0 0 6px #071226}
 #contents button.current:disabled{opacity:1;border:1px solid #60d8cc;cursor:default}
 #pathStatus{min-height:3em}
+.surgery #nodes .name{font-size:clamp(10px,1.6vmin,14px);max-width:120px}
+.surgery #nodes .core{min-height:0}
+#note{white-space:normal;max-width:min(96%,440px)}
+@media(max-height:400px) and (orientation:landscape){
+ .surgery #nodes .name{top:calc(100% + 4px);font-size:10px}
+}

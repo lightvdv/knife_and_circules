@@ -32,9 +32,9 @@ const cases=lab?research:[
   ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
-function fresh(){return {...(lab?{xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(blank),sound:true}}
+function fresh(){return {...(lab?{xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.surgery?newSurgery():blank()),sound:true}}
 function evaluate(task,project,edges=project.edges){
- if(task.paths)return labFlow(task,project,edges)
+ if(task.paths||task.surgery)return labFlow(task,project,edges)
  const active=new Set([0])
  for(let i=1;i<=4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const useful=task.good.filter(e=>edges.includes(e)&&active.has(+e[0]))

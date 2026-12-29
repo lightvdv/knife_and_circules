@@ -6,8 +6,7 @@ const traits=[
  ['Автономность','#ffb779','Самостоятельные решения ИИ вызвали общественные споры.'],
  ['Управление','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
 ]
-const research=[
- ['Хирургия','Снимок пациента','Найти цель','Помочь врачу','Вести робота','Проверить шов',1,2,18],
+const otherProjects=[
  ['Умный склад','Камера склада','Найти груз','Изучить спрос','Вести погрузчик','Проверить груз',0,3,16],
  ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
  ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
@@ -19,8 +18,10 @@ const research=[
  good:['01','12','23','14','43'],auto:['01','12','23'],
  hint:'От «'+start+'» к «'+a+'» или «'+b+'».'
 }))
+const research=[surgery,...otherProjects]
 // The source feeds the first operation when a branch is drawn by hand.
 function labWire(task,edges,a,b){
+ if(task.surgery)return surgeryWire(edges,a,b)
  if(task.good.includes(''+b+a))[a,b]=[b,a]
  if(a===1&&(b===2||b===4))edges=withWire(edges,0,1)
  return withWire(edges,a,b)
@@ -36,6 +37,7 @@ function setLabEdges(state,edges){
  else if(!wasRunning&&state.benches.length<3&&!state.benches.includes(index))state.benches.push(index)
 }
 function labFlow(task,project,edges){
+ if(task.surgery)return surgeryFlow(project,edges)
  const active=new Set([0])
  for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const valid=edges.filter(e=>task.good.includes(e)&&active.has(+e[0]))
@@ -50,6 +52,7 @@ function labFlow(task,project,edges){
 }
 function researchHits(state,index,f,hits){
  if(!hits||!state.benches.includes(index))return
+ if(index===0)state.projects[0].experience+=hits
  for(const id of f.skills){
   const before=state.xp[id],after=before+hits/f.skills.length
   state.xp[id]=after
@@ -87,11 +90,18 @@ function sameWires(a,b){
 function updatePathStatus(){
  const status=$('pathStatus')
  if(!dialog.open||!status)return
+ if(task.surgery){
+  const next=surgicalCount(project)+1
+  status.textContent=(flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ». ':'')+
+   (next<surgery.ops.length+1?'Следующий нейрон · '+surgery.ops[next-1][0]+' · '+project.experience+' / '+surgery.thresholds[next]:'Все нейроны открыты')
+  return
+ }
  if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
  else if(!s.benches.includes(s.index))status.textContent='Без стенда этот проект приносит только деньги.'
  else status.textContent='Текущая схема · верно '+project.hits+' из '+project.done+'. При смене схемы счёт начнётся заново. Общий опыт ИИ сохранится.'
 }
 function pickPath(){
+ if(task.surgery)return surgeryPicker()
  const presets=[task.auto,['01','14','43']]
  show(task.title,'<p id="pathStatus"></p>'+
  task.paths.map((id,i)=>{
@@ -111,6 +121,7 @@ function pickPath(){
  }
 }
 function labHint(){
+ if(task.surgery)return surgeryHint()
  if(!project.edges.length)return task.hint
  if(!flow.running){
   if(!project.edges.includes('01'))return 'Соедините источник с «'+names(1)+'».'

@@ -204,11 +204,17 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 #profile #future,#profile #society{position:relative;z-index:1;text-shadow:0 0 6px #071226}
 #contents button.current:disabled{opacity:1;border:1px solid #60d8cc;cursor:default}
 #pathStatus{min-height:3em}
+.surgery #nodes .name{font-size:clamp(10px,1.6vmin,14px);max-width:120px}
+.surgery #nodes .core{min-height:0}
+#note{white-space:normal;max-width:min(96%,440px)}
+@media(max-height:400px) and (orientation:landscape){
+ .surgery #nodes .name{top:calc(100% + 4px);font-size:10px}
+}
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.11.2</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.12.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -393,6 +399,109 @@ function computerArt(){
  </svg>`
 }
 
+// A surgical simulation. IDs stay stable as the project gains experience.
+const surgery={
+ surgery:true,title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
+ ops:[['Анализ снимка',6],['Диагностика',8],['Помощь врачу',10],['Планирование',7],['Контроль',1],['Робот-хирург',3],['Самообучение',5]],
+ auto:['01','12','23'],good:['01','12','23','24','43','05','53','46','56','37','67'],
+ thresholds:[0,0,0,0,20,50,100,200],
+ roles:['Снимок → Анализ снимка','Находит подозрительный участок. Передайте его в диагностику.',
+ 'Уточняет границы опухоли. Дальше нужен врач или план.',
+ 'Показывает хирургу рекомендации. Растёт доверие.',
+ 'Строит маршрут по границам опухоли. Передайте план врачу или роботу.',
+ 'Следит за пульсом. Соедините с врачом или роботом для снижения риска.',
+ 'Действует самостоятельно. Быстрее врача, но повышает страх.',
+ 'Учится на результате врача или робота. Ускоряет сеть и развивает интеллект.']
+}
+function newSurgery(){
+ return {...blank(),experience:0,levels:[0,1,1,1,1,1,1,1]}
+}
+function surgicalCount(p){
+ return surgery.thresholds.filter(x=>x<=p.experience).length-1
+}
+function surgeryWire(edges,a,b){
+ if([...surgery.good,'13','16','26'].includes(''+b+a))[a,b]=[b,a]
+ if(a===1||a===5)edges=withWire(edges,0,a)
+ if(b===3||b===6){
+  // An operator takes one instruction stream and an optional monitor.
+  if(a!==5)edges=edges.filter(e=>e[1]!=b||e[0]==='5')
+ }
+ return withWire(edges,a,b)
+}
+function surgeryFlow(p,edges){
+ const count=surgicalCount(p)
+ const active=new Set([0]),valid=[]
+ const accept=e=>{
+  if(+e[1]>count||!active.has(+e[0])||!edges.includes(e))return false
+  valid.push(e);active.add(+e[1]);return true
+ }
+ const scan=accept('01'),diagnosed=accept('12'),plan=accept('24'),monitor=accept('05')
+ const operators=[]
+ for(const id of [3,6]){
+  if(id>count)continue
+  const input=[4,2,1].find(i=>active.has(i)&&edges.includes(''+i+id))
+  if(!input)continue
+  active.add(id)
+  if(input!==1)valid.push(''+input+id)
+  operators.push({id,input,watched:accept('5'+id),learning:accept(id+'7')})
+ }
+ const running=operators.length>0,skills=operators.map(o=>o.id===3?1:2)
+ const robot=active.has(6),doctor=active.has(3),learning=active.has(7)
+ if(learning)skills.push(0)
+ const precise=running&&operators.every(o=>o.input!==1)
+ const planned=running&&operators.every(o=>o.input===4)
+ const watched=running&&operators.every(o=>o.watched)
+ const extra=edges.length-valid.length-operators.filter(o=>o.input===1).length
+ const accuracy=running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
+ const levels=[...active].reduce((v,i)=>v+(i?p.levels[i]-1:0),0)
+ const speed=running?((robot&&!doctor?46:30)+4*levels)*(watched?.84:1)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
+ const reason=!precise?'Границы опухоли не уточнены':!planned?'Не удалось выбрать маршрут':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
+ return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*surgery.price/100),
+  scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
+}
+function surgeryPresets(p){
+ const count=surgicalCount(p),base=count>=4?['01','12','24']:['01','12']
+ const route=(id,watch=false)=>[...base,(count>=4?'4':'2')+id,...(watch?['05','5'+id]:[])]
+ return [
+  ['Помощь врачу','Взаимодействие · доверие ↑',route(3),0],
+  ['Врач и монитор','Выше точность, ниже скорость',route(3,true),50],
+  ['Робот-хирург','Автономность · страх ↑',route(6),100],
+  ['Робот и монитор','Контроль пульса снижает риск',route(6,true),100],
+  ['Обучение робота','Автономность + интеллект',[...route(6,true),'67'],200]
+ ]
+}
+function surgeryPicker(){
+ const options=surgeryPresets(project)
+ show('Удалить опухоль','<p id="pathStatus"></p>'+options.map(([name,desc,edges,need],i)=>{
+  const locked=project.experience<need,current=sameWires(project.edges,edges)
+  const f=simulate(s,edges).flows[0]
+  const score=locked?'Откроется за '+need+' опыта':f.accuracy+'% · '+Math.round(f.speed)+' оп./мин'
+  return '<button id="path'+i+'" '+(locked||current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
+ }).join('')+'<p>Опыт хирургии сохраняется при смене схемы. На стенде каждая успешная операция даёт одно очко.</p>')
+ updatePathStatus()
+ options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
+}
+function surgeryHint(){
+ if(!project.edges.length)return 'Анализ снимка → Диагностика → Помощь врачу'
+ if(!flow.scan)return 'Подайте снимок на «Анализ снимка».'
+ if(!flow.running){
+  if(!flow.diagnosed)return 'Анализ снимка → Диагностика. Нужны границы опухоли.'
+  if(flow.plan)return 'Передайте план врачу или роботу.'
+  return 'Диагностика → Помощь врачу. Врач получит границы опухоли.'
+ }
+ if(!s.benches.includes(0))return 'Опыт не растёт. Выделите стенд через «✦ ИИ».'
+ if(!flow.precise)return 'Обход диагностики · '+flow.accuracy+'%. Уточните границы опухоли.'
+ if(flow.plan&&!flow.planned)return 'Передайте план врачу или роботу вместо прямой связи.'
+ if(flow.monitor&&!flow.watched)return 'Соедините контроль с исполнителем.'
+ return skillsText(flow)+' · '+flow.accuracy+'% · '+Math.round(flow.speed)+' оп./мин'
+}
+function surgeryLayout(count,wide){
+ if(count===3)return wide?[[.2,.38],[.5,.58],[.8,.38]]:[[.5,.17],[.5,.465],[.5,.77]]
+ const horizontal=[[.12,.28],[.35,.28],[.83,.28],[.59,.28],[.39,.69],[.69,.69],[.89,.69]]
+ const vertical=[[.25,.13],[.25,.365],[.25,.62],[.75,.365],[.75,.13],[.75,.62],[.5,.845]]
+ return (wide?horizontal:vertical).slice(0,count)
+}
+
 // Stage two shares the editor but has its own portfolio and research ledger.
 const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
 const traits=[
@@ -401,8 +510,7 @@ const traits=[
  ['Автономность','#ffb779','Самостоятельные решения ИИ вызвали общественные споры.'],
  ['Управление','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
 ]
-const research=[
- ['Хирургия','Снимок пациента','Найти цель','Помочь врачу','Вести робота','Проверить шов',1,2,18],
+const otherProjects=[
  ['Умный склад','Камера склада','Найти груз','Изучить спрос','Вести погрузчик','Проверить груз',0,3,16],
  ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
  ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
@@ -414,8 +522,10 @@ const research=[
  good:['01','12','23','14','43'],auto:['01','12','23'],
  hint:'От «'+start+'» к «'+a+'» или «'+b+'».'
 }))
+const research=[surgery,...otherProjects]
 // The source feeds the first operation when a branch is drawn by hand.
 function labWire(task,edges,a,b){
+ if(task.surgery)return surgeryWire(edges,a,b)
  if(task.good.includes(''+b+a))[a,b]=[b,a]
  if(a===1&&(b===2||b===4))edges=withWire(edges,0,1)
  return withWire(edges,a,b)
@@ -431,6 +541,7 @@ function setLabEdges(state,edges){
  else if(!wasRunning&&state.benches.length<3&&!state.benches.includes(index))state.benches.push(index)
 }
 function labFlow(task,project,edges){
+ if(task.surgery)return surgeryFlow(project,edges)
  const active=new Set([0])
  for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const valid=edges.filter(e=>task.good.includes(e)&&active.has(+e[0]))
@@ -445,6 +556,7 @@ function labFlow(task,project,edges){
 }
 function researchHits(state,index,f,hits){
  if(!hits||!state.benches.includes(index))return
+ if(index===0)state.projects[0].experience+=hits
  for(const id of f.skills){
   const before=state.xp[id],after=before+hits/f.skills.length
   state.xp[id]=after
@@ -482,11 +594,18 @@ function sameWires(a,b){
 function updatePathStatus(){
  const status=$('pathStatus')
  if(!dialog.open||!status)return
+ if(task.surgery){
+  const next=surgicalCount(project)+1
+  status.textContent=(flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ». ':'')+
+   (next<surgery.ops.length+1?'Следующий нейрон · '+surgery.ops[next-1][0]+' · '+project.experience+' / '+surgery.thresholds[next]:'Все нейроны открыты')
+  return
+ }
  if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
  else if(!s.benches.includes(s.index))status.textContent='Без стенда этот проект приносит только деньги.'
  else status.textContent='Текущая схема · верно '+project.hits+' из '+project.done+'. При смене схемы счёт начнётся заново. Общий опыт ИИ сохранится.'
 }
 function pickPath(){
+ if(task.surgery)return surgeryPicker()
  const presets=[task.auto,['01','14','43']]
  show(task.title,'<p id="pathStatus"></p>'+
  task.paths.map((id,i)=>{
@@ -506,6 +625,7 @@ function pickPath(){
  }
 }
 function labHint(){
+ if(task.surgery)return surgeryHint()
  if(!project.edges.length)return task.hint
  if(!flow.running){
   if(!project.edges.includes('01'))return 'Соедините источник с «'+names(1)+'».'
@@ -588,9 +708,9 @@ const cases=lab?research:[
   ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
-function fresh(){return {...(lab?{xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(blank),sound:true}}
+function fresh(){return {...(lab?{xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.surgery?newSurgery():blank()),sound:true}}
 function evaluate(task,project,edges=project.edges){
- if(task.paths)return labFlow(task,project,edges)
+ if(task.paths||task.surgery)return labFlow(task,project,edges)
  const active=new Set([0])
  for(let i=1;i<=4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const useful=task.good.filter(e=>edges.includes(e)&&active.has(+e[0]))
@@ -742,16 +862,54 @@ function drawSample(canvas,index,p,n){
     c.beginPath();c.ellipse(180+d*29,86,22,40,d*.24,0,Math.PI*2)
     c.fillStyle='#11263a';c.fill();c.strokeStyle='#8be5ef';c.stroke()
    }
-   const x=207+3*Math.sin(angle)
-   light(x,84,30,'#ff7b82bb');circle(x,84,6,'#ff9f9f');target(x,84,38,36)
-   const y=87+65*Math.sin(angle)
-   line(100,y,260,y,ink,2)
-   for(const u of [0,272]){
-    let last=92
-    for(let i=1;i<88;i++){
-     const z=i-45+10*Math.sin(angle),v=92+5*Math.sin(z*.22)+Math.sin(z*.45)*Math.exp(-z*z/92)*39
-     line(u+i-1,last,u+i,v,ink,2);last=v
+   const x=207+3*Math.sin(angle),y=84+Math.cos(angle)*2
+   const f=flow
+   circle(x,y,10,'#5a415b')
+   if(f.scan){
+    light(x,y,28,'#ff5943dd');circle(x,y,9,'#ff9a88')
+    const beam=86+62*Math.sin(angle)
+    line(104,beam,256,beam,'#48dfff',2)
+    target(x,y,43,40,'#83daff')
+   }
+   if(f.diagnosed){
+    c.beginPath()
+    for(let i=0;i<=48;i++){
+     const a=2*Math.PI*i/48,r=13+2*Math.sin(a*3)
+     c.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))
     }
+    c.closePath();c.strokeStyle='#e0aaff';c.lineWidth=2.5;c.stroke()
+   }
+   if(f.plan){
+    c.save();c.setLineDash([5,4]);c.lineDashOffset=-p*36
+    line(124,125,167,113,'#ffdb79',3);line(167,113,x,y,'#ffdb79',3);c.restore()
+   }
+   if(f.doctor){
+    line(89,48,x-25,y-17,ink,1.5)
+    rect(9,23,87,45,'#123642',8)
+    rect(23,32,7,25,ink,1);rect(14,41,25,7,ink,1)
+    label('Врач',65,51,16)
+    target(53,45,88,46)
+   }
+   if(f.robot){
+    const ax=282+8*Math.sin(angle),ay=48+9*Math.cos(angle)
+    const u=x+22+6*Math.cos(angle),v=y+5
+    for(const [a,b,d,e] of [[337,16,ax,ay],[ax,ay,u,v]]){
+     line(a,b,d,e,'#47526a',17);line(a,b,d,e,'#bfcede',11)
+     circle(a,b,11,'#122840');circle(a,b,7,'#ffbf77')
+    }
+    line(u,v,x+11,y,'#ffd099',4)
+    circle(u,v,6,'#f5a76a')
+   }
+   if(f.monitor){
+    let last=112
+    for(let i=1;i<94;i++){
+     const z=i-46+12*Math.sin(angle),v=112+4*Math.sin(z*.22)+Math.sin(z*.45)*Math.exp(-z*z/92)*34
+     line(257+i-1,last,257+i,v,'#ff82ac',2.6);last=v
+    }
+   }
+   if(f.learning)for(let j=0;j<12;j++){
+    const a=angle+j*Math.PI/6
+    circle(60+25*Math.cos(a),115+25*Math.sin(a),1+j/5,'#dbb1ff')
    }
    break
   }
@@ -1493,6 +1651,8 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
+  const nextUnlock=task.surgery?surgery.thresholds[surgicalCount(project)+1]:0
+  $('auto').querySelector('small').textContent=task.surgery?(nextUnlock?'Опыт '+project.experience+' / '+nextUnlock:'Все нейроны'):'Собрать сеть'
   updatePathStatus()
   if(selected===null)$('tip').textContent=labHint()
   if(dialog.open&&$('profile'))updateProfile()
@@ -1557,6 +1717,14 @@ try{
  const sound=localStorage.getItem('synapse.sound')
  if(sound!==null)s.sound=sound==='true'
 }catch{}
+// The former four-node surgery graph used different operations.
+if(lab&&s.projects[0].experience===undefined){
+ const old=s.projects[0]
+ s.projects[0]=newSurgery()
+ s.projects[0].levels.splice(1,4,old.levels[1],old.levels[3],old.levels[2],old.levels[4])
+ if(old.edges.includes("01")&&["2","4"].some(i=>old.edges.includes("1"+i)&&old.edges.includes(i+"3")))s.projects[0].edges=[...surgery.auto]
+ else s.benches=s.benches.filter(i=>i!==0)
+}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
@@ -1584,15 +1752,21 @@ function openTask(index){
  drawer(false);dialog.close();s.index=index;task=cases[index];project=s.projects[index]
  selected=drag=null;$('note').hidden=true
  $('title').textContent=task.title
- $('nodes').innerHTML=[0,1,2,3,4].map(i=>{
-  const color=lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
+ renderNodes()
+ save()
+ $('job'+index).scrollIntoView({block:'nearest'})
+}
+function renderNodes(){
+ const count=task.surgery?surgicalCount(project):4
+ $('board').classList.toggle('surgery',!!task.surgery)
+ $('nodes').innerHTML=Array.from({length:count+1},(_,i)=>{
+  const color=task.surgery?['#6ceaff','#77dfff','#c798ff','#65ffd0','#ffda88','#ff8296','#ffaf82','#b99cff'][i]:lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
   const content=i?'<svg viewBox="0 0 24 24"><path d="'+art[task.ops[i-1][1]]+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
   if(!i)return '<button id="n0" class="source" aria-label="'+task.source+'">'+content+'</button>'
   return '<button id="n' +i+'" style="--c:'+color+';--offset:-'+(i*.71)+'s" aria-label="'+names(i)+'">'+dendrites(i)+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
  }).join('')
- for(let i=0;i<5;i++)$('n'+i).onclick=e=>{if(e.detail===0)choose(i)}
- resize();refresh();animatePanel(performance.now(),true);save()
- $('job'+index).scrollIntoView({block:'nearest'})
+ for(let i=0;i<=count;i++)$('n'+i).onclick=e=>{if(e.detail===0)choose(i)}
+ resize();refresh();animatePanel(performance.now(),true)
 }
 function resize(){
  W=$('board').clientWidth;H=$('board').clientHeight
@@ -1601,8 +1775,9 @@ function resize(){
  band=Math.round(Math.min(158,W*.435,H*(wide?.245:.205)))
  $('stage').style.setProperty('--band',band+'px')
  const h=H-band
- const size=Math.max(38,Math.min(74,wide?h*.34:h*.18,W*.16))
- const layout=lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
+ const dense=task.surgery&&surgicalCount(project)>3
+ const size=dense?Math.max(36,Math.min(62,h*(wide?.26:.14),W*.15)):Math.max(38,Math.min(74,wide?h*.34:h*.18,W*.16))
+ const layout=task.surgery?surgeryLayout(surgicalCount(project),wide):lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
  coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*W,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
@@ -1673,6 +1848,7 @@ function hint(){
  placeRaise()
  const el=$('tip')
  if(selected!==null){
+  if(task.surgery){el.textContent=surgery.roles[selected];return}
   if(lab&&(selected===2||selected===4)){
    const id=task.paths[selected===2?0:1]
    el.textContent=traits[id][0]+' · '+names(selected)+' → '+names(3)
@@ -1748,6 +1924,10 @@ $('board').onpointermove=e=>{
  const i=hit(p)
  if(i>0&&i!==drag.i){
   const forecast=simulate(s,connect(drag.i,i)),after=forecast.flows[s.index]
+  if(task.surgery){
+   say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):names(i))
+   return
+  }
   if(lab&&!after.running){
    const branch=[drag.i,i].find(k=>k===2||k===4)
    if(branch)say(traits[task.paths[branch===2?0:1]][0]+' · '+names(branch))
@@ -1825,11 +2005,12 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)ac?.suspend();else ensureMusic()
 })
 window.addEventListener('pagehide',save)
+let nextWarning=0
 function frame(now){
  if(film){filmFrame(now);requestAnimationFrame(frame);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
-  const old=unlocked(s),discoveries=s.news?.length
+  const old=unlocked(s),discoveries=s.news?.length,priorNodes=lab?surgicalCount(s.projects[0]):0
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -1837,13 +2018,22 @@ function frame(now){
    s.cash+=tick(p,cases[i],f,dt*scale)
    if(done!==p.done){
     changed=true
-    if(p.hits===hits)flashError(i)
+    if(p.hits===hits){
+     flashError(i)
+     if(task.surgery&&i===0&&!dialog.open&&!drag&&now>nextWarning){
+      say(f.reason,true);nextWarning=now+5200
+     }
+    }
     else if(lab)researchHits(s,i,f,p.hits-hits)
    }
    $('orbit'+i).style.transform='rotate('+p.progress+'turn)'
   })
   if(changed){
-   if(lab&&s.news.length>discoveries){
+   if(lab&&surgicalCount(s.projects[0])>priorNodes){
+    if(task.surgery){selected=drag=null;renderNodes()}else refresh()
+    if(dialog.open&&$('pathStatus')&&task.surgery)surgeryPicker()
+    say('Хирургия · '+surgery.ops[priorNodes][0]);chime()
+   }else if(lab&&s.news.length>discoveries){
     refresh();say(traits[s.news[0]][0]+' · скорость +15%');chime()
    }else stats()
    save()
