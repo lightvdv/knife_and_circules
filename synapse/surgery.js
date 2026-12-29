@@ -1,9 +1,8 @@
-// A surgical simulation. IDs stay stable as the project gains experience.
+// A surgical simulation. All nodes are available from the first operation.
 const surgery={
  surgery:true,title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
  ops:[['Анализ снимка',6],['Диагностика',8],['Помощь врачу',10],['Планирование',7],['Контроль',1],['Робот-хирург',3],['Самообучение',5]],
  auto:['01','12','23'],good:['01','12','23','24','43','05','53','46','56','37','67'],
- thresholds:[0,0,0,0,20,50,100,200],
  roles:['Снимок → Анализ снимка','Находит подозрительный участок. Передайте его в диагностику.',
  'Уточняет границы опухоли. Дальше нужен врач или план.',
  'Показывает хирургу рекомендации. Растёт доверие.',
@@ -15,9 +14,6 @@ const surgery={
 function newSurgery(){
  return {...blank(),experience:0,levels:[0,1,1,1,1,1,1,1]}
 }
-function surgicalCount(p){
- return surgery.thresholds.filter(x=>x<=p.experience).length-1
-}
 function surgeryWire(edges,a,b){
  if([...surgery.good,'13','16','26'].includes(''+b+a))[a,b]=[b,a]
  if(a===1||a===5)edges=withWire(edges,0,a)
@@ -28,16 +24,14 @@ function surgeryWire(edges,a,b){
  return withWire(edges,a,b)
 }
 function surgeryFlow(p,edges){
- const count=surgicalCount(p)
  const active=new Set([0]),valid=[]
  const accept=e=>{
-  if(+e[1]>count||!active.has(+e[0])||!edges.includes(e))return false
+  if(!active.has(+e[0])||!edges.includes(e))return false
   valid.push(e);active.add(+e[1]);return true
  }
  const scan=accept('01'),diagnosed=accept('12'),plan=accept('24'),monitor=accept('05')
  const operators=[]
  for(const id of [3,6]){
-  if(id>count)continue
   const input=[4,2,1].find(i=>active.has(i)&&edges.includes(''+i+id))
   if(!input)continue
   active.add(id)
@@ -58,24 +52,23 @@ function surgeryFlow(p,edges){
  return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*surgery.price/100),
   scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
 }
-function surgeryPresets(p){
- const count=surgicalCount(p),base=count>=4?['01','12','24']:['01','12']
- const route=(id,watch=false)=>[...base,(count>=4?'4':'2')+id,...(watch?['05','5'+id]:[])]
+function surgeryPresets(){
+ const route=(id,watch=false)=>['01','12','24','4'+id,...(watch?['05','5'+id]:[])]
  return [
-  ['Помощь врачу','Взаимодействие · доверие ↑',route(3),0],
-  ['Врач и монитор','Выше точность, ниже скорость',route(3,true),50],
-  ['Робот-хирург','Автономность · страх ↑',route(6),100],
-  ['Робот и монитор','Контроль пульса снижает риск',route(6,true),100],
-  ['Обучение робота','Автономность + интеллект',[...route(6,true),'67'],200]
+  ['Помощь врачу','Взаимодействие · доверие ↑',route(3)],
+  ['Врач и монитор','Выше точность, ниже скорость',route(3,true)],
+  ['Робот-хирург','Автономность · страх ↑',route(6)],
+  ['Робот и монитор','Контроль пульса снижает риск',route(6,true)],
+  ['Обучение робота','Автономность + интеллект',[...route(6,true),'67']]
  ]
 }
 function surgeryPicker(){
- const options=surgeryPresets(project)
- show('Удалить опухоль','<p id="pathStatus"></p>'+options.map(([name,desc,edges,need],i)=>{
-  const locked=project.experience<need,current=sameWires(project.edges,edges)
+ const options=surgeryPresets()
+ show('Удалить опухоль','<p id="pathStatus"></p>'+options.map(([name,desc,edges],i)=>{
+  const current=sameWires(project.edges,edges)
   const f=simulate(s,edges).flows[0]
-  const score=locked?'Откроется за '+need+' опыта':f.accuracy+'% · '+Math.round(f.speed)+' оп./мин'
-  return '<button id="path'+i+'" '+(locked||current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
+  const score=f.accuracy+'% · '+Math.round(f.speed)+' оп./мин'
+  return '<button id="path'+i+'" '+(current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
  }).join('')+'<p>Опыт хирургии сохраняется при смене схемы. На стенде каждая успешная операция даёт одно очко.</p>')
  updatePathStatus()
  options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
@@ -94,9 +87,8 @@ function surgeryHint(){
  if(flow.monitor&&!flow.watched)return 'Соедините контроль с исполнителем.'
  return skillsText(flow)+' · '+flow.accuracy+'% · '+Math.round(flow.speed)+' оп./мин'
 }
-function surgeryLayout(count,wide){
- if(count===3)return wide?[[.2,.38],[.5,.58],[.8,.38]]:[[.5,.17],[.5,.465],[.5,.77]]
+function surgeryLayout(wide){
  const horizontal=[[.12,.28],[.35,.28],[.83,.28],[.59,.28],[.39,.69],[.69,.69],[.89,.69]]
  const vertical=[[.25,.13],[.25,.365],[.25,.62],[.75,.365],[.75,.13],[.75,.62],[.5,.845]]
- return (wide?horizontal:vertical).slice(0,count)
+ return wide?horizontal:vertical
 }

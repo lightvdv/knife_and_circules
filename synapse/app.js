@@ -46,7 +46,7 @@ function openTask(index){
  $('job'+index).scrollIntoView({block:'nearest'})
 }
 function renderNodes(){
- const count=task.surgery?surgicalCount(project):4
+ const count=task.surgery?task.ops.length:4
  $('board').classList.toggle('surgery',!!task.surgery)
  $('nodes').innerHTML=Array.from({length:count+1},(_,i)=>{
   const color=task.surgery?['#6ceaff','#77dfff','#c798ff','#65ffd0','#ffda88','#ff8296','#ffaf82','#b99cff'][i]:lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
@@ -64,9 +64,9 @@ function resize(){
  band=Math.round(Math.min(158,W*.435,H*(wide?.245:.205)))
  $('stage').style.setProperty('--band',band+'px')
  const h=H-band
- const dense=task.surgery&&surgicalCount(project)>3
+ const dense=task.surgery
  const size=dense?Math.max(36,Math.min(62,h*(wide?.26:.14),W*.15)):Math.max(38,Math.min(74,wide?h*.34:h*.18,W*.16))
- const layout=task.surgery?surgeryLayout(surgicalCount(project),wide):lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
+ const layout=task.surgery?surgeryLayout(wide):lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
  coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*W,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
@@ -299,7 +299,7 @@ function frame(now){
  if(film){filmFrame(now);requestAnimationFrame(frame);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
-  const old=unlocked(s),discoveries=s.news?.length,priorNodes=lab?surgicalCount(s.projects[0]):0
+  const old=unlocked(s),discoveries=s.news?.length
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -318,11 +318,7 @@ function frame(now){
    $('orbit'+i).style.transform='rotate('+p.progress+'turn)'
   })
   if(changed){
-   if(lab&&surgicalCount(s.projects[0])>priorNodes){
-    if(task.surgery){selected=drag=null;renderNodes()}else refresh()
-    if(dialog.open&&$('pathStatus')&&task.surgery)surgeryPicker()
-    say('Хирургия · '+surgery.ops[priorNodes][0]);chime()
-   }else if(lab&&s.news.length>discoveries){
+   if(lab&&s.news.length>discoveries){
     refresh();say(traits[s.news[0]][0]+' · скорость +15%');chime()
    }else stats()
    save()

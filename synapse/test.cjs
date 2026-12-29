@@ -126,8 +126,12 @@ vm.runInNewContext(read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+
 function testSurgery(){
  const state=fresh(),p=state.projects[0],flow=()=>simulate(state).flows[0]
  const wire=(a,b)=>setLabEdges(state,labWire(surgery,p.edges,a,b))
- assert.equal(surgicalCount(p),3)
- assert.equal(surgeryFlow(p,['01','16']).running,false)
+ assert.equal(p.experience,0)
+ assert.equal(surgery.ops.length,7)
+ assert.ok(surgeryFlow(p,['01','16']).running)
+ assert.equal(surgeryPresets().length,5)
+ for(const [,,edges] of surgeryPresets())assert.ok(surgeryFlow(p,edges).running)
+ assert.ok(surgeryFlow(p,surgeryPresets()[4][2]).learning)
  wire(1,2)
  assert.equal(flow().running,false)
  wire(2,3)
@@ -137,31 +141,22 @@ function testSurgery(){
  const initial=labStatus(state)
  researchHits(state,0,flow(),19)
  assert.ok(labStatus(state).trust>initial.trust)
- for(const [xp,count] of [[20,4],[50,5],[100,6],[200,7]]){
-  researchHits(state,0,flow(),xp-1-p.experience)
-  assert.equal(surgicalCount(p),count-1)
-  researchHits(state,0,flow(),1)
-  assert.equal(surgicalCount(p),count)
-  for(const [,,edges,need] of surgeryPresets(p)){
-   if(need<=xp)assert.ok(surgeryFlow(p,edges).running)
-  }
- }
- const [doctor,guarded,robot,safe,learn]=surgeryPresets(p).map(([,,e])=>surgeryFlow(p,e))
+ const [doctor,guarded,robot,safe,learn]=surgeryPresets().map(([,,e])=>surgeryFlow(p,e))
  assert.ok(doctor.accuracy>83&&guarded.accuracy>doctor.accuracy)
  assert.ok(robot.speed>doctor.speed&&safe.speed<robot.speed&&safe.accuracy>robot.accuracy)
  assert.ok(learn.speed>safe.speed)
  assert.deepEqual(learn.skills,[2,0])
  p.levels[1]=2
  for(const i of [2,0,2,2]){
-  setLabEdges(state,surgeryPresets(p)[i][2])
-  assert.equal(p.experience,200)
+  setLabEdges(state,surgeryPresets()[i][2])
+  assert.equal(p.experience,19)
   assert.equal(state.xp[2],0)
  }
  setLabEdges(state,[])
  assert.equal(flow().running,false)
  assert.deepEqual(state.benches,[])
  researchHits(state,0,robot,10)
- assert.equal(p.experience,200)
+ assert.equal(p.experience,19)
  assert.equal(p.levels[1],2)
  wire(6,1)
  assert.equal(flow().accuracy,48)

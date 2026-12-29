@@ -103,8 +103,7 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
-  const nextUnlock=task.surgery?surgery.thresholds[surgicalCount(project)+1]:0
-  $('auto').querySelector('small').textContent=task.surgery?(nextUnlock?'Опыт '+project.experience+' / '+nextUnlock:'Все нейроны'):'Собрать сеть'
+  $('auto').querySelector('small').textContent=task.surgery?'5 схем':'Собрать сеть'
   updatePathStatus()
   if(selected===null)$('tip').textContent=labHint()
   if(dialog.open&&$('profile'))updateProfile()

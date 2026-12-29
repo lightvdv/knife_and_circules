@@ -214,7 +214,7 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.12.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.12.1</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -399,12 +399,11 @@ function computerArt(){
  </svg>`
 }
 
-// A surgical simulation. IDs stay stable as the project gains experience.
+// A surgical simulation. All nodes are available from the first operation.
 const surgery={
  surgery:true,title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
  ops:[['Анализ снимка',6],['Диагностика',8],['Помощь врачу',10],['Планирование',7],['Контроль',1],['Робот-хирург',3],['Самообучение',5]],
  auto:['01','12','23'],good:['01','12','23','24','43','05','53','46','56','37','67'],
- thresholds:[0,0,0,0,20,50,100,200],
  roles:['Снимок → Анализ снимка','Находит подозрительный участок. Передайте его в диагностику.',
  'Уточняет границы опухоли. Дальше нужен врач или план.',
  'Показывает хирургу рекомендации. Растёт доверие.',
@@ -416,9 +415,6 @@ const surgery={
 function newSurgery(){
  return {...blank(),experience:0,levels:[0,1,1,1,1,1,1,1]}
 }
-function surgicalCount(p){
- return surgery.thresholds.filter(x=>x<=p.experience).length-1
-}
 function surgeryWire(edges,a,b){
  if([...surgery.good,'13','16','26'].includes(''+b+a))[a,b]=[b,a]
  if(a===1||a===5)edges=withWire(edges,0,a)
@@ -429,16 +425,14 @@ function surgeryWire(edges,a,b){
  return withWire(edges,a,b)
 }
 function surgeryFlow(p,edges){
- const count=surgicalCount(p)
  const active=new Set([0]),valid=[]
  const accept=e=>{
-  if(+e[1]>count||!active.has(+e[0])||!edges.includes(e))return false
+  if(!active.has(+e[0])||!edges.includes(e))return false
   valid.push(e);active.add(+e[1]);return true
  }
  const scan=accept('01'),diagnosed=accept('12'),plan=accept('24'),monitor=accept('05')
  const operators=[]
  for(const id of [3,6]){
-  if(id>count)continue
   const input=[4,2,1].find(i=>active.has(i)&&edges.includes(''+i+id))
   if(!input)continue
   active.add(id)
@@ -459,24 +453,23 @@ function surgeryFlow(p,edges){
  return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*surgery.price/100),
   scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
 }
-function surgeryPresets(p){
- const count=surgicalCount(p),base=count>=4?['01','12','24']:['01','12']
- const route=(id,watch=false)=>[...base,(count>=4?'4':'2')+id,...(watch?['05','5'+id]:[])]
+function surgeryPresets(){
+ const route=(id,watch=false)=>['01','12','24','4'+id,...(watch?['05','5'+id]:[])]
  return [
-  ['Помощь врачу','Взаимодействие · доверие ↑',route(3),0],
-  ['Врач и монитор','Выше точность, ниже скорость',route(3,true),50],
-  ['Робот-хирург','Автономность · страх ↑',route(6),100],
-  ['Робот и монитор','Контроль пульса снижает риск',route(6,true),100],
-  ['Обучение робота','Автономность + интеллект',[...route(6,true),'67'],200]
+  ['Помощь врачу','Взаимодействие · доверие ↑',route(3)],
+  ['Врач и монитор','Выше точность, ниже скорость',route(3,true)],
+  ['Робот-хирург','Автономность · страх ↑',route(6)],
+  ['Робот и монитор','Контроль пульса снижает риск',route(6,true)],
+  ['Обучение робота','Автономность + интеллект',[...route(6,true),'67']]
  ]
 }
 function surgeryPicker(){
- const options=surgeryPresets(project)
- show('Удалить опухоль','<p id="pathStatus"></p>'+options.map(([name,desc,edges,need],i)=>{
-  const locked=project.experience<need,current=sameWires(project.edges,edges)
+ const options=surgeryPresets()
+ show('Удалить опухоль','<p id="pathStatus"></p>'+options.map(([name,desc,edges],i)=>{
+  const current=sameWires(project.edges,edges)
   const f=simulate(s,edges).flows[0]
-  const score=locked?'Откроется за '+need+' опыта':f.accuracy+'% · '+Math.round(f.speed)+' оп./мин'
-  return '<button id="path'+i+'" '+(locked||current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
+  const score=f.accuracy+'% · '+Math.round(f.speed)+' оп./мин'
+  return '<button id="path'+i+'" '+(current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
  }).join('')+'<p>Опыт хирургии сохраняется при смене схемы. На стенде каждая успешная операция даёт одно очко.</p>')
  updatePathStatus()
  options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
@@ -495,11 +488,10 @@ function surgeryHint(){
  if(flow.monitor&&!flow.watched)return 'Соедините контроль с исполнителем.'
  return skillsText(flow)+' · '+flow.accuracy+'% · '+Math.round(flow.speed)+' оп./мин'
 }
-function surgeryLayout(count,wide){
- if(count===3)return wide?[[.2,.38],[.5,.58],[.8,.38]]:[[.5,.17],[.5,.465],[.5,.77]]
+function surgeryLayout(wide){
  const horizontal=[[.12,.28],[.35,.28],[.83,.28],[.59,.28],[.39,.69],[.69,.69],[.89,.69]]
  const vertical=[[.25,.13],[.25,.365],[.25,.62],[.75,.365],[.75,.13],[.75,.62],[.5,.845]]
- return (wide?horizontal:vertical).slice(0,count)
+ return wide?horizontal:vertical
 }
 
 // Stage two shares the editor but has its own portfolio and research ledger.
@@ -595,9 +587,7 @@ function updatePathStatus(){
  const status=$('pathStatus')
  if(!dialog.open||!status)return
  if(task.surgery){
-  const next=surgicalCount(project)+1
-  status.textContent=(flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ». ':'')+
-   (next<surgery.ops.length+1?'Следующий нейрон · '+surgery.ops[next-1][0]+' · '+project.experience+' / '+surgery.thresholds[next]:'Все нейроны открыты')
+  status.textContent=flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ».':'Успешных операций на стенде · '+project.experience
   return
  }
  if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
@@ -1651,8 +1641,7 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
-  const nextUnlock=task.surgery?surgery.thresholds[surgicalCount(project)+1]:0
-  $('auto').querySelector('small').textContent=task.surgery?(nextUnlock?'Опыт '+project.experience+' / '+nextUnlock:'Все нейроны'):'Собрать сеть'
+  $('auto').querySelector('small').textContent=task.surgery?'5 схем':'Собрать сеть'
   updatePathStatus()
   if(selected===null)$('tip').textContent=labHint()
   if(dialog.open&&$('profile'))updateProfile()
@@ -1757,7 +1746,7 @@ function openTask(index){
  $('job'+index).scrollIntoView({block:'nearest'})
 }
 function renderNodes(){
- const count=task.surgery?surgicalCount(project):4
+ const count=task.surgery?task.ops.length:4
  $('board').classList.toggle('surgery',!!task.surgery)
  $('nodes').innerHTML=Array.from({length:count+1},(_,i)=>{
   const color=task.surgery?['#6ceaff','#77dfff','#c798ff','#65ffd0','#ffda88','#ff8296','#ffaf82','#b99cff'][i]:lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
@@ -1775,9 +1764,9 @@ function resize(){
  band=Math.round(Math.min(158,W*.435,H*(wide?.245:.205)))
  $('stage').style.setProperty('--band',band+'px')
  const h=H-band
- const dense=task.surgery&&surgicalCount(project)>3
+ const dense=task.surgery
  const size=dense?Math.max(36,Math.min(62,h*(wide?.26:.14),W*.15)):Math.max(38,Math.min(74,wide?h*.34:h*.18,W*.16))
- const layout=task.surgery?surgeryLayout(surgicalCount(project),wide):lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
+ const layout=task.surgery?surgeryLayout(wide):lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
  coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*W,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
@@ -2010,7 +1999,7 @@ function frame(now){
  if(film){filmFrame(now);requestAnimationFrame(frame);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
-  const old=unlocked(s),discoveries=s.news?.length,priorNodes=lab?surgicalCount(s.projects[0]):0
+  const old=unlocked(s),discoveries=s.news?.length
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -2029,11 +2018,7 @@ function frame(now){
    $('orbit'+i).style.transform='rotate('+p.progress+'turn)'
   })
   if(changed){
-   if(lab&&surgicalCount(s.projects[0])>priorNodes){
-    if(task.surgery){selected=drag=null;renderNodes()}else refresh()
-    if(dialog.open&&$('pathStatus')&&task.surgery)surgeryPicker()
-    say('Хирургия · '+surgery.ops[priorNodes][0]);chime()
-   }else if(lab&&s.news.length>discoveries){
+   if(lab&&s.news.length>discoveries){
     refresh();say(traits[s.news[0]][0]+' · скорость +15%');chime()
    }else stats()
    save()

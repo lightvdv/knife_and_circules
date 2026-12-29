@@ -91,9 +91,7 @@ function updatePathStatus(){
  const status=$('pathStatus')
  if(!dialog.open||!status)return
  if(task.surgery){
-  const next=surgicalCount(project)+1
-  status.textContent=(flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ». ':'')+
-   (next<surgery.ops.length+1?'Следующий нейрон · '+surgery.ops[next-1][0]+' · '+project.experience+' / '+surgery.thresholds[next]:'Все нейроны открыты')
+  status.textContent=flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ».':'Успешных операций на стенде · '+project.experience
   return
  }
  if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
