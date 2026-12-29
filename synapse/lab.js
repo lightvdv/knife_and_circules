@@ -65,13 +65,33 @@ function initLab(){
  $('drawer').querySelector('strong').textContent='Проекты'
  $('drawer').querySelector('p').textContent='Три стенда дают опыт. Все работающие сети приносят деньги. Управление стендами — в «✦ ИИ».'
 }
+function sameWires(a,b){
+ return a.length===b.length&&a.every(e=>b.includes(e))
+}
+function updatePathStatus(){
+ const status=$('pathStatus')
+ if(!dialog.open||!status)return
+ if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
+ else if(!s.benches.includes(s.index))status.textContent='Без стенда этот проект приносит только деньги.'
+ else status.textContent='Стенд работает · '+flow.skills.map(id=>traits[id][0]+' '+s.xp[id].toLocaleString('ru-RU')).join(' · ')+'. Опыт начисляется за верные ответы.'
+}
 function pickPath(){
- show(task.title,'<p>Выберите, чему учится ИИ. Схема изменится, купленные уровни сохранятся.</p>'+
- task.paths.map((id,i)=>'<button id="path'+i+'">'+names(i?4:2)+'<small style="color:'+traits[id][1]+'">'+traits[id][0]+' · '+['доверие ↑','доверие ↑↑','страх ↑↑','страх ↑'][id]+'</small></button>').join('')+
+ const presets=[task.auto,['01','14','43']]
+ show(task.title,'<p id="pathStatus"></p>'+
+ task.paths.map((id,i)=>{
+  const current=sameWires(project.edges,presets[i])
+  return '<button id="path'+i+'"'+(current?' disabled class="current"':'')+'>'+
+   names(i?4:2)+(current?' · ✓ Выбрано':'')+'<small style="color:'+traits[id][1]+'">'+traits[id][0]+' · '+['доверие ↑','доверие ↑↑','страх ↑↑','страх ↑'][id]+'</small></button>'
+ }).join('')+
  '<p>Можно собрать обе ветви вручную. Точность вырастет, скорость снизится, опыт разделится поровну.</p>')
- for(const i of [0,1])$('path'+i).onclick=()=>{
-  dialog.close()
-  edit(i?['01','14','43']:['01','12','23'])
+ updatePathStatus()
+ for(const i of [0,1]){
+  const button=$('path'+i)
+  if(button.disabled)continue
+  button.onclick=()=>{
+   dialog.close()
+   edit([...presets[i]])
+  }
  }
 }
 function labHint(){

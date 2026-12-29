@@ -148,3 +148,5 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 #constellation{position:absolute;inset:0;width:100%;height:52px;pointer-events:none;opacity:.75;mask-image:linear-gradient(90deg,#0002,#0004 50%,#000)}
 #constellation circle{filter:drop-shadow(0 0 3px #bef)}
 #profile #future,#profile #society{position:relative;z-index:1;text-shadow:0 0 6px #071226}
+#contents button.current:disabled{opacity:1;border:1px solid #60d8cc;cursor:default}
+#pathStatus{min-height:3em}

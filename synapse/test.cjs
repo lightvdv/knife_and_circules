@@ -68,6 +68,9 @@ function testLab(){
  assert.equal(unlocked(state),6)
  for(const [i,c] of cases.entries()){
   const p=state.projects[i]
+  assert.ok(sameWires([...c.auto].reverse(),c.auto))
+  assert.ok(!sameWires(c.good,c.auto))
+  assert.ok(!sameWires(c.auto,['01','14','43']))
   const l=evaluate(c,p,c.auto),r=evaluate(c,p,['01','14','43']),both=evaluate(c,p,c.good)
   assert.ok(l.running&&r.running&&both.running)
   assert.notEqual(l.skills[0],r.skills[0])

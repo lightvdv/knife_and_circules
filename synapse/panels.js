@@ -103,6 +103,7 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
+  updatePathStatus()
   if(selected===null)$('tip').textContent=labHint()
   if(dialog.open&&$('profile'))updateProfile()
  }

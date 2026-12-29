@@ -137,7 +137,7 @@ function hint(){
  el.textContent=!project.edges.length?task.hint:!flow.running?'Доведите сигнал до «'+names(3)+'».':missing?'Подсказка · '+names(+missing[0])+' → '+names(+missing[1]):extra?'Проверьте лишнюю связь «'+names(+extra[0])+' → '+names(+extra[1])+'».':'Схема готова. Коснитесь нейрона, чтобы ускорить его.'
 }
 function edit(edges,remember=true){
- if(remember&&JSON.stringify(project.edges)===JSON.stringify(edges)){selected=null;refresh();return say('Такая схема уже собрана')}
+ if(remember&&sameWires(project.edges,edges)){selected=null;refresh();return say('Такая схема уже собрана')}
  const wasRunning=flow.running
  const old=simulation.income,log=historyLog[s.index]
  if(remember){log.push(project.edges);if(log.length>50)log.shift()}
