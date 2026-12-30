@@ -29,6 +29,7 @@ function labWire(task,edges,a,b){
 }
 function setLabEdges(state,edges){
  const index=state.index,p=state.projects[index],task=research[index]
+ if(task.surgery&&missingNodes(p,edges).length)return
  if(sameWires(p.edges,edges))return
  const wasRunning=labFlow(task,p,p.edges).running
  const running=labFlow(task,p,edges).running

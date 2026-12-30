@@ -1,7 +1,8 @@
-// A surgical simulation. All nodes are available from the first operation.
+// A surgical simulation. All nodes are visible. Optional nodes are bought once per run.
 const surgery={
  surgery:true,title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
  ops:[['Поиск опухоли',6],['Контур опухоли',8],['Помощь врачу',10],['План операции',7],['Пульс пациента',1],['Робот-хирург',3],['Разбор исхода',5]],
+ costs:[0,0,0,0,150,350,900,1400],
  auto:['01','12','23'],good:['01','12','23','24','43','05','53','46','56','37','67'],
  roles:['Снимок поступит в «Поиск опухоли» автоматически.',
  'Находит опухоль на снимке. Следующий шаг — «Контур опухоли».',
@@ -13,7 +14,42 @@ const surgery={
  'Подключите врача или робота. ИИ учится на результатах и работает быстрее.']
 }
 function newSurgery(){
- return {...blank(),experience:0,levels:[0,1,1,1,1,1,1,1]}
+ return {...blank(),experience:0,purchases:[],levels:[0,1,1,1,1,1,1,1]}
+}
+function locked(p,i){
+ return surgery.costs[i]>0&&!p.purchases.includes(i)
+}
+function missingNodes(p,edges){
+ return [...new Set(edges.join('').split('').map(Number))].filter(i=>locked(p,i))
+}
+function buyNode(state,i){
+ const p=state.projects[0],cost=surgery.costs[i]
+ if(state.index!==0||!locked(p,i)||state.cash<cost)return false
+ state.cash-=cost
+ p.purchases.push(i)
+ return true
+}
+function updateOffer(){
+ const button=$('purchase')
+ if(!dialog.open||!button)return
+ const cost=surgery.costs[button.dataset.id]
+ button.disabled=s.cash<cost
+ $('balance').textContent='На счету '+cash(s.cash)+(button.disabled?' · Не хватает '+cash(cost-s.cash):'')
+}
+function offerNode(i){
+ const details={
+  4:'Уточняет ход операции и даёт до +10 п. п. точности. Соедините контур с планом, а план — с врачом или роботом.',
+  5:'Даёт до +6 п. п. точности, замедляет работу на 16%. Подключите пульс к врачу или роботу.',
+  6:'Может оперировать вместо врача. Работает быстрее, развивает автономность и повышает страх. Передайте роботу контур или план.',
+  7:'Ускоряет сеть на 25% и развивает интеллект. Проведите связь от врача или робота к этому нейрону.'
+ }
+ show(names(i),'<p>'+details[i]+'</p><p id="balance"></p><button id="purchase" data-id="'+i+'">Купить за '+cash(surgery.costs[i])+'</button>')
+ updateOffer()
+ $('purchase').onclick=()=>{
+  if(!buyNode(s,i))return
+  dialog.close();selected=null;refresh();save();chime()
+  say(names(i)+' · куплено')
+ }
 }
 function surgeryWire(edges,a,b){
  if([...surgery.good,'13','16','26'].includes(''+b+a))[a,b]=[b,a]
@@ -25,6 +61,7 @@ function surgeryWire(edges,a,b){
  return withWire(edges,a,b)
 }
 function surgeryFlow(p,edges){
+ edges=edges.filter(e=>!locked(p,+e[0])&&!locked(p,+e[1]))
  const active=new Set([0]),valid=[]
  const accept=e=>{
   if(!active.has(+e[0])||!edges.includes(e))return false
@@ -53,8 +90,9 @@ function surgeryFlow(p,edges){
  return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*surgery.price/100),
   scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
 }
-function surgeryPresets(){
- const route=(id,watch=false)=>['01','12','24','4'+id,...(watch?['05','5'+id]:[])]
+function surgeryPresets(p){
+ const path=locked(p,4)?['01','12']:['01','12','24']
+ const route=(id,watch=false)=>[...path,path[path.length-1][1]+id,...(watch?['05','5'+id]:[])]
  return [
   ['Помощь врачу','Взаимодействие · доверие ↑',route(3)],
   ['Врач и пульс','Выше точность, ниже скорость',route(3,true)],
@@ -64,9 +102,11 @@ function surgeryPresets(){
  ]
 }
 function surgeryPicker(){
- const options=surgeryPresets()
+ const options=surgeryPresets(project)
  show('Удалить опухоль','<p id="pathStatus"></p>'+options.map(([name,desc,edges],i)=>{
   const current=sameWires(project.edges,edges)
+  const missing=missingNodes(project,edges)
+  if(missing.length)return '<button id="path'+i+'" disabled>'+name+'<small>Купить на поле · '+missing.map(i=>names(i)+' '+cash(surgery.costs[i])).join(', ')+'</small></button>'
   const f=simulate(s,edges).flows[0]
   const score=f.accuracy+'% · '+Math.round(f.speed)+' оп./мин'
   return '<button id="path'+i+'" '+(current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
@@ -74,14 +114,17 @@ function surgeryPicker(){
  updatePathStatus()
  options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
 }
-function surgeryTargets(node,f,edges){
+function surgeryTargets(p,node,f,edges){
+ const plan=!locked(p,4),operators=locked(p,6)?[3]:[3,6]
+
  if(node!==null){
-  const next=[[1],[2],[4],[7],[3,6],[3,6],[7],[3,6]]
-  return next[node].filter(i=>!edges.includes(''+node+i)&&!edges.includes(''+i+node))
+  const next=[[1],[2],plan?[4]:operators,[7],operators,operators,[7],operators]
+  return next[node].filter(i=>!locked(p,i)&&!edges.includes(''+node+i)&&!edges.includes(''+i+node))
  }
  if(!f.scan||!f.diagnosed)return [1,2]
+ if(!plan)return f.precise?[]:[2,...operators]
  if(!f.plan)return [2,4]
- if(!f.running)return [4,3,6]
+ if(!f.running)return [4,...operators]
  if(!f.planned)return [4,...[3,6].filter(i=>f.active.has(i)&&!edges.includes('4'+i))]
  return []
 }
@@ -89,9 +132,11 @@ function surgeryHint(){
  const score=flow.running?flow.accuracy+'% · ':''
  if(!flow.scan)return 'Соедините «Поиск опухоли» и «Контур опухоли».'
  if(!flow.diagnosed)return score+'Без контура можно задеть здоровую ткань. Уточните границы опухоли.'
- if(!flow.plan)return score+'Соедините «Контур опухоли» и «План операции» для точности.'
+ if(locked(project,4)&&!flow.precise)return score+(locked(project,6)?'Соедините «Контур опухоли» и «Помощь врачу».':'Передайте контур врачу или роботу.')
+ if(!locked(project,4)&&!flow.plan)return score+'Соедините «Контур опухоли» и «План операции» для точности.'
+ if(!flow.running&&locked(project,6))return 'Соедините «План операции» и «Помощь врачу».'
  if(!flow.running)return 'От плана к врачу для доверия или к роботу для скорости.'
- if(!flow.planned)return score+'Передайте план исполнителю вместо снимка или контура.'
+ if(flow.plan&&!flow.planned)return score+'Передайте план исполнителю вместо снимка или контура.'
  if(!s.benches.includes(0))return 'Опыт не растёт. Выделите стенд через «✦ ИИ».'
  if(flow.monitor&&!flow.watched)return score+'Соедините пульс с исполнителем.'
  return skillsText(flow)+' · '+score+Math.round(flow.speed)+' оп./мин'

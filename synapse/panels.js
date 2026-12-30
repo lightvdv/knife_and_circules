@@ -103,7 +103,8 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
-  $('auto').querySelector('small').textContent=task.surgery?'5 схем':'Собрать сеть'
+  if(task.surgery)updateOffer()
+  $('auto').querySelector('small').textContent=task.surgery?surgeryPresets(project).filter(([,,edges])=>!missingNodes(project,edges).length).length+' из 5':'Собрать сеть'
   updatePathStatus()
   if(selected===null)$('tip').textContent=labHint()
   if(dialog.open&&$('profile'))updateProfile()

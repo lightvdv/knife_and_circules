@@ -15,6 +15,11 @@ if(lab&&s.projects[0].experience===undefined){
  if(old.edges.includes("01")&&["2","4"].some(i=>old.edges.includes("1"+i)&&old.edges.includes(i+"3")))s.projects[0].edges=[...surgery.auto]
  else s.benches=s.benches.filter(i=>i!==0)
 }
+// Keep previously used and upgraded nodes in existing laboratory saves.
+if(lab&&!s.projects[0].purchases){
+ const p=s.projects[0]
+ p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
+}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
@@ -119,15 +124,18 @@ function drawLines(){
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]
- const suggested=task.surgery?surgeryTargets(selected,flow,project.edges):[]
+ const suggested=task.surgery?surgeryTargets(project,selected,flow,project.edges):[]
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
   b.classList.toggle('selected',selected===i)
   b.classList.toggle('suggested',suggested.includes(i))
   if(!i)return
+  const unpaid=task.surgery&&locked(project,i)
+  b.classList.toggle('unpaid',!!unpaid)
+  b.setAttribute('aria-label',names(i)+(unpaid?' · Купить за '+cash(surgery.costs[i]):''))
   b.dataset.level=project.levels[i]
-  b.querySelector('.rank').textContent=i&&project.levels[i]>1?'★'.repeat(project.levels[i]):''
+  b.querySelector('.rank').textContent=unpaid?cash(surgery.costs[i]):project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
  $('undo').disabled=!historyLog[s.index].length;$('clear').disabled=!project.edges.length
  drawLines();stats();hint()
@@ -140,7 +148,10 @@ function hint(){
  placeRaise()
  const el=$('tip')
  if(selected!==null){
-  if(task.surgery){el.textContent=surgery.roles[selected];return}
+  if(task.surgery){
+   el.textContent=selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):surgery.roles[selected]
+   return
+  }
   if(lab&&(selected===2||selected===4)){
    const id=task.paths[selected===2?0:1]
    el.textContent=traits[id][0]+' · '+names(selected)+' → '+names(3)
@@ -171,6 +182,7 @@ function connect(a,b){
  return lab?labWire(task,project.edges,a,b):withWire(project.edges,a,b)
 }
 function choose(i){
+ if(task.surgery&&locked(project,i))return offerNode(i)
  if(selected===null||selected===i){selected=selected===i?null:i;refresh();return}
  if(!i)return say('Отсюда данные поступают в сеть',true)
  edit(connect(selected,i))
@@ -203,7 +215,7 @@ function tapLine(p){
 }
 $('board').onpointerdown=e=>{
  if(!e.isPrimary||e.target.closest('#raise'))return
- const p=point(e),i=hit(p)
+ const p=point(e),i=e.target.closest('.unpaid')?Number(e.target.closest('.unpaid').id.slice(1)):hit(p)
  drag={start:p,p,i,move:false}
  $('board').setPointerCapture(e.pointerId)
 }
@@ -215,6 +227,10 @@ $('board').onpointermove=e=>{
  $('dragLine').setAttribute('d',curve(drag.i,-1))
  const i=hit(p)
  if(i>0&&i!==drag.i){
+  if(task.surgery){
+   const unavailable=[drag.i,i].find(n=>locked(project,n))
+   if(unavailable)return say(names(unavailable)+' · '+cash(surgery.costs[unavailable]))
+  }
   const forecast=simulate(s,connect(drag.i,i)),after=forecast.flows[s.index]
   if(task.surgery){
    say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):names(i))
@@ -235,6 +251,10 @@ $('board').onpointerup=e=>{
  const p=point(e),j=hit(p)
  if(move||(i>=0&&j>=0&&i!==j)){
   $('note').hidden=true
+  if(task.surgery){
+   const unavailable=[i,j].find(n=>locked(project,n))
+   if(unavailable)return offerNode(unavailable)
+  }
   if(j>0&&j!==i)edit(connect(i,j))
   else if(j===0)say('Начните с источника данных',true)
  }else if(i>=0)choose(i)
