@@ -103,10 +103,11 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
-  $('earthBtn').classList.toggle('alert',s.world.policy==='pending'||s.world.review)
+  $('earthBtn').classList.toggle('alert',[s.world,s.world.stock].some(w=>w.policy==='pending'||w.review))
   if(dialog.open&&$('earth'))updateEarth()
-  if(task.surgery)updateOffer()
-  $('auto').querySelector('small').textContent=task.surgery?surgeryPresets(project).filter(([,,edges])=>!missingNodes(project,edges).length).length+' из 5':'Собрать сеть'
+  if(task.costs)updateOffer()
+  const routes=task.costs?networkPresets(project,task):[]
+  $('auto').querySelector('small').textContent=task.costs?routes.filter(([,,edges])=>!missingNodes(project,edges).length).length+' из '+routes.length:'Собрать сеть'
   updatePathStatus()
   if(selected===null)$('tip').textContent=labHint()
   if(dialog.open&&$('profile'))updateProfile()
@@ -162,3 +163,11 @@ function shop(k='gpu'){
  }
  updateShop()
 }
+const warehouseIcons=[null,
+ 'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M6 8v8m4-8v8m3-8v8m5-8v8',
+ 'M5 4h14v16H5zM8 12l3 3 5-6',
+ 'M9 3a3 3 0 1 0 .01 0M3 20v-4q0-5 6-5M12 12h9v9h-9zm4 0v3',
+ 'M3 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 6h9a3 3 0 1 1 0 6H7a3 3 0 1 0 0 6h13m-3-3 3 3-3 3',
+ 'M3 21h18l-3-16H6zM8 11q4-6 8 0m-4 2 2-4',
+ 'M3 17v-6h4V5h6v12H3m14-14v15h5M4 19a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0m7 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
+ 'M3 20h18M6 16v-3m5 3v-5m5 5V9M4 10l5-5 4 2 6-5']

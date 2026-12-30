@@ -10,7 +10,7 @@ try{
 // The former four-node surgery graph used different operations.
 if(lab&&s.projects[0].experience===undefined){
  const old=s.projects[0]
- s.projects[0]=newSurgery()
+ s.projects[0]=newNetwork()
  s.projects[0].levels.splice(1,4,old.levels[1],old.levels[3],old.levels[2],old.levels[4])
  if(old.edges.includes("01")&&["2","4"].some(i=>old.edges.includes("1"+i)&&old.edges.includes(i+"3")))s.projects[0].edges=[...surgery.auto]
  else s.benches=s.benches.filter(i=>i!==0)
@@ -20,7 +20,7 @@ if(lab&&!s.projects[0].purchases){
  const p=s.projects[0]
  p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
 }
-if(lab&&!s.world)s.world=newWorld()
+if(lab)migrateNetworks(s)
 function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
@@ -53,11 +53,11 @@ function openTask(index){
  $('job'+index).scrollIntoView({block:'nearest'})
 }
 function renderNodes(){
- const count=task.surgery?task.ops.length:4
- $('board').classList.toggle('surgery',!!task.surgery)
+ const count=task.costs?task.ops.length:4
+ $('board').classList.toggle('surgery',!!task.costs)
  $('nodes').innerHTML=Array.from({length:count+1},(_,i)=>{
-  const color=task.surgery?['#6ceaff','#77dfff','#c798ff','#65ffd0','#ffda88','#ff8296','#ffaf82','#b99cff'][i]:lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
-  const content=i?'<svg viewBox="0 0 24 24"><path d="'+art[task.ops[i-1][1]]+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
+  const color=task.costs?['#6ceaff','#77dfff','#c798ff','#65ffd0','#ffda88','#ff8296','#ffaf82','#b99cff','#70ceff'][i]:lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
+  const content=i?'<svg viewBox="0 0 24 24"><path d="'+(i===8?traitIcons[3]:task.warehouse?warehouseIcons[i]:art[task.ops[i-1][1]])+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
   if(!i)return '<button id="n0" class="source" aria-label="'+task.source+'">'+content+'</button>'
   return '<button id="n' +i+'" style="--c:'+color+';--offset:-'+(i*.71)+'s" aria-label="'+names(i)+'">'+dendrites(i)+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
  }).join('')
@@ -71,9 +71,9 @@ function resize(){
  band=Math.round(Math.min(158,W*.435,H*(wide?.245:.205)))
  $('stage').style.setProperty('--band',band+'px')
  const h=H-band
- const dense=task.surgery
+ const dense=task.costs
  const size=dense?Math.max(36,Math.min(62,h*(wide?.26:.14),W*.15)):Math.max(38,Math.min(74,wide?h*.34:h*.18,W*.16))
- const layout=task.surgery?surgeryLayout(wide):lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
+ const layout=task.costs?networkLayout(wide):lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
  coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*W,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
@@ -125,18 +125,18 @@ function drawLines(){
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]
- const suggested=task.surgery?surgeryTargets(project,selected,flow,project.edges):[]
+ const suggested=task.costs?networkTargets(project,selected,flow,project.edges):[]
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
   b.classList.toggle('selected',selected===i)
   b.classList.toggle('suggested',suggested.includes(i))
   if(!i)return
-  const unpaid=task.surgery&&locked(project,i)
+  const unpaid=task.costs&&locked(project,i)
   b.classList.toggle('unpaid',!!unpaid)
-  b.setAttribute('aria-label',names(i)+(unpaid?' · Купить за '+cash(surgery.costs[i]):''))
+  b.setAttribute('aria-label',names(i)+(unpaid?' · Купить за '+cash(task.costs[i]):''))
   b.dataset.level=project.levels[i]
-  b.querySelector('.rank').textContent=unpaid?cash(surgery.costs[i]):project.levels[i]>1?'★'.repeat(project.levels[i]):''
+  b.querySelector('.rank').textContent=unpaid?cash(task.costs[i]):project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
  $('undo').disabled=!historyLog[s.index].length;$('clear').disabled=!project.edges.length
  drawLines();stats();hint()
@@ -149,8 +149,8 @@ function hint(){
  placeRaise()
  const el=$('tip')
  if(selected!==null){
-  if(task.surgery){
-   el.textContent=selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):surgery.roles[selected]
+  if(task.costs){
+   el.textContent=!task.warehouse&&selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):task.roles[selected]
    return
   }
   if(lab&&(selected===2||selected===4)){
@@ -183,7 +183,7 @@ function connect(a,b){
  return lab?labWire(task,project.edges,a,b):withWire(project.edges,a,b)
 }
 function choose(i){
- if(task.surgery&&locked(project,i))return offerNode(i)
+ if(task.costs&&locked(project,i))return offerNode(i)
  if(selected===null||selected===i){selected=selected===i?null:i;refresh();return}
  if(!i)return say('Отсюда данные поступают в сеть',true)
  edit(connect(selected,i))
@@ -228,12 +228,12 @@ $('board').onpointermove=e=>{
  $('dragLine').setAttribute('d',curve(drag.i,-1))
  const i=hit(p)
  if(i>0&&i!==drag.i){
-  if(task.surgery){
+  if(task.costs){
    const unavailable=[drag.i,i].find(n=>locked(project,n))
-   if(unavailable)return say(names(unavailable)+' · '+cash(surgery.costs[unavailable]))
+   if(unavailable)return say(names(unavailable)+' · '+cash(task.costs[unavailable]))
   }
   const forecast=simulate(s,connect(drag.i,i)),after=forecast.flows[s.index]
-  if(task.surgery){
+  if(task.costs){
    say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):names(i))
    return
   }
@@ -252,7 +252,7 @@ $('board').onpointerup=e=>{
  const p=point(e),j=hit(p)
  if(move||(i>=0&&j>=0&&i!==j)){
   $('note').hidden=true
-  if(task.surgery){
+  if(task.costs){
    const unavailable=[i,j].find(n=>locked(project,n))
    if(unavailable)return offerNode(unavailable)
   }
@@ -269,6 +269,7 @@ $('pace').onclick=()=>{scale=({1:2,2:5,5:10,10:1})[scale];$('pace').textContent=
 function show(title,body){
  $('contents').innerHTML='<h2>'+title+'</h2>'+body
  dialog.showModal()
+ dialog.scrollTop=0
 }
 function menu(){
  const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
@@ -332,10 +333,10 @@ function frame(now){
    s.cash+=tick(p,cases[i],f,dt*scale)
    if(done!==p.done){
     changed=true
-    if(lab&&i===0)worldOutcome(s,f,p.done-done,p.hits-hits)
+    if(lab&&i<2)worldOutcome(s,f,p.done-done,p.hits-hits,i)
     if(p.hits===hits){
      flashError(i)
-     if(task.surgery&&i===0&&!dialog.open&&!drag&&now>nextWarning){
+     if(task.costs&&i===s.index&&!dialog.open&&!drag&&now>nextWarning){
       say(f.reason,true);nextWarning=now+5200
      }
     }

@@ -9,7 +9,6 @@ const traits=[
  ['Координация','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
 ]
 const otherProjects=[
- ['Умный склад','Камера склада','Найти груз','Изучить спрос','Связать склады','Проверить груз',0,3,16],
  ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
  ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
  ['Энергосеть','Показания сети','Найти пик','Делить нагрузку','Изучить пики','Сверить баланс',3,0,24],
@@ -20,17 +19,17 @@ const otherProjects=[
  good:['01','12','23','14','43'],auto:['01','12','23'],
  hint:'От «'+start+'» к «'+a+'» или «'+b+'».'
 }))
-const research=[surgery,...otherProjects]
+const research=[surgery,warehouse,...otherProjects]
 // The source feeds the first operation when a branch is drawn by hand.
 function labWire(task,edges,a,b){
- if(task.surgery)return surgeryWire(edges,a,b)
+ if(task.costs)return networkWire(edges,a,b)
  if(task.good.includes(''+b+a))[a,b]=[b,a]
  if(a===1&&(b===2||b===4))edges=withWire(edges,0,1)
  return withWire(edges,a,b)
 }
 function setLabEdges(state,edges){
  const index=state.index,p=state.projects[index],task=research[index]
- if(task.surgery&&missingNodes(p,edges).length)return
+ if(task.costs&&missingNodes(p,edges).length)return
  if(sameWires(p.edges,edges))return
  const wasRunning=labFlow(task,p,p.edges).running
  const running=labFlow(task,p,edges).running
@@ -40,7 +39,7 @@ function setLabEdges(state,edges){
  else if(!wasRunning&&state.benches.length<3&&!state.benches.includes(index))state.benches.push(index)
 }
 function labFlow(task,project,edges){
- if(task.surgery)return surgeryFlow(project,edges)
+ if(task.costs)return networkFlow(project,edges,task)
  const active=new Set([0])
  for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const valid=edges.filter(e=>task.good.includes(e)&&active.has(+e[0]))
@@ -55,7 +54,7 @@ function labFlow(task,project,edges){
 }
 function researchHits(state,index,f,hits){
  if(!hits||!state.benches.includes(index))return
- if(index===0)state.projects[0].experience+=hits
+ if(index<2)state.projects[0].experience+=hits
  for(const id of f.skills){
   const before=state.xp[id],after=before+hits/f.skills.length
   state.xp[id]=after
@@ -64,9 +63,9 @@ function researchHits(state,index,f,hits){
 }
 function labStatus(state){
  const [mind,people,auto,control]=state.xp.map(value=>value*20/skillGoal)
- const w=state.world
- const trust=Math.min(100,Math.max(0,Math.round(30+people*.65+mind*.18+w.reputation+(w.policy==='training'?8:0))))
- const fear=Math.min(100,Math.round(5+auto*.55+control*.25+(w.policy==='automation'?10:0)))
+ const areas=[state.world,state.world.stock]
+ const trust=Math.min(100,Math.max(0,Math.round(30+people*.65+mind*.18+areas.reduce((sum,w)=>sum+w.reputation+(w.policy==='training'?8:0),0))))
+ const fear=Math.min(100,Math.round(5+auto*.55+control*.25+areas.filter(w=>w.policy==='automation').length*10))
  const paths=['Исследователь','Партнёр','Независимый ИИ','Координатор']
  const order=[0,1,2,3].sort((a,b)=>state.xp[b]-state.xp[a])
  const pair=order.slice(0,2).sort().join('')
@@ -79,7 +78,7 @@ function skillsText(f){
 
 function initLab(){
  document.body.classList.add('lab')
- $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · координация клиник"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
+ $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · клиники и склады"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
  $('earthBtn').onclick=earthScreen
  $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
  $('pcBtn').textContent='✦ ИИ'
@@ -96,8 +95,8 @@ function sameWires(a,b){
 function updatePathStatus(){
  const status=$('pathStatus')
  if(!dialog.open||!status)return
- if(task.surgery){
-  status.textContent=flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ».':'Успешных операций на стенде · '+project.experience
+ if(task.costs){
+  status.textContent=flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ».':'Успешных задач на стенде · '+project.experience
   return
  }
  if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
@@ -105,7 +104,7 @@ function updatePathStatus(){
  else status.textContent='Текущая схема · верно '+project.hits+' из '+project.done+'. При смене схемы счёт начнётся заново. Общий опыт ИИ сохранится.'
 }
 function pickPath(){
- if(task.surgery)return surgeryPicker()
+ if(task.costs)return networkPicker()
  const presets=[task.auto,['01','14','43']]
  show(task.title,'<p id="pathStatus"></p>'+
  task.paths.map((id,i)=>{
@@ -125,7 +124,8 @@ function pickPath(){
  }
 }
 function labHint(){
- if(task.surgery)return surgeryHint()
+ if(task.warehouse)return warehouseHint()
+ if(task.costs)return surgeryHint()
  if(!project.edges.length)return task.hint
  if(!flow.running){
   if(!project.edges.includes('01'))return 'Соедините источник с «'+names(1)+'».'
@@ -161,7 +161,7 @@ function profile(){
  const active=s.benches.includes(s.index),full=s.benches.length>=3
  show('Общий опыт ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
  ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traitIcons[i]}"/></svg>${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
- <button id="earthLink" class="current">Земля · координация клиник</button><p id="news"></p>
+ <button id="earthLink" class="current">Земля · клиники и склады</button><p id="news"></p>
  <strong>Стенды · ${s.benches.length}/3</strong>
  <p>На стенде верный ответ даёт 1 очко опыта. Без стенда сеть продолжает зарабатывать.</p>
  ${s.benches.map(i=>`<button data-slot="${i}">${cases[i].title} · снять<small>${skillsText(simulation.flows[i])}</small></button>`).join('')}

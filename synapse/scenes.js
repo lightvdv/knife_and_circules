@@ -122,16 +122,37 @@ function drawSample(canvas,index,p,n){
    break
   }
   case 11:{
-   for(let i=0;i<5;i++)for(const y of [20,117]){
-    const x=12+i*70
-    rect(x,y,57,45,'#284763',3)
-    for(let j=0;j<3;j++)rect(x+4+j*17,y+6,14,32,'#cc9564',2)
+   const f=flow,x=180-145*Math.cos(angle),y=92
+   for(let i=-4;i<=8;i++)for(const row of [10,130]){
+    const a=10+i*70
+    rect(a,row,62,44,'#284660',3)
+    for(let k=0;k<3;k++){
+     rect(a+4+k*19,row+5,16,32,'#996847',2)
+     rect(a+10+k*19,row+5,4,32,'#eabb87')
+    }
    }
-   line(0,91,360,91,'#5e719a',3)
-   const x=180-142*Math.cos(angle)
-   rect(x-30,70,60,42,'#45a6bb',9);rect(x-18,74,36,34,'#e6b77b',3)
-   rect(x-3,74,6,34,'#fae3ac');target(x,91,70,48)
-   light(x,91,50,'#88edff66')
+   for(let k=-1;k<=1;k+=2)line(left,92+k*29,right,92+k*29,'#527491',3)
+   if(f.plan){
+    c.save();c.setLineDash([8,6]);c.lineDashOffset=-28*p
+    line(23,y,338,y,'#ffcc75',3);c.restore()
+   }
+   if(f.robot){
+    rect(x-34,69,68,46,'#e8984b',7)
+    for(const a of [-1,1])for(const b of [-1,1])rect(x+a*22-6,89+b*23,12,7,'#6f8baa',2)
+    circle(x+29,y,3,'#88ffbc')
+   }
+   rect(x-21,73,42,38,'#eab67e',3);rect(x-4,73,8,38,'#ffdfaa')
+   rect(x-14,83,28,18,white)
+   for(let k=0;k<10;k++)line(x-11+k*2.4,86,x-11+k*2.4,98,night,k%3?1:2)
+   if(f.scan)scan(x-21,73,42,38,(1-Math.cos(angle*3))/2)
+   if(f.diagnosed)target(x,y,51,45,'#72ffda')
+   if(f.doctor)badge('Сборщик',65,46,84)
+   if(f.watched)badge('Вес ✓',290,46,74)
+   if(f.learning)for(let j=0;j<8;j++){
+    const h=19+11*Math.sin(angle+j*.8)
+    rect(26+j*9,166-h,6,h,'#ceb3ff',2)
+   }
+   if(f.coordinated)badge('Склад '+(1+n%Math.min(99,s.world.stock.sites)),284,158,98)
    break
   }
   case 12:{

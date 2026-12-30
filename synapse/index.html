@@ -239,8 +239,6 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 #rate{color:#ffe3a0}
 #earth p{font-size:13px;margin:7px 0}
 #contents #earth button{text-align:center}
-#contents #coordinate{background:#8ae9ff;color:#062449}
-#contents #coordinate.current{background:#123747;color:#92ffdd;border:1px solid #2b776c}
 #decision,#dispatch p{border-left:2px solid #5085bb;background:#0e1e37;padding:9px 12px}
 #decision{border-color:#ffb774}
 #earth summary{padding:12px 0;color:#90cfff;cursor:pointer;font-size:14px}
@@ -260,11 +258,19 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 .metrics{display:grid;grid-template-columns:1fr 1fr 1.25fr}
 .metrics div{display:flex;flex-direction:column;justify-content:space-between}
 .metrics b{white-space:nowrap;font-size:clamp(15px,4.8vw,20px)}
+#sectors{display:flex;gap:6px;margin-bottom:10px}
+#contents #sectors button{padding:8px 3px}
+#contents #depots.current{background:#47311e;color:#ffd88b}
+#linkState{color:#89ffe2;font-size:14px}
+
+@media(orientation:portrait){
+ .surgery #version{left:50%;transform:translateX(-50%);bottom:1px;white-space:nowrap;font-size:9px}
+}
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.14.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.15.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -500,18 +506,19 @@ function initPlanet(canvas){
    const size=1.35+d*1.65
    c.fillRect(a,b,size,size)
   }
-  const count=s.world.enabled?s.world.sites:1
-  const points=cities.map(project).slice(0,Math.min(count,cities.length)).filter(p=>p[2]>.04)
+  const active=simulation.flows[earthIndex]
+  const count=active.coordinated?sector(s,earthIndex).sites:active.running?1:0
+  const points=(earthIndex?[cities[1],cities[3],cities[0],cities[4],cities[2],...cities.slice(5)]:cities).map(project).slice(0,Math.min(count,cities.length)).filter(p=>p[2]>.04)
   const t=time/1000
   for(let i=1;i<points.length;i++){
    const [x,y]=points[i-1],[u,v]=points[i],mx=(x+u)*.47,my=(y+v)*.5-Math.hypot(x-u,y-v)*.28
-   c.strokeStyle='#83fff5aa';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,u,v);c.stroke()
+   c.strokeStyle=earthIndex?'#ffd07acc':'#83fff5aa';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,u,v);c.stroke()
    const q=(t*.48+i*.27)%1,p=1-q
    arc(x*p*p+2*mx*p*q+u*q*q,y*p*p+2*my*p*q+v*q*q,3.5,'white')
   }
   for(const [x,y] of points){
    arc(x,y,17+Math.sin(t*3)*6,'#7dfff044')
-   c.shadowColor='#65ffdb';c.shadowBlur=20;arc(x,y,7,'#67ffe1');c.shadowBlur=0;arc(x,y,3.5,'white')
+   c.shadowColor=earthIndex?'#ffa449':'#65ffdb';c.shadowBlur=20;arc(x,y,7,earthIndex?'#ffb545':'#67ffe1');c.shadowBlur=0;arc(x,y,3.5,'white')
   }
   c.restore()
  }
@@ -520,12 +527,40 @@ function initPlanet(canvas){
 
 // One calendar day per five seconds of active laboratory time.
 const scales=[
- [0,'Лаборатория',1],[10,'Больница',3],[50,'Город',12],[200,'Страна',60],
+ [0,'Лаборатория',1],[10,'Группа площадок',3],[50,'Город',12],[200,'Страна',60],
  [500,'Планета',500],[2000,'Солнечная система',500],[5000,'Межзвёздная сеть',500]
 ]
 const traitRoles=['Ищет закономерности и учится на результатах','Помогает людям принимать решения','Самостоятельно выполняет работу','Распределяет работу между людьми и машинами']
+function newSector(){
+ return {sites:1,growth:0,successes:0,robotCases:0,reputation:0,review:false,recovery:0,events:[],policy:null}
+}
 function newWorld(){
- return {seconds:0,enabled:false,sites:1,growth:0,lives:0,robotCases:0,reputation:0,review:false,recovery:0,events:[],policy:null}
+ return {...newSector(),seconds:0,stock:newSector()}
+}
+function sector(state,i){
+ return i===1?state.world.stock:state.world
+}
+function migrateNetworks(state){
+ const w=state.world??=newWorld()
+ w.stock??=newSector()
+ w.successes??=w.lives||0
+ delete w.lives
+ const [clinic,old]=state.projects
+ clinic.levels[8]??=1
+ if(w.enabled){
+  for(const id of [3,6])if(networkFlow(clinic,clinic.edges).active.has(id))clinic.edges=withWire(clinic.edges,id,8)
+ }
+ delete w.enabled
+ if(!old.purchases){
+  const next=newNetwork()
+  const linked=old.edges.includes('14')&&old.edges.includes('43')
+  if(old.edges.includes('01')&&(linked||old.edges.includes('12')&&old.edges.includes('23'))){
+   next.edges=[...warehouse.auto,...(linked?['38']:[])]
+  }
+  next.levels.splice(1,4,...old.levels.slice(1,5))
+  if(next.levels[4]>1)next.purchases.push(4)
+  state.projects[1]=next
+ }
 }
 function reach(state){
  const level=scales.filter(([xp])=>state.xp[3]>=xp).length-1
@@ -534,127 +569,157 @@ function reach(state){
 function worldDate(w){
  return new Date(Date.UTC(2030,0,1+Math.floor(w.seconds/5))).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 }
-function bulletin(w,message){
- w.events.unshift([worldDate(w),message])
- w.events.length=Math.min(5,w.events.length)
+function bulletin(state,i,message){
+ const events=sector(state,i).events
+ events.unshift([worldDate(state.world),message])
+ events.length=Math.min(5,events.length)
 }
-function contract(state){
- const w=state.world
- if(!w.enabled)return surgery.price
- const {trust,fear}=labStatus(state)
- const premium=Math.round(Math.log2(w.sites)*2)
- return Math.max(9,surgery.price+premium+Math.trunc((trust-fear-25)/10)-(w.review?4:0))
+function contract(state,i,coordinated){
+ const base=research[i].price
+ if(!coordinated)return base
+ const area=sector(state,i),{trust,fear}=labStatus(state)
+ const premium=Math.round(Math.log2(area.sites)*2)
+ return Math.max(9,base+premium+Math.trunc((trust-fear-25)/10)-(area.review?4:0))
 }
-function worldOutcome(state,f,total,success){
- const w=state.world
- w.lives+=success
+function worldOutcome(state,f,total,success,i=0){
+ const w=sector(state,i),log=t=>bulletin(state,i,t)
+ w.successes+=success
  if(f.robot&&!f.doctor)w.robotCases+=success
- if(w.lives===success&&success)bulletin(w,'Первая успешная операция. Врачи следят за результатами ИИ.')
- if(!w.enabled)return
- const failures=total-success
- w.reputation=Math.max(-25,Math.min(25,w.reputation+.2*success-.8*failures))
+ if(w.successes===success&&success)log(i?'Первый заказ отгружен. Магазины оценивают точность поставок.':'Первая успешная операция. Врачи следят за результатами ИИ.')
+ if(!w.policy&&w.robotCases>=50){
+  w.policy='pending'
+  log(i?'Погрузчики вытесняют сотрудников. Сборщики просят о переобучении.':'Хирурги просят поддержки после внедрения роботов. Выберите решение.')
+ }
+ if(!f.coordinated)return
+ w.reputation=Math.max(-25,Math.min(25,w.reputation+.2*success-.8*(total-success)))
  if(!w.review&&w.reputation<=-6){
   w.review=true;w.recovery=0
-  bulletin(w,'Из-за ошибок клиники остановили подключение. Оплата снижена на $4.')
+  log(i?'Магазины возвращают ошибочные заказы. Оплата снижена на $4.':'Из-за ошибок клиники остановили подключение. Оплата снижена на $4.')
  }
  if(w.review){
   w.recovery=f.accuracy>=90?w.recovery+success:0
   if(w.recovery<10)return
   w.review=false;w.reputation=0
-  bulletin(w,'Проверка пройдена. Клиники снова принимают пациентов.')
- }
- if(!w.policy&&w.robotCases>=50){
-  w.policy='pending'
-  bulletin(w,'Хирурги просят поддержки после внедрения роботов. Выберите решение.')
+  log(i?'Проверка пройдена. Магазины возобновили контракты.':'Проверка пройдена. Клиники снова принимают пациентов.')
  }
  const {trust,fear}=labStatus(state),{limit}=reach(state)
  if(w.sites>=limit||f.accuracy<80)return
- w.growth+=success*Math.max(.2,1+(trust-fear-25)/80)*(f.accuracy/100)
+ w.growth+=success*Math.max(.2,1+(trust-fear-25)/80)*(f.accuracy/100)*(i&&f.learning?2:1)
  const cost=6+Math.sqrt(w.sites)*2
  if(w.growth>=cost){
   w.growth-=cost
   w.sites+=Math.min(limit-w.sites,Math.ceil(w.sites/12))
-  if(w.sites===2||w.sites===limit)bulletin(w,'Клиник в единой очереди пациентов — '+w.sites+'.')
+  if(w.sites===2||w.sites===limit)log((i?'Складов в общей сети — ':'Клиник в единой очереди пациентов — ')+w.sites+'.')
  }
 }
-function resolvePolicy(state,retrain){
- const w=state.world
+function resolvePolicy(state,retrain,i=0){
+ const w=sector(state,i)
  if(w.policy!=='pending'||(retrain&&state.cash<300))return
  if(retrain)state.cash-=300
  w.policy=retrain?'training':'automation'
- bulletin(w,retrain?'Клиники переобучают хирургов. Доверие +8.':'Роботы заменяют персонал. Страх +10.')
+ bulletin(state,i,retrain?(i?'Склад переобучает сборщиков. Доверие +8.':'Клиники переобучают хирургов. Доверие +8.'):'Роботы заменяют персонал. Страх +10.')
 }
+let earthIndex=0
 function earthScreen(){
- show('Земля',`<section id="earth"><div class="orbitView"><canvas id="planet" width="800" height="760" aria-label="Земля и сеть клиник"></canvas>
+ earthIndex=s.index===1?1:0
+ show('Земля',`<section id="earth"><div class="orbitView"><canvas id="planet" width="800" height="760" aria-label="Земля и сети клиник и складов"></canvas>
  <div class="epoch"><b>ЗЕМЛЯ</b><small id="date"></small></div>
  <div class="reach"><small>КООРДИНАЦИЯ</small><b id="scope"></b><small id="threshold"></small><div class="track"><i id="scopeBar"></i></div></div></div>
- <div class="earthInfo"><div class="metrics"><div>Клиники<b id="sites"></b></div><div>Спасено жизней<b id="lives"></b></div><div>Потеряно рабочих мест<b id="jobs"></b></div></div>
+ <div class="earthInfo"><nav id="sectors"><button id="hospitals">Клиники</button><button id="depots">Склады</button></nav>
+ <div class="metrics"><div><span id="siteLabel"></span><b id="sites"></b></div><div><span id="resultLabel"></span><b id="lives"></b></div><div>Потеряно рабочих мест<b id="jobs"></b></div></div>
  <div id="opinion"></div><div id="rate"></div>
- <button id="coordinate"></button><p id="advice"></p>
- <div id="decision" hidden><strong>Хирурги теряют работу</strong><button id="train">Переобучить · $300 · доверие +8</button><button id="replace">Продолжить замену · страх +10</button></div>
+ <strong id="linkState"></strong><p id="advice"></p>
+ <div id="decision" hidden><strong id="jobLoss"></strong><button id="train">Переобучить · $300 · доверие +8</button><button id="replace">Продолжить замену · страх +10</button></div>
  <div id="dispatch"></div>
- <details><summary>Как работает координация</summary><p>Точки на Земле обозначают регионы, линии — связи между ними. Проведите пальцем по глобусу, чтобы его повернуть.</p><p>Автономность отвечает за саму операцию. Координация направляет пациентов туда, где свободен врач или робот. На стенде опыт делится между активными навыками. Координацию также развивают склад, энергосеть и группы дронов.</p>
- <p>Каждое удвоение числа клиник добавляет около $2 за операцию. Рост доверия повышает оплату, страх её снижает. Частые ошибки вызывают проверку. Один день проходит за 5 игровых секунд.</p>
- ${scales.map(([xp,label,cap],i)=>'<small>'+xp+' · '+label+' · '+(i>4?'будущий этап':'до '+cap+' клиник')+'</small>').join('')}</details>
+ <details><summary>Как работает координация</summary><p>Точки на Земле обозначают регионы, линии — связи между ними. Проведите пальцем по глобусу, чтобы его повернуть.</p><p>Автономность позволяет роботу работать самостоятельно. Связь исполнителя с узлом сети направляет пациентов или заказы на свободные площадки. Без связи работает одна площадка. После повторного подключения сеть восстановится. На стенде опыт делится между активными навыками. Координацию также развивают склад, энергосеть и группы дронов.</p>
+ <p>Каждое удвоение числа площадок добавляет около $2 за успешную операцию или отгрузку. Рост доверия повышает оплату, страх её снижает. Частые ошибки вызывают проверку. Один день проходит за 5 игровых секунд.</p>
+ ${scales.map(([xp,label,cap],i)=>'<small>'+xp+' · '+label+' · '+(i>4?'будущий этап':'до '+cap+' площадок')+'</small>').join('')}</details>
  <button id="toLab">← К хирургии</button><small>${$('version').textContent}</small></div></section>`)
- $('coordinate').onclick=()=>{
-  s.world.enabled=!s.world.enabled
-  refresh();save();updateEarth()
- }
- for(const id of ['train','replace'])$(id).onclick=()=>{resolvePolicy(s,id==='train');refresh();save();updateEarth()}
- $('toLab').onclick=()=>openTask(0)
+ $('hospitals').onclick=()=>{earthIndex=0;updateEarth()}
+ $('depots').onclick=()=>{earthIndex=1;updateEarth()}
+ for(const id of ['train','replace'])$(id).onclick=()=>{resolvePolicy(s,id==='train',earthIndex);refresh();save();updateEarth()}
+ $('toLab').onclick=()=>openTask(earthIndex)
  initPlanet($('planet'))
  updateEarth()
 }
 function updateEarth(){
- const w=s.world,f=simulation.flows[0],{trust,fear}=labStatus(s),{name,limit,next,level}=reach(s)
+ const i=earthIndex,w=sector(s,i),f=simulation.flows[i],{trust,fear}=labStatus(s),{name,limit,next,level}=reach(s)
  const put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
- put('date',worldDate(w))
+ put('date',worldDate(s.world))
+ for(const [k,id] of ['hospitals','depots'].entries()){
+  const area=sector(s,k)
+  $(id).classList.toggle('current',i===k)
+  $(id).setAttribute('aria-pressed',i===k)
+  put(id,(k?'Склады':'Клиники')+(area.review||area.policy==='pending'?' •':''))
+ }
+ put('siteLabel',i?'Склады':'Клиники')
+ put('resultLabel',i?'Отгружено заказов':'Спасено жизней')
+ put('jobLoss',i?'Сборщики теряют работу':'Хирурги теряют работу')
+ put('toLab',i?'← На склад':'← К хирургии')
  put('scope',name)
  put('threshold',next?Math.floor(s.xp[3])+' / '+next[0]+' · далее '+next[1]:'Высший уровень')
  $('scopeBar').style.width=(next?Math.min(100,s.xp[3]*100/next[0]):100)+'%'
- put('sites',(w.enabled?w.sites:1)+' / '+limit)
- put('lives',w.lives.toLocaleString('ru-RU'))
+ put('sites',(f.coordinated?w.sites:f.running?1:0)+' / '+limit)
+ put('lives',w.successes.toLocaleString('ru-RU'))
  put('jobs',Math.floor(w.robotCases/(w.policy==='training'?50:10)))
  put('opinion','Доверие '+trust+'%   ·   Страх '+fear+'%')
- put('rate','За операцию '+cash(contract(s))+'   ·   Хирургия '+compact(f.income)+'/мин')
- put('coordinate',w.enabled?'✓ Координация включена · Отключить':'Включить координацию клиник')
- $('coordinate').classList.toggle('current',w.enabled)
- $('coordinate').setAttribute('aria-pressed',w.enabled)
- put('advice',!f.running?'Сначала запустите сеть «Удалить опухоль».':!w.enabled?'Сейчас работает одна больница. Объедините клиники, чтобы распределять пациентов и получать надбавку.':w.review?'Проверка · '+w.recovery+'/10 успешных операций при точности от 90%.':!s.benches.includes(0)?'Для опыта назначьте хирургии стенд в «✦ ИИ».':f.accuracy<80?'Для новых клиник нужна точность от 80%.':w.sites===limit?(level>=4?'Все клиники подключены.':'Развивайте координацию на стенде, чтобы расширить сеть.'):'ИИ распределяет пациентов. Успешные операции привлекают новые клиники.')
+ put('rate',(i?'За заказ ':'За операцию ')+cash(f.reward)+'   ·   '+compact(f.income)+'/мин')
+ put('linkState',!f.running?'Сеть не запущена':f.coordinated?(i?'Заказы распределяются между складами':'Пациенты распределяются по клиникам'):(i?'Работает один склад':'Работает одна клиника'))
+ const route=research[i].ops[f.doctor?2:5][0]+' → '+research[i].ops[7][0]
+ put('advice',!f.running?'Соберите сеть в проекте «'+research[i].title+'».':!f.coordinated?'Для координации соедините узлы на поле. '+route:w.review?'Проверка · '+w.recovery+'/10 успешных результатов при точности от 90%.':!s.benches.includes(i)?'Для опыта назначьте проекту стенд в «✦ ИИ».':f.accuracy<80?'Для расширения нужна точность от 80%.':w.sites===limit?(level>=4?'Все площадки подключены.':'Развивайте координацию на стенде, чтобы расширить сеть.'):'До расширения сети · '+Math.floor(w.growth*100/(6+Math.sqrt(w.sites)*2))+'%'+(i&&f.learning?' · прогноз спроса ×2':''))
  $('decision').hidden=w.policy!=='pending'
  $('train').disabled=s.cash<300
  const news=w.events.slice(0,3).map(([date,t])=>'<p><small>'+date+'</small>'+t+'</p>').join('')
  if($('dispatch').innerHTML!==news)$('dispatch').innerHTML=news
 }
 
-// A surgical simulation. All nodes are visible. Optional nodes are bought once per run.
+// Shared editor for clinics and warehouses. All nodes are visible. Optional nodes are bought once per run.
 const surgery={
- surgery:true,title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
- ops:[['Поиск опухоли',6],['Контур опухоли',8],['Помощь врачу',10],['План операции',7],['Пульс пациента',1],['Робот-хирург',3],['Разбор исхода',5]],
- costs:[0,0,0,0,150,350,900,1400],
- auto:['01','12','23'],good:['01','12','23','24','43','05','53','46','56','37','67'],
+ title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
+ ops:[['Поиск опухоли',6],['Контур опухоли',8],['Помощь врачу',10],['План операции',7],['Пульс пациента',1],['Робот-хирург',3],['Разбор исхода',5],['Сеть клиник',5]],
+ costs:[0,0,0,0,150,350,900,1400,0],
+ auto:['01','12','23'],good:['01','12','23','24','43','05','53','46','56','37','67','38','68'],
  roles:['Снимок поступит в «Поиск опухоли» автоматически.',
  'Находит опухоль на снимке. Следующий шаг — «Контур опухоли».',
  'Показывает, что удалить. Следующий шаг — «План операции».',
- 'Врач принимает решение. «Разбор исхода» научит ИИ на его опыте.',
+ 'Врач принимает решение. Подключите «Сеть клиник», чтобы распределять пациентов.',
  'Кому передать план? Врач повышает доверие, робот работает быстрее.',
  'Подключите пульс к врачу или роботу. Точность вырастет без потери скорости.',
- 'Робот быстрее, но повышает страх. Передайте результат в «Разбор исхода».',
- 'Подключите врача или робота. ИИ учится на результатах и работает быстрее.']
+ 'Робот быстрее, но повышает страх. Подключите «Сеть клиник» для распределения пациентов.',
+ 'Подключите врача или робота. ИИ учится на результатах и работает быстрее.',
+ 'Соедините с врачом или роботом. ИИ распределит пациентов между клиниками.']
 }
-function newSurgery(){
- return {...blank(),experience:0,purchases:[],levels:[0,1,1,1,1,1,1,1]}
+const warehouse={
+ title:'Умный склад',source:'Лента заказов',price:16,need:0,warehouse:true,
+ ops:[['Сканер товара',8],['Сверка заказа',2],['Сборщик',10],['Маршрут',3],['Контроль веса',1],['Погрузчик',7],['Прогноз спроса',7],['Сеть складов',5]],
+ costs:[0,0,0,0,160,300,800,1200,0],
+ auto:[...surgery.auto],good:[...surgery.good],
+ roles:['Сканер получает кадры с конвейера автоматически.',
+ 'Читает код коробки. Следующий шаг — «Сверка заказа».',
+ 'Сравнивает товар с заказом. Передайте результат сборщику или погрузчику.',
+ 'Помогает сотруднику собрать заказ. Соедините с «Сеть складов» для распределения заказов.',
+ 'Находит короткий путь к стеллажу. Включите между сверкой и сборщиком или погрузчиком.',
+ 'Сверяет вес посылки с заказом. Подключите к сборщику или погрузчику.',
+ 'Собирает заказы без человека. Соедините с «Сеть складов», чтобы делить нагрузку.',
+ 'Учится на отгрузках. Передайте результат сборщика или погрузчика, чтобы запасти товары заранее.',
+ 'Соедините со сборщиком или погрузчиком. ИИ отправит заказ на ближайший свободный склад.'],
+ details:{4:'Ускоряет сборку на 25% и добавляет 4 пункта точности. Включите между сверкой и исполнителем.',
+ 5:'Ловит ошибки комплектации. Даёт до 9 пунктов точности. Подключите к сборщику или погрузчику.',
+ 6:'Автоматически забирает товар со стеллажа. Быстрее сборщика, но без проверки веса чаще ошибается.',
+ 7:'Ускоряет работу на 15%. В сети складов новые партнёры подключаются вдвое быстрее. Соедините с исполнителем.'}
+}
+function newNetwork(){
+ return {...blank(),experience:0,purchases:[],levels:[0,1,1,1,1,1,1,1,1]}
 }
 function locked(p,i){
- return surgery.costs[i]>0&&!p.purchases.includes(i)
+ return i>=4&&i<=7&&!p.purchases.includes(i)
 }
 function missingNodes(p,edges){
  return [...new Set(edges.join('').split('').map(Number))].filter(i=>locked(p,i))
 }
 function buyNode(state,i){
- const p=state.projects[0],cost=surgery.costs[i]
- if(state.index!==0||!locked(p,i)||state.cash<cost)return false
+ const p=state.projects[state.index],cost=research[state.index].costs?.[i]
+ if(!cost||!locked(p,i)||state.cash<cost)return false
  state.cash-=cost
  p.purchases.push(i)
  return true
@@ -662,26 +727,31 @@ function buyNode(state,i){
 function updateOffer(){
  const button=$('purchase')
  if(!dialog.open||!button)return
- const cost=surgery.costs[button.dataset.id]
+ const cost=task.costs[button.dataset.id]
  button.disabled=s.cash<cost
  $('balance').textContent='На счету '+cash(s.cash)+(button.disabled?' · Не хватает '+cash(cost-s.cash):'')
 }
 function offerNode(i){
- const details={
+ const details=task.details||{
   4:'Уточняет ход операции и даёт до +10 п. п. точности. Соедините контур с планом, а план — с врачом или роботом.',
   5:'Прибавка к точности — до 6 процентных пунктов. Скорость сохраняется. Подключите пульс к врачу или роботу.',
   6:'Может оперировать вместо врача. Работает быстрее, развивает автономность и повышает страх. Передайте роботу контур или план.',
   7:'Ускоряет сеть на 25% и развивает интеллект. Проведите связь от врача или робота к этому нейрону.'
  }
- show(names(i),'<p>'+details[i]+'</p><p id="balance"></p><button id="purchase" data-id="'+i+'">Купить за '+cash(surgery.costs[i])+'</button>')
+ show(names(i),'<p>'+details[i]+'</p><p id="balance"></p><button id="purchase" data-id="'+i+'">Купить за '+cash(task.costs[i])+'</button>')
  updateOffer()
- $('purchase').onclick=()=>{
+ // A touch ending on the board can generate a click over the new dialog.
+ let pressed=false
+ $('purchase').onpointerdown=()=>pressed=true
+ $('purchase').onpointercancel=()=>pressed=false
+ $('purchase').onclick=e=>{
+  if(e.detail&&!pressed)return
   if(!buyNode(s,i))return
   dialog.close();selected=null;refresh();save();chime()
   say(names(i)+' · куплено')
  }
 }
-function surgeryWire(edges,a,b){
+function networkWire(edges,a,b){
  if([...surgery.good,'13','16','26'].includes(''+b+a))[a,b]=[b,a]
  if(a===1||a===5)edges=withWire(edges,0,a)
  if(b===3||b===6){
@@ -690,7 +760,8 @@ function surgeryWire(edges,a,b){
  }
  return withWire(edges,a,b)
 }
-function surgeryFlow(p,edges){
+function networkFlow(p,edges,task=surgery){
+ const stock=task.warehouse
  edges=edges.filter(e=>!locked(p,+e[0])&&!locked(p,+e[1]))
  const active=new Set([0]),valid=[]
  const accept=e=>{
@@ -704,51 +775,63 @@ function surgeryFlow(p,edges){
   if(!input)continue
   active.add(id)
   if(input!==1)valid.push(''+input+id)
-  operators.push({id,input,watched:accept('5'+id),learning:accept(id+'7')})
+  operators.push({id,input,watched:accept('5'+id),learning:accept(id+'7'),shared:accept(id+'8')})
  }
  const running=operators.length>0,skills=operators.map(o=>o.id===3?1:2)
  const robot=active.has(6),doctor=active.has(3),learning=active.has(7)
  if(learning)skills.push(0)
+ const coordinated=active.has(8)
+ if(coordinated)skills.push(3)
  const precise=running&&operators.every(o=>o.input!==1)
  const planned=running&&operators.every(o=>o.input===4)
  const watched=running&&operators.every(o=>o.watched)
  const extra=edges.length-valid.length-operators.filter(o=>o.input===1).length
- const accuracy=running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
+ const accuracy=stock&&running?Math.max(25,Math.min(99,(precise?86:48)+(planned?4:0)+(watched?9:0)+(doctor&&robot?4:0)-(robot&&!doctor?5:0)-extra*3)):running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
  const levels=[...active].reduce((v,i)=>v+(i?p.levels[i]-1:0),0)
- const speed=running?((robot&&!doctor?46:30)+4*levels)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
- const reason=!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
- return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*surgery.price/100),
-  scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
+ const speed=stock&&running?((robot&&!doctor?50:32)+4*levels)*(planned?1.25:1)*(learning?1.15:1)*.95**extra:running?((robot&&!doctor?46:30)+4*levels)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
+ const reason=stock?(!precise?'Товар не сверили с заказом':!watched?'В посылке лишний товар':'Повреждена упаковка'):!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
+ return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*task.price/100),
+  coordinated,scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
 }
-function surgeryPresets(p){
+function networkPresets(p,task=surgery){
  const path=locked(p,4)?['01','12']:['01','12','24']
  const route=(id,watch=false)=>[...path,path[path.length-1][1]+id,...(watch?['05','5'+id]:[])]
+ if(task.warehouse)return [
+  ['Ручная сборка','Сотрудник сверяет заказ',route(3)],
+  ['Сеть складов','Сборщики делят заказы между складами',[...route(3),'38']],
+  ['Проверка веса','Меньше пересорта',route(3,true)],
+  ['Робот на складе','Погрузчик собирает заказ',route(6)],
+  ['Автономная сеть','Погрузчики делят заказы и сверяют вес',[...route(6,true),'68']],
+  ['Запасы по спросу','Распределение заказов и прогноз отгрузок',[...route(6,true),'67','68']]
+ ]
  return [
   ['Помощь врачу','Взаимодействие · доверие ↑',route(3)],
   ['Врач и пульс','Выше точность при той же скорости',route(3,true)],
   ['Робот-хирург','Автономность · страх ↑',route(6)],
   ['Робот и пульс','Выше точность при той же скорости',route(6,true)],
-  ['Обучение робота','Автономность + интеллект',[...route(6,true),'67']]
+  ['Обучение робота','Автономность + интеллект',[...route(6,true),'67']],
+  ['Сеть клиник','Врачи распределяют пациентов',[...route(3),'38']],
+  ['Сеть роботов','Роботы распределяют пациентов',[...route(6),'68']]
  ]
 }
-function surgeryPicker(){
- const options=surgeryPresets(project)
- show('Удалить опухоль','<p id="pathStatus"></p>'+options.map(([name,desc,edges],i)=>{
+function networkPicker(){
+ const options=networkPresets(project,task)
+ show(task.title,'<p id="pathStatus"></p>'+options.map(([name,desc,edges],i)=>{
   const current=sameWires(project.edges,edges)
   const missing=missingNodes(project,edges)
-  if(missing.length)return '<button id="path'+i+'" disabled>'+name+'<small>Купить на поле · '+missing.map(i=>names(i)+' '+cash(surgery.costs[i])).join(', ')+'</small></button>'
-  const f=simulate(s,edges).flows[0]
-  const score=f.accuracy+'% · '+Math.round(f.speed)+' оп./мин'
+  if(missing.length)return '<button id="path'+i+'" disabled>'+name+'<small>Купить на поле · '+missing.map(i=>names(i)+' '+cash(task.costs[i])).join(', ')+'</small></button>'
+  const f=simulate(s,edges).flows[s.index]
+  const score=f.accuracy+'% · '+Math.round(f.speed)+ (task.warehouse?' зак./мин':' оп./мин')+' · '+cash(f.income)+'/мин'
   return '<button id="path'+i+'" '+(current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
- }).join('')+'<p>Опыт хирургии сохраняется при смене схемы. На стенде каждая успешная операция даёт одно очко.</p>')
+ }).join('')+'<p>Опыт и покупки сохраняются. В общей сети заказы или пациенты распределяются между площадками.</p>')
  updatePathStatus()
  options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
 }
-function surgeryTargets(p,node,f,edges){
+function networkTargets(p,node,f,edges){
  const plan=!locked(p,4),operators=locked(p,6)?[3]:[3,6]
 
  if(node!==null){
-  const next=[[1],[2],plan?[4]:operators,[7],operators,operators,[7],operators]
+  const next=[[1],[2],plan?[4]:operators,[7,8],operators,operators,[7,8],operators,operators]
   return next[node].filter(i=>!locked(p,i)&&!edges.includes(''+node+i)&&!edges.includes(''+i+node))
  }
  if(!f.scan||!f.diagnosed)return [1,2]
@@ -769,11 +852,25 @@ function surgeryHint(){
  if(flow.plan&&!flow.planned)return score+'Передайте план исполнителю вместо снимка или контура.'
  if(!s.benches.includes(0))return 'Опыт не растёт. Выделите стенд через «✦ ИИ».'
  if(flow.monitor&&!flow.watched)return score+'Соедините пульс с исполнителем.'
- return skillsText(flow)+' · '+score+Math.round(flow.speed)+' оп./мин'
+ return networkStatus()
 }
-function surgeryLayout(wide){
- const horizontal=[[.12,.28],[.35,.28],[.83,.28],[.59,.28],[.39,.69],[.69,.69],[.89,.69]]
- const vertical=[[.25,.13],[.25,.365],[.25,.62],[.75,.365],[.75,.13],[.75,.62],[.5,.845]]
+function networkStatus(){
+ const rate=Math.round(flow.speed)+(task.warehouse?' зак./мин':' оп./мин')
+ if(!flow.coordinated)return flow.accuracy+'% · '+rate+' · '+names(flow.doctor?3:6)+' → '+names(8)
+ const area=sector(s,s.index)
+ return names(8)+' · '+area.sites+' · '+flow.accuracy+'% · '+rate
+}
+function warehouseHint(){
+ if(!flow.scan||!flow.diagnosed)return 'Соедините «Сканер товара» и «Сверка заказа».'
+ if(!flow.running||!flow.precise)return 'От «'+names(flow.plan?4:2)+'» к сборщику'+(locked(project,6)?'.':' или погрузчику.')
+ if(flow.plan&&!flow.planned)return 'Передайте маршрут сборщику или погрузчику.'
+ if(flow.monitor&&!flow.watched)return 'Подключите контроль веса к исполнителю.'
+ if(!s.benches.includes(1))return 'Для опыта назначьте сскладу стенд через «✦ ИИ».'
+ return networkStatus()
+}
+function networkLayout(wide){
+ const horizontal=[[.12,.28],[.35,.28],[.83,.28],[.59,.28],[.39,.69],[.69,.69],[.89,.69],[.13,.69]]
+ const vertical=[[.25,.13],[.25,.365],[.25,.62],[.75,.365],[.75,.13],[.75,.62],[.75,.83],[.25,.83]]
  return wide?horizontal:vertical
 }
 
@@ -788,7 +885,6 @@ const traits=[
  ['Координация','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
 ]
 const otherProjects=[
- ['Умный склад','Камера склада','Найти груз','Изучить спрос','Связать склады','Проверить груз',0,3,16],
  ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
  ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
  ['Энергосеть','Показания сети','Найти пик','Делить нагрузку','Изучить пики','Сверить баланс',3,0,24],
@@ -799,17 +895,17 @@ const otherProjects=[
  good:['01','12','23','14','43'],auto:['01','12','23'],
  hint:'От «'+start+'» к «'+a+'» или «'+b+'».'
 }))
-const research=[surgery,...otherProjects]
+const research=[surgery,warehouse,...otherProjects]
 // The source feeds the first operation when a branch is drawn by hand.
 function labWire(task,edges,a,b){
- if(task.surgery)return surgeryWire(edges,a,b)
+ if(task.costs)return networkWire(edges,a,b)
  if(task.good.includes(''+b+a))[a,b]=[b,a]
  if(a===1&&(b===2||b===4))edges=withWire(edges,0,1)
  return withWire(edges,a,b)
 }
 function setLabEdges(state,edges){
  const index=state.index,p=state.projects[index],task=research[index]
- if(task.surgery&&missingNodes(p,edges).length)return
+ if(task.costs&&missingNodes(p,edges).length)return
  if(sameWires(p.edges,edges))return
  const wasRunning=labFlow(task,p,p.edges).running
  const running=labFlow(task,p,edges).running
@@ -819,7 +915,7 @@ function setLabEdges(state,edges){
  else if(!wasRunning&&state.benches.length<3&&!state.benches.includes(index))state.benches.push(index)
 }
 function labFlow(task,project,edges){
- if(task.surgery)return surgeryFlow(project,edges)
+ if(task.costs)return networkFlow(project,edges,task)
  const active=new Set([0])
  for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const valid=edges.filter(e=>task.good.includes(e)&&active.has(+e[0]))
@@ -834,7 +930,7 @@ function labFlow(task,project,edges){
 }
 function researchHits(state,index,f,hits){
  if(!hits||!state.benches.includes(index))return
- if(index===0)state.projects[0].experience+=hits
+ if(index<2)state.projects[0].experience+=hits
  for(const id of f.skills){
   const before=state.xp[id],after=before+hits/f.skills.length
   state.xp[id]=after
@@ -843,9 +939,9 @@ function researchHits(state,index,f,hits){
 }
 function labStatus(state){
  const [mind,people,auto,control]=state.xp.map(value=>value*20/skillGoal)
- const w=state.world
- const trust=Math.min(100,Math.max(0,Math.round(30+people*.65+mind*.18+w.reputation+(w.policy==='training'?8:0))))
- const fear=Math.min(100,Math.round(5+auto*.55+control*.25+(w.policy==='automation'?10:0)))
+ const areas=[state.world,state.world.stock]
+ const trust=Math.min(100,Math.max(0,Math.round(30+people*.65+mind*.18+areas.reduce((sum,w)=>sum+w.reputation+(w.policy==='training'?8:0),0))))
+ const fear=Math.min(100,Math.round(5+auto*.55+control*.25+areas.filter(w=>w.policy==='automation').length*10))
  const paths=['Исследователь','Партнёр','Независимый ИИ','Координатор']
  const order=[0,1,2,3].sort((a,b)=>state.xp[b]-state.xp[a])
  const pair=order.slice(0,2).sort().join('')
@@ -858,7 +954,7 @@ function skillsText(f){
 
 function initLab(){
  document.body.classList.add('lab')
- $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · координация клиник"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
+ $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · клиники и склады"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
  $('earthBtn').onclick=earthScreen
  $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
  $('pcBtn').textContent='✦ ИИ'
@@ -875,8 +971,8 @@ function sameWires(a,b){
 function updatePathStatus(){
  const status=$('pathStatus')
  if(!dialog.open||!status)return
- if(task.surgery){
-  status.textContent=flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ».':'Успешных операций на стенде · '+project.experience
+ if(task.costs){
+  status.textContent=flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ».':'Успешных задач на стенде · '+project.experience
   return
  }
  if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
@@ -884,7 +980,7 @@ function updatePathStatus(){
  else status.textContent='Текущая схема · верно '+project.hits+' из '+project.done+'. При смене схемы счёт начнётся заново. Общий опыт ИИ сохранится.'
 }
 function pickPath(){
- if(task.surgery)return surgeryPicker()
+ if(task.costs)return networkPicker()
  const presets=[task.auto,['01','14','43']]
  show(task.title,'<p id="pathStatus"></p>'+
  task.paths.map((id,i)=>{
@@ -904,7 +1000,8 @@ function pickPath(){
  }
 }
 function labHint(){
- if(task.surgery)return surgeryHint()
+ if(task.warehouse)return warehouseHint()
+ if(task.costs)return surgeryHint()
  if(!project.edges.length)return task.hint
  if(!flow.running){
   if(!project.edges.includes('01'))return 'Соедините источник с «'+names(1)+'».'
@@ -940,7 +1037,7 @@ function profile(){
  const active=s.benches.includes(s.index),full=s.benches.length>=3
  show('Общий опыт ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
  ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traitIcons[i]}"/></svg>${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
- <button id="earthLink" class="current">Земля · координация клиник</button><p id="news"></p>
+ <button id="earthLink" class="current">Земля · клиники и склады</button><p id="news"></p>
  <strong>Стенды · ${s.benches.length}/3</strong>
  <p>На стенде верный ответ даёт 1 очко опыта. Без стенда сеть продолжает зарабатывать.</p>
  ${s.benches.map(i=>`<button data-slot="${i}">${cases[i].title} · снять<small>${skillsText(simulation.flows[i])}</small></button>`).join('')}
@@ -988,9 +1085,9 @@ const cases=lab?research:[
   ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
-function fresh(){return {...(lab?{world:newWorld(),xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.surgery?newSurgery():blank()),sound:true}}
+function fresh(){return {...(lab?{world:newWorld(),xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.costs?newNetwork():blank()),sound:true}}
 function evaluate(task,project,edges=project.edges){
- if(task.paths||task.surgery)return labFlow(task,project,edges)
+ if(task.paths||task.costs)return labFlow(task,project,edges)
  const active=new Set([0])
  for(let i=1;i<=4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const useful=task.good.filter(e=>edges.includes(e)&&active.has(+e[0]))
@@ -1021,10 +1118,7 @@ function simulate(state,edges=state.projects[state.index].edges){
  const count=flows.filter(f=>f.running).length
  const factor=1+state.ram*.12
  for(const [i,f] of flows.entries()){
-  if(lab&&i===0){
-   f.reward=contract(state)
-   if(state.world.enabled&&f.running)f.skills.push(3)
-  }
+  if(lab&&i<2)f.reward=contract(state,i,f.coordinated)
   f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
@@ -1198,16 +1292,37 @@ function drawSample(canvas,index,p,n){
    break
   }
   case 11:{
-   for(let i=0;i<5;i++)for(const y of [20,117]){
-    const x=12+i*70
-    rect(x,y,57,45,'#284763',3)
-    for(let j=0;j<3;j++)rect(x+4+j*17,y+6,14,32,'#cc9564',2)
+   const f=flow,x=180-145*Math.cos(angle),y=92
+   for(let i=-4;i<=8;i++)for(const row of [10,130]){
+    const a=10+i*70
+    rect(a,row,62,44,'#284660',3)
+    for(let k=0;k<3;k++){
+     rect(a+4+k*19,row+5,16,32,'#996847',2)
+     rect(a+10+k*19,row+5,4,32,'#eabb87')
+    }
    }
-   line(0,91,360,91,'#5e719a',3)
-   const x=180-142*Math.cos(angle)
-   rect(x-30,70,60,42,'#45a6bb',9);rect(x-18,74,36,34,'#e6b77b',3)
-   rect(x-3,74,6,34,'#fae3ac');target(x,91,70,48)
-   light(x,91,50,'#88edff66')
+   for(let k=-1;k<=1;k+=2)line(left,92+k*29,right,92+k*29,'#527491',3)
+   if(f.plan){
+    c.save();c.setLineDash([8,6]);c.lineDashOffset=-28*p
+    line(23,y,338,y,'#ffcc75',3);c.restore()
+   }
+   if(f.robot){
+    rect(x-34,69,68,46,'#e8984b',7)
+    for(const a of [-1,1])for(const b of [-1,1])rect(x+a*22-6,89+b*23,12,7,'#6f8baa',2)
+    circle(x+29,y,3,'#88ffbc')
+   }
+   rect(x-21,73,42,38,'#eab67e',3);rect(x-4,73,8,38,'#ffdfaa')
+   rect(x-14,83,28,18,white)
+   for(let k=0;k<10;k++)line(x-11+k*2.4,86,x-11+k*2.4,98,night,k%3?1:2)
+   if(f.scan)scan(x-21,73,42,38,(1-Math.cos(angle*3))/2)
+   if(f.diagnosed)target(x,y,51,45,'#72ffda')
+   if(f.doctor)badge('Сборщик',65,46,84)
+   if(f.watched)badge('Вес ✓',290,46,74)
+   if(f.learning)for(let j=0;j<8;j++){
+    const h=19+11*Math.sin(angle+j*.8)
+    rect(26+j*9,166-h,6,h,'#ceb3ff',2)
+   }
+   if(f.coordinated)badge('Склад '+(1+n%Math.min(99,s.world.stock.sites)),284,158,98)
    break
   }
   case 12:{
@@ -1935,10 +2050,11 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
-  $('earthBtn').classList.toggle('alert',s.world.policy==='pending'||s.world.review)
+  $('earthBtn').classList.toggle('alert',[s.world,s.world.stock].some(w=>w.policy==='pending'||w.review))
   if(dialog.open&&$('earth'))updateEarth()
-  if(task.surgery)updateOffer()
-  $('auto').querySelector('small').textContent=task.surgery?surgeryPresets(project).filter(([,,edges])=>!missingNodes(project,edges).length).length+' из 5':'Собрать сеть'
+  if(task.costs)updateOffer()
+  const routes=task.costs?networkPresets(project,task):[]
+  $('auto').querySelector('small').textContent=task.costs?routes.filter(([,,edges])=>!missingNodes(project,edges).length).length+' из '+routes.length:'Собрать сеть'
   updatePathStatus()
   if(selected===null)$('tip').textContent=labHint()
   if(dialog.open&&$('profile'))updateProfile()
@@ -1994,6 +2110,14 @@ function shop(k='gpu'){
  }
  updateShop()
 }
+const warehouseIcons=[null,
+ 'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M6 8v8m4-8v8m3-8v8m5-8v8',
+ 'M5 4h14v16H5zM8 12l3 3 5-6',
+ 'M9 3a3 3 0 1 0 .01 0M3 20v-4q0-5 6-5M12 12h9v9h-9zm4 0v3',
+ 'M3 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 6h9a3 3 0 1 1 0 6H7a3 3 0 1 0 0 6h13m-3-3 3 3-3 3',
+ 'M3 21h18l-3-16H6zM8 11q4-6 8 0m-4 2 2-4',
+ 'M3 17v-6h4V5h6v12H3m14-14v15h5M4 19a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0m7 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
+ 'M3 20h18M6 16v-3m5 3v-5m5 5V9M4 10l5-5 4 2 6-5']
 
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
@@ -2007,7 +2131,7 @@ try{
 // The former four-node surgery graph used different operations.
 if(lab&&s.projects[0].experience===undefined){
  const old=s.projects[0]
- s.projects[0]=newSurgery()
+ s.projects[0]=newNetwork()
  s.projects[0].levels.splice(1,4,old.levels[1],old.levels[3],old.levels[2],old.levels[4])
  if(old.edges.includes("01")&&["2","4"].some(i=>old.edges.includes("1"+i)&&old.edges.includes(i+"3")))s.projects[0].edges=[...surgery.auto]
  else s.benches=s.benches.filter(i=>i!==0)
@@ -2017,7 +2141,7 @@ if(lab&&!s.projects[0].purchases){
  const p=s.projects[0]
  p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
 }
-if(lab&&!s.world)s.world=newWorld()
+if(lab)migrateNetworks(s)
 function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
@@ -2050,11 +2174,11 @@ function openTask(index){
  $('job'+index).scrollIntoView({block:'nearest'})
 }
 function renderNodes(){
- const count=task.surgery?task.ops.length:4
- $('board').classList.toggle('surgery',!!task.surgery)
+ const count=task.costs?task.ops.length:4
+ $('board').classList.toggle('surgery',!!task.costs)
  $('nodes').innerHTML=Array.from({length:count+1},(_,i)=>{
-  const color=task.surgery?['#6ceaff','#77dfff','#c798ff','#65ffd0','#ffda88','#ff8296','#ffaf82','#b99cff'][i]:lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
-  const content=i?'<svg viewBox="0 0 24 24"><path d="'+art[task.ops[i-1][1]]+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
+  const color=task.costs?['#6ceaff','#77dfff','#c798ff','#65ffd0','#ffda88','#ff8296','#ffaf82','#b99cff','#70ceff'][i]:lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
+  const content=i?'<svg viewBox="0 0 24 24"><path d="'+(i===8?traitIcons[3]:task.warehouse?warehouseIcons[i]:art[task.ops[i-1][1]])+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
   if(!i)return '<button id="n0" class="source" aria-label="'+task.source+'">'+content+'</button>'
   return '<button id="n' +i+'" style="--c:'+color+';--offset:-'+(i*.71)+'s" aria-label="'+names(i)+'">'+dendrites(i)+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
  }).join('')
@@ -2068,9 +2192,9 @@ function resize(){
  band=Math.round(Math.min(158,W*.435,H*(wide?.245:.205)))
  $('stage').style.setProperty('--band',band+'px')
  const h=H-band
- const dense=task.surgery
+ const dense=task.costs
  const size=dense?Math.max(36,Math.min(62,h*(wide?.26:.14),W*.15)):Math.max(38,Math.min(74,wide?h*.34:h*.18,W*.16))
- const layout=task.surgery?surgeryLayout(wide):lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
+ const layout=task.costs?networkLayout(wide):lab?(wide?[[.17,.46],[.59,.23],[.86,.46],[.425,.68]]:[[.5,.155],[.24,.445],[.5,.77],[.76,.445]]):wide?[[.14,.34],[.375,.59],[.625,.34],[.86,.59]]:[[.24,.18],[.76,.18],[.5,.47],[.5,.78]]
  coords=[{x:W/2,y:band/2},...layout.map(([x,y])=>({x:x*W,y:band+y*h}))]
  $('nodes').style.setProperty('--size',size+'px')
  coords.forEach(({x,y},i)=>{
@@ -2122,18 +2246,18 @@ function drawLines(){
 }
 function refresh(){
  simulation=simulate(s);flow=simulation.flows[s.index]
- const suggested=task.surgery?surgeryTargets(project,selected,flow,project.edges):[]
+ const suggested=task.costs?networkTargets(project,selected,flow,project.edges):[]
  coords.forEach((p,i)=>{
   const b=$('n'+i)
   b.classList.toggle('active',flow.active.has(i))
   b.classList.toggle('selected',selected===i)
   b.classList.toggle('suggested',suggested.includes(i))
   if(!i)return
-  const unpaid=task.surgery&&locked(project,i)
+  const unpaid=task.costs&&locked(project,i)
   b.classList.toggle('unpaid',!!unpaid)
-  b.setAttribute('aria-label',names(i)+(unpaid?' · Купить за '+cash(surgery.costs[i]):''))
+  b.setAttribute('aria-label',names(i)+(unpaid?' · Купить за '+cash(task.costs[i]):''))
   b.dataset.level=project.levels[i]
-  b.querySelector('.rank').textContent=unpaid?cash(surgery.costs[i]):project.levels[i]>1?'★'.repeat(project.levels[i]):''
+  b.querySelector('.rank').textContent=unpaid?cash(task.costs[i]):project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
  $('undo').disabled=!historyLog[s.index].length;$('clear').disabled=!project.edges.length
  drawLines();stats();hint()
@@ -2146,8 +2270,8 @@ function hint(){
  placeRaise()
  const el=$('tip')
  if(selected!==null){
-  if(task.surgery){
-   el.textContent=selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):surgery.roles[selected]
+  if(task.costs){
+   el.textContent=!task.warehouse&&selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):task.roles[selected]
    return
   }
   if(lab&&(selected===2||selected===4)){
@@ -2180,7 +2304,7 @@ function connect(a,b){
  return lab?labWire(task,project.edges,a,b):withWire(project.edges,a,b)
 }
 function choose(i){
- if(task.surgery&&locked(project,i))return offerNode(i)
+ if(task.costs&&locked(project,i))return offerNode(i)
  if(selected===null||selected===i){selected=selected===i?null:i;refresh();return}
  if(!i)return say('Отсюда данные поступают в сеть',true)
  edit(connect(selected,i))
@@ -2225,12 +2349,12 @@ $('board').onpointermove=e=>{
  $('dragLine').setAttribute('d',curve(drag.i,-1))
  const i=hit(p)
  if(i>0&&i!==drag.i){
-  if(task.surgery){
+  if(task.costs){
    const unavailable=[drag.i,i].find(n=>locked(project,n))
-   if(unavailable)return say(names(unavailable)+' · '+cash(surgery.costs[unavailable]))
+   if(unavailable)return say(names(unavailable)+' · '+cash(task.costs[unavailable]))
   }
   const forecast=simulate(s,connect(drag.i,i)),after=forecast.flows[s.index]
-  if(task.surgery){
+  if(task.costs){
    say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):names(i))
    return
   }
@@ -2249,7 +2373,7 @@ $('board').onpointerup=e=>{
  const p=point(e),j=hit(p)
  if(move||(i>=0&&j>=0&&i!==j)){
   $('note').hidden=true
-  if(task.surgery){
+  if(task.costs){
    const unavailable=[i,j].find(n=>locked(project,n))
    if(unavailable)return offerNode(unavailable)
   }
@@ -2266,6 +2390,7 @@ $('pace').onclick=()=>{scale=({1:2,2:5,5:10,10:1})[scale];$('pace').textContent=
 function show(title,body){
  $('contents').innerHTML='<h2>'+title+'</h2>'+body
  dialog.showModal()
+ dialog.scrollTop=0
 }
 function menu(){
  const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
@@ -2329,10 +2454,10 @@ function frame(now){
    s.cash+=tick(p,cases[i],f,dt*scale)
    if(done!==p.done){
     changed=true
-    if(lab&&i===0)worldOutcome(s,f,p.done-done,p.hits-hits)
+    if(lab&&i<2)worldOutcome(s,f,p.done-done,p.hits-hits,i)
     if(p.hits===hits){
      flashError(i)
-     if(task.surgery&&i===0&&!dialog.open&&!drag&&now>nextWarning){
+     if(task.costs&&i===s.index&&!dialog.open&&!drag&&now>nextWarning){
       say(f.reason,true);nextWarning=now+5200
      }
     }

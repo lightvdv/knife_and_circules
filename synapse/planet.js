@@ -49,18 +49,19 @@ function initPlanet(canvas){
    const size=1.35+d*1.65
    c.fillRect(a,b,size,size)
   }
-  const count=s.world.enabled?s.world.sites:1
-  const points=cities.map(project).slice(0,Math.min(count,cities.length)).filter(p=>p[2]>.04)
+  const active=simulation.flows[earthIndex]
+  const count=active.coordinated?sector(s,earthIndex).sites:active.running?1:0
+  const points=(earthIndex?[cities[1],cities[3],cities[0],cities[4],cities[2],...cities.slice(5)]:cities).map(project).slice(0,Math.min(count,cities.length)).filter(p=>p[2]>.04)
   const t=time/1000
   for(let i=1;i<points.length;i++){
    const [x,y]=points[i-1],[u,v]=points[i],mx=(x+u)*.47,my=(y+v)*.5-Math.hypot(x-u,y-v)*.28
-   c.strokeStyle='#83fff5aa';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,u,v);c.stroke()
+   c.strokeStyle=earthIndex?'#ffd07acc':'#83fff5aa';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,u,v);c.stroke()
    const q=(t*.48+i*.27)%1,p=1-q
    arc(x*p*p+2*mx*p*q+u*q*q,y*p*p+2*my*p*q+v*q*q,3.5,'white')
   }
   for(const [x,y] of points){
    arc(x,y,17+Math.sin(t*3)*6,'#7dfff044')
-   c.shadowColor='#65ffdb';c.shadowBlur=20;arc(x,y,7,'#67ffe1');c.shadowBlur=0;arc(x,y,3.5,'white')
+   c.shadowColor=earthIndex?'#ffa449':'#65ffdb';c.shadowBlur=20;arc(x,y,7,earthIndex?'#ffb545':'#67ffe1');c.shadowBlur=0;arc(x,y,3.5,'white')
   }
   c.restore()
  }

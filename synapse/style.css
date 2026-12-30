@@ -185,8 +185,6 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 #rate{color:#ffe3a0}
 #earth p{font-size:13px;margin:7px 0}
 #contents #earth button{text-align:center}
-#contents #coordinate{background:#8ae9ff;color:#062449}
-#contents #coordinate.current{background:#123747;color:#92ffdd;border:1px solid #2b776c}
 #decision,#dispatch p{border-left:2px solid #5085bb;background:#0e1e37;padding:9px 12px}
 #decision{border-color:#ffb774}
 #earth summary{padding:12px 0;color:#90cfff;cursor:pointer;font-size:14px}
@@ -206,3 +204,11 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 .metrics{display:grid;grid-template-columns:1fr 1fr 1.25fr}
 .metrics div{display:flex;flex-direction:column;justify-content:space-between}
 .metrics b{white-space:nowrap;font-size:clamp(15px,4.8vw,20px)}
+#sectors{display:flex;gap:6px;margin-bottom:10px}
+#contents #sectors button{padding:8px 3px}
+#contents #depots.current{background:#47311e;color:#ffd88b}
+#linkState{color:#89ffe2;font-size:14px}
+
+@media(orientation:portrait){
+ .surgery #version{left:50%;transform:translateX(-50%);bottom:1px;white-space:nowrap;font-size:9px}
+}

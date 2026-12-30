@@ -71,7 +71,7 @@ function testLab(){
   assert.ok(sameWires([...c.auto].reverse(),c.auto))
   assert.ok(!sameWires(c.good,c.auto))
   assert.ok(!sameWires(c.auto,['01','14','43']))
-  if(c.surgery)continue
+  if(c.costs)continue
   const l=evaluate(c,p,c.auto),r=evaluate(c,p,['01','14','43']),both=evaluate(c,p,c.good)
   assert.ok(l.running&&r.running&&both.running)
   assert.notEqual(l.skills[0],r.skills[0])
@@ -100,14 +100,14 @@ function testLab(){
  assert.equal(state.xp[2],4)
  assert.equal(state.xp[1],skillGoal+4)
  assert.equal(labStatus(state).fear,5)
- researchHits(state,0,surgeryFlow(p,['01','16']),skillGoal)
+ researchHits(state,0,networkFlow(p,['01','16']),skillGoal)
  assert.ok(labStatus(state).fear>5)
 }
 vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testLabRewire(){
  const state=fresh()
  for(const [index,task] of cases.entries()){
-  if(task.surgery)continue
+  if(task.costs)continue
   state.index=index
   const p=state.projects[index]
   p.levels[1]=2
@@ -136,10 +136,10 @@ function testSurgery(){
  const state=fresh(),p=state.projects[0],flow=()=>simulate(state).flows[0]
  const wire=(a,b)=>setLabEdges(state,labWire(surgery,p.edges,a,b))
  assert.deepEqual(p.purchases,[])
- assert.equal(surgeryFlow(p,['01','16']).running,false)
- assert.deepEqual(surgeryTargets(p,null,surgeryFlow(p,['01','12']),['01','12']),[2,3])
- assert.deepEqual(surgeryPresets(p)[0][2],surgery.auto)
- assert.equal(surgeryPresets(p).filter(([,,e])=>!missingNodes(p,e).length).length,1)
+ assert.equal(networkFlow(p,['01','16']).running,false)
+ assert.deepEqual(networkTargets(p,null,networkFlow(p,['01','12']),['01','12']),[2,3])
+ assert.deepEqual(networkPresets(p)[0][2],surgery.auto)
+ assert.equal(networkPresets(p).filter(([,,e])=>!missingNodes(p,e).length).length,2)
  setLabEdges(state,['01','16'])
  assert.deepEqual(p.edges,[])
  assert.equal(buyNode(state,6),false)
@@ -152,15 +152,15 @@ function testSurgery(){
  for(const id of [7,6,5])assert.ok(buyNode(state,id))
  assert.equal(state.cash,0)
  assert.deepEqual(JSON.parse(JSON.stringify(p)).purchases.join(','),'4,7,6,5')
- assert.deepEqual(surgeryTargets(p,null,flow(),[]),[1,2])
- assert.deepEqual(surgeryTargets(p,4,flow(),[]),[3,6])
- assert.deepEqual(surgeryTargets(p,null,surgeryFlow(p,['01','12']),['01','12']),[2,4])
+ assert.deepEqual(networkTargets(p,null,flow(),[]),[1,2])
+ assert.deepEqual(networkTargets(p,4,flow(),[]),[3,6])
+ assert.deepEqual(networkTargets(p,null,networkFlow(p,['01','12']),['01','12']),[2,4])
  assert.equal(p.experience,0)
- assert.equal(surgery.ops.length,7)
- assert.ok(surgeryFlow(p,['01','16']).running)
- assert.equal(surgeryPresets(p).length,5)
- for(const [,,edges] of surgeryPresets(p))assert.ok(surgeryFlow(p,edges).running)
- assert.ok(surgeryFlow(p,surgeryPresets(p)[4][2]).learning)
+ assert.equal(surgery.ops.length,8)
+ assert.ok(networkFlow(p,['01','16']).running)
+ assert.equal(networkPresets(p).length,7)
+ for(const [,,edges] of networkPresets(p))assert.ok(networkFlow(p,edges).running)
+ assert.ok(networkFlow(p,networkPresets(p)[4][2]).learning)
  wire(1,2)
  assert.equal(flow().running,false)
  wire(2,3)
@@ -170,7 +170,7 @@ function testSurgery(){
  const initial=labStatus(state)
  researchHits(state,0,flow(),19)
  assert.equal(labStatus(state).trust,initial.trust)
- const [doctor,guarded,robot,safe,learn]=surgeryPresets(p).map(([,,e])=>surgeryFlow(p,e))
+ const [doctor,guarded,robot,safe,learn]=networkPresets(p).map(([,,e])=>networkFlow(p,e))
  assert.ok(doctor.accuracy>83&&guarded.accuracy>doctor.accuracy)
  assert.ok(robot.speed>doctor.speed&&safe.speed===robot.speed&&safe.accuracy>robot.accuracy)
  assert.equal(guarded.speed,doctor.speed)
@@ -181,12 +181,12 @@ function testSurgery(){
   for(const input of [1,2,4]){
    const route=['01',...(input>=2?['12']:[]),...(input===4?['24']:[]),''+input+id]
    const base=simulate(state,route).flows[0]
-   const monitored=simulate(state,surgeryWire(route,5,id)).flows[0]
+   const monitored=simulate(state,networkWire(route,5,id)).flows[0]
    assert.equal(monitored.speed,base.speed)
    assert.ok(monitored.income>base.income)
    const payout=f=>{
     let n=0
-    return tick(newSurgery(),surgery,f,6000/f.speed,()=> (n++ + .5)/100)
+    return tick(newNetwork(),surgery,f,6000/f.speed,()=> (n++ + .5)/100)
    }
    assert.equal(payout(monitored)-payout(base),6*surgery.price)
   }
@@ -195,7 +195,7 @@ function testSurgery(){
  assert.deepEqual(learn.skills,[2,0])
  p.levels[1]=2
  for(const i of [2,0,2,2]){
-  setLabEdges(state,surgeryPresets(p)[i][2])
+  setLabEdges(state,networkPresets(p)[i][2])
   assert.equal(p.experience,19)
   assert.equal(state.xp[2],0)
  }
@@ -221,27 +221,27 @@ function testWorld(){
  const run=()=>simulate(state).flows[0]
  assert.equal(run().reward,18)
  assert.deepEqual(run().skills,[1])
- w.enabled=true
+ setLabEdges(state,[...surgery.auto,'38'])
  assert.deepEqual(run().skills,[1,3])
  researchHits(state,0,run(),20)
  assert.deepEqual(state.xp,[0,10,0,10])
  worldOutcome(state,run(),20,20)
  assert.equal(w.sites,2)
- assert.equal(w.lives,20)
+ assert.equal(w.successes,20)
  const linked=run()
  assert.equal(linked.reward,20)
  assert.equal(linked.income,498)
- assert.equal(tick(newSurgery(),surgery,linked,2,()=>0),20)
- w.enabled=false
+ assert.equal(tick(newNetwork(),surgery,linked,2,()=>0),20)
+ setLabEdges(state,surgery.auto)
  assert.equal(run().reward,18)
- w.enabled=true
+ setLabEdges(state,[...surgery.auto,'38'])
  worldOutcome(state,run(),20,0)
  assert.ok(w.review&&run().reward<linked.reward)
  const sites=w.sites
  worldOutcome(state,run(),15,15)
  assert.ok(w.review&&sites===w.sites)
  state.projects[0].purchases=[4,6]
- setLabEdges(state,['01','12','24','46'])
+ setLabEdges(state,['01','12','24','46','68'])
  worldOutcome(state,run(),10,10)
  assert.ok(!w.review)
  worldOutcome(state,run(),40,40)
@@ -260,3 +260,64 @@ function testWorld(){
  assert.equal(fresh().world.sites,1)
 }
 vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testWorld+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+function testWarehouse(){
+ const state=fresh(),stock=state.world.stock,p=state.projects[1]
+ const current=()=>simulate(state).flows[1]
+ setLabEdges(state,[...surgery.auto,'38'])
+ state.index=1
+ const wire=(a,b)=>setLabEdges(state,labWire(warehouse,p.edges,a,b))
+ wire(1,2);wire(2,3)
+ assert.equal(current().reward,16)
+ assert.equal(current().accuracy,86)
+ assert.deepEqual(current().skills,[1])
+ wire(8,3)
+ assert.deepEqual(current().skills,[1,3])
+ assert.deepEqual(state.benches,[0,1])
+ assert.equal(buyNode(state,8),false)
+ assert.equal(buyNode(state,6),false)
+ assert.ok(buyNode(state,4))
+ assert.equal(state.cash,40)
+ assert.deepEqual(state.projects[0].purchases,[])
+ researchHits(state,1,current(),20)
+ worldOutcome(state,current(),20,20,1)
+ assert.equal(stock.sites,2)
+ assert.equal(state.world.sites,1)
+ assert.equal(stock.successes,20)
+ assert.equal(state.world.successes,0)
+ assert.equal(current().reward,18)
+ assert.equal(tick(newNetwork(),warehouse,current(),60/current().speed,()=>0),18)
+ const simple=current()
+ wire(2,4);wire(4,3)
+ assert.ok(current().planned&&current().speed>simple.speed)
+ state.cash=5000
+ for(const i of [5,6,7])assert.ok(buyNode(state,i))
+ wire(5,3)
+ assert.equal(current().accuracy,99)
+ for(const [,,edges] of networkPresets(p,warehouse)){
+  setLabEdges(state,edges)
+  assert.ok(current().running)
+ }
+ assert.deepEqual(current().skills,[2,0,3])
+ const automated=current()
+ worldOutcome(state,automated,50,50,1)
+ assert.equal(stock.policy,'pending')
+ resolvePolicy(state,false,1)
+ assert.equal(stock.policy,'automation')
+ assert.equal(state.world.policy,null)
+ worldOutcome(state,automated,40,0,1)
+ assert.ok(stock.review&&!state.world.review)
+ setLabEdges(state,[])
+ assert.ok(!current().coordinated&&simulate(state).flows[0].coordinated)
+ assert.equal(p.purchases.length,4)
+ const old=fresh()
+ old.world={enabled:true,lives:41,sites:3}
+ old.projects[0].edges=surgery.auto
+ old.projects[0].levels.pop()
+ old.projects[1]={...blank(),edges:['01','14','43']}
+ migrateNetworks(old)
+ migrateNetworks(old)
+ assert.equal(old.world.successes,41)
+ assert.equal(old.world.stock.sites,1)
+ assert.ok(simulate(old).flows.slice(0,2).every(f=>f.coordinated))
+}
+vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testWarehouse+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
