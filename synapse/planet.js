@@ -8,17 +8,29 @@ function initPlanet(canvas){
   if(land[y*45+(x>>3)].charCodeAt(0)&(128>>(x%8)))vectors.push(vector(x-180,90-y))
  }
  const cities=ports.map(([x,y])=>vector(x,y))
- let angle=-.2,hold=null,last=0
- canvas.onpointerdown=e=>{hold=e.clientX;canvas.setPointerCapture(e.pointerId)}
- canvas.onpointermove=e=>{if(hold!==null){angle+=(e.clientX-hold)*.012;hold=e.clientX}}
- canvas.onlostpointercapture=()=>hold=null
+ let angle=-.2,tilt=Math.asin(.42),hold=null,last=0,autoRotate=true
+ canvas.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  const scale=Math.min(canvas.clientWidth/canvas.width,canvas.clientHeight/canvas.height)
+  hold={id:e.pointerId,x:e.clientX,y:e.clientY,angle,tilt,radius:290*scale}
+  canvas.setPointerCapture(e.pointerId)
+  autoRotate=false
+ }
+ canvas.onpointermove=e=>{
+  if(!hold||e.pointerId!==hold.id)return
+  angle=hold.angle+(e.clientX-hold.x)/hold.radius
+  tilt=Math.max(-Math.PI/2,Math.min(Math.PI/2,hold.tilt+(e.clientY-hold.y)/hold.radius))
+ }
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(hold?.id===e.pointerId)hold=null
+ }
  function render(time){
   if(!dialog.open||!canvas.isConnected)return
   requestAnimationFrame(render)
-  if(time-last<48)return
-  if(hold===null)angle+=Math.min(70,time-last)*.000045
+  if(!hold&&time-last<48)return
+  if(autoRotate)angle+=Math.min(70,time-last)*.000045
   last=time
-  const cs=Math.cos(angle),sn=Math.sin(angle),r=290
+  const cs=Math.cos(angle),sn=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt),r=290
   c.clearRect(0,0,800,760)
   c.save();c.translate(400,362)
   const arc=(x,y,r,color)=>{
@@ -34,7 +46,7 @@ function initPlanet(canvas){
   arc(0,0,r,ocean)
   const project=([x,y,z])=>{
    const depth=z*cs-x*sn
-   return [(x*cs+z*sn)*r,(depth*.42-y*.9075)*r,depth*.9075+y*.42]
+   return [(x*cs+z*sn)*r,(depth*st-y*ct)*r,depth*ct+y*st]
   }
   c.fillStyle='#8bccff33'
   for(let y=-75;y<=75;y+=3)for(let x=-180;x<180;x+=3){

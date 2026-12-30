@@ -172,7 +172,8 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 #contents:has(#earth) h2{display:none}
 #earth{background:radial-gradient(ellipse at 50% 20%,#112a4d,transparent 65%);min-height:100dvh}
 .orbitView{position:relative;height:clamp(250px,43dvh,510px);display:grid;place-items:center}
-#planet{position:absolute;width:100%;height:100%;object-fit:contain;touch-action:none}
+#planet{position:absolute;pointer-events:auto;touch-action:none;cursor:grab;object-fit:contain;width:100%;height:100%}
+#planet:active{cursor:grabbing}
 .epoch,.reach{position:absolute;left:6%;text-shadow:0 2px 4px #021129;pointer-events:none}
 .epoch{top:16px;letter-spacing:2px}.epoch small{letter-spacing:0}
 .reach{bottom:0;width:88%;background:linear-gradient(transparent,#081328ed);padding:8px 0}
