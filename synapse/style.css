@@ -320,3 +320,9 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 
 #leaders{font-size:clamp(11px,3.3vw,13px);margin-bottom:4px}
 #leaders:empty{display:none}
+#goal{background:linear-gradient(120deg,#1a3547,#1a2a4a);padding:10px 12px;border-radius:14px;margin:3px 0 10px;font-size:14px}
+#goal small{display:block;color:#cee0f9;font-size:12px;margin:4px 0}
+#goalBar{display:block;width:100%;height:6px;accent-color:#61e2c9}
+#finish{margin-top:9px;width:100%;background:#87f2dc;color:#0a2030}
+#milestone{background:none;color:#85fada;font-size:11px;min-height:0;padding:0;text-align:left}
+.lab #heading:has(#milestone:not([hidden])) #labStage{display:none}

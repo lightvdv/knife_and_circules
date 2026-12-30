@@ -25,7 +25,7 @@ function drawer(open,index=s.index){
  if(open){
   $('fold').focus({preventScroll:true})
   updatePanels()
-  $('drawer').scrollTop=$('row'+index).offsetTop-$('cards').offsetTop
+  $('drawer').scrollTop=index===s.index?0:$('row'+index).offsetTop-$('cards').offsetTop
  }
 }
 function animatePanel(now,force=false){
@@ -50,6 +50,13 @@ function initPanels(){
   $('card'+i).onclick=()=>openTask(i)
  })
  $('expand').onclick=()=>drawer(true)
+ $('finish').onclick=()=>{
+  if(!stageProgress(s).complete)return
+  if(!lab)return enterLab()
+  drawer(false);profile()
+ }
+ $('heading').insertAdjacentHTML('beforeend','<button id="milestone" hidden></button>')
+ $('milestone').onclick=lab?()=>drawer(true):enterLab
  $('fold').onclick=$('shade').onclick=()=>drawer(false)
  document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)})
  for(const panel of [$('rail'),$('drawer')]){
@@ -103,6 +110,17 @@ function flashError(i){
  $('job'+i).animate([{color:'#ff556c'},{color:'#ff556c',offset:.4},{color:'#53e7a9'}],320)
 }
 function updatePanels(){
+ const {results,total,ready,complete}=stageProgress(s)
+ $('milestone').hidden=!complete
+ $('milestone').textContent=lab?'Этап пройден ›':'В лабораторию ›'
+ if(!$('drawer').hidden){
+  $('goalTitle').textContent=complete?'Этап пройден':lab?'Цель лаборатории':'До лаборатории'
+  $('goalDetail').textContent='Всего '+total+' / '+stageGoal+' · Минимум '+projectGoal+' в каждой сети ('+ready+'/'+cases.length+')'
+  $('goalBar').max=stageGoal
+  $('goalBar').value=total
+  $('finish').hidden=!complete
+  $('finish').textContent=lab?'Посмотреть развитие ИИ':'Перейти в лабораторию'
+ }
  if(lab){
   $('pcBtn').classList.toggle('pending',[s.world,s.world.stock].some(w=>w.policy==='pending'))
   if(dialog.open&&$('earth'))updateEarth()
@@ -147,6 +165,7 @@ function updatePanels(){
    const rate=f.speed.toFixed(1).replace('.',',')
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
+   if(!locked)card.querySelector('small').textContent+=' · '+(results[i]>=projectGoal?'✓':results[i]+'/'+projectGoal)
    if(lab){
     const detail=$('share'+i)
     detail.hidden=!f.running
@@ -169,7 +188,7 @@ function shop(k='gpu'){
  const price=parts[k].cost[s[k]],future=price&&simulate({...s,[k]:s[k]+1})
  const title=id=>lab?labParts[id]:parts[id].title
  const spec=lab?{gpu:'× '+(s.gpu+1),cpu:'× '+(s.cpu+1),ram:64*(s.ram+1)+' ГБ'}:{gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
- const description=lab?{gpu:'Каждый блок ускорителей добавляет 30% к базовой скорости обработки во всех проектах.',cpu:'Каждый сервер добавляет 18% к базовой скорости вычислений во всех проектах.',ram:'Каждый блок памяти на 64 ГБ добавляет 12% к базовой скорости всех сетей.'}:{gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +12% к базовой скорости всех сетей.'}
+ const description=lab?{gpu:'Каждый блок ускорителей добавляет 12% к базовой скорости обработки во всех проектах.',cpu:'Каждый сервер добавляет 8% к базовой скорости вычислений во всех проектах.',ram:'Каждый блок памяти на 64 ГБ добавляет 6% к базовой скорости всех сетей.'}:{gpu:'Каждый уровень добавляет 12% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 8% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +6% к базовой скорости всех сетей.'}
  show((lab?'Лаборатория':'Мой ПК')+' <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
  <div class="pcVisual">${lab?labArt(k):computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+title(id)+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
  <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+title(id)+'<b>'+spec[id]+'</b></button>').join('')}</div>
@@ -179,7 +198,7 @@ function shop(k='gpu'){
  <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
  <div class="pcDelta">Цена<b>${price?cash(price):'—'}</b></div>
  <button id="buyPart"></button>
- <div class="pcNote">${lab?'Улучшения действуют на все проекты':'Бонус ОЗУ · +'+s.ram*12+'%'}</div></div></section>`)
+ <div class="pcNote">${lab?'Улучшения действуют на все проекты':'Бонус ОЗУ · +'+s.ram*6+'%'}</div></div></section>`)
  $('pc').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>shop(el.dataset.id))
  $('buyPart').onclick=()=>{
   if(!price||s.cash<price)return

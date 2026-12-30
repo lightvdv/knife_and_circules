@@ -20,6 +20,13 @@ if(lab&&!s.projects[0].purchases){
  p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
 }
 if(lab)migrateNetworks(s)
+else{
+ if(s.projects.length>cases.length){
+  try{localStorage.setItem(key+'.beforeSix',JSON.stringify(s))}catch{}
+  s.projects=s.projects.slice(0,cases.length)
+ }
+ s.index=Math.min(s.index,unlocked(s)-1)
+}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
@@ -151,12 +158,7 @@ function hint(){
  if(selected!==null){
   if(task.costs){
    const trait=traits[nodeSkill(task,selected)]
-   el.textContent=!task.warehouse&&selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):(trait?trait[0]+' · ':'')+task.roles[selected]
-   return
-  }
-  if(lab&&(selected===2||selected===4)){
-   const id=nodeSkill(task,selected)
-   el.textContent=traits[id][0]+' · '+names(selected)+' → '+names(3)
+   el.textContent=task===surgery&&selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):(trait?trait[0]+' · ':'')+task.roles[selected]
    return
   }
   if(!selected){el.textContent='Теперь коснитесь нужной операции.';return}
@@ -239,12 +241,6 @@ $('board').onpointermove=e=>{
    say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):names(i))
    return
   }
-  if(lab&&!after.running){
-   const branch=[drag.i,i].find(k=>k===2||k===4)
-   if(branch)say(traits[task.paths[branch===2?0:1]][0]+' · '+names(branch))
-   else say('Сначала выберите ветвь')
-   return
-  }
   say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):'Затем подключите «'+names(3)+'»',forecast.income<simulation.income)
  }else $('note').hidden=true
 }
@@ -272,6 +268,12 @@ function show(title,body){
  $('contents').innerHTML='<h2>'+title+'</h2>'+body
  dialog.showModal()
  dialog.scrollTop=0
+}
+function enterLab(){
+ save()
+ const url=new URL(location.href)
+ url.searchParams.set('lab','1')
+ location.assign(url)
 }
 function menu(){
  const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
@@ -327,7 +329,7 @@ function frame(now){
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
   if(lab)s.world.seconds+=dt*scale
-  const old=unlocked(s),discoveries=s.news?.length
+  const old=unlocked(s),discoveries=s.news?.length,finished=stageProgress(s).complete
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -355,6 +357,10 @@ function frame(now){
     stats()
    }
    save()
+   if(!finished&&stageProgress(s).complete){
+    chime()
+    say(lab?'Этап пройден · откройте итоги':'Лаборатория открыта!')
+   }
    if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }
  }

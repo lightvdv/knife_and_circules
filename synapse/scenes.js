@@ -161,6 +161,10 @@ function drawSample(canvas,index,p,n){
     rect(x,y,118,40,i%2?'#285686':'#23505d',13)
     for(let j=0;j<3;j++)circle(x+42+j*17,y+20+4*Math.sin(angle*2-j+i),4,white)
    }
+   if(flow.diagnosed)target(147,38,128,45,traits[1][1])
+   if(flow.running)badge(flow.robot?'Бот':'Психолог',69,103,88)
+   if(flow.watched)scan(222,115,94,44,.5-.5*Math.cos(angle))
+   if(flow.coordinated)badge('Линия '+(1+n%6),292,46,82)
    for(let j=0;j<22;j++){
     const h=3+Math.abs(Math.sin(j*.4+angle))*17
     line(225+j*4,137-h,225+j*4,137+h,ink,2)
@@ -174,14 +178,21 @@ function drawSample(canvas,index,p,n){
     const y=39+j*16,x=58+(j%4)*9
     rect(x,y,29,6,'#bb96ff',2);rect(x+35,y,65+(j*41)%74,6,j===4?'#ff9587':'#4997ab',2)
    }
+   if(flow.running)badge(flow.robot?'Автоправка':'Инженер',237,25,90)
+   if(flow.watched)badge('Автотест',105,158,88)
+   if(flow.coordinated)badge('Сборка '+(n+1),235,158,94)
+   if(flow.robot&&p>.5)rect(93,103,120,6,traits[2][1],2)
    target(173,106,232,17);scan(58,97,228,17,.5-.5*Math.cos(angle))
    break
   }
   case 14:{
+   if(flow.running)badge(flow.robot?'Авто':'Диспетчер',91,159,84)
    const hubs=[[36,125],[94,43],[166,116],[235,31],[325,99],[270,145]]
    for(let i=0;i<hubs.length;i++){
     const [x,y]=hubs[i],[a,b]=hubs[(i+1)%hubs.length]
-    line(x,y,a,b,'#5494aa',3)
+    line(x,y,a,b,flow.coordinated?traits[3][1]:'#5494aa',3)
+    if(flow.watched)target(x,y,36,36,traits[1][1])
+    if(flow.learning)circle(x,y,18+4*Math.sin(angle+i),traits[0][1]+'55')
     const u=(p+i*.31)%1
     circle(x+(a-x)*u,y+(b-y)*u,4,white)
     light(x,y,36,ink+'99');rect(x-12,y-12,24,24,night,4)
@@ -192,6 +203,14 @@ function drawSample(canvas,index,p,n){
   case 15:{
    for(let j=0;j<9;j++)line(0,11+j*20,360,11+j*20,'#244964')
    for(let j=0;j<18;j++)line(j*20,0,j*20,184,'#244964')
+   if(flow.planned)for(let i=0;i<48;i++)circle(180+94*Math.sin(i*Math.PI/24),89+32*Math.sin(i*Math.PI/12),2,'#9ee6fd')
+   if(flow.coordinated)for(const offset of [-1,1]){
+    const a=180+offset*126+19*Math.sin(angle),b=94+42*Math.cos(angle)
+    for(const d of [-1,1])line(a-d*10,b-10,a+d*10,b+10,traits[3][1],3)
+    circle(a,b,5,white)
+   }
+   if(flow.running)badge(flow.robot?'Автопилот':'Пилот',72,34,88)
+   if(flow.watched)badge('Ветер '+(3+n%5)+' м/с',275,162,98)
    const x=180+94*Math.sin(angle),y=89+32*Math.sin(2*angle)
    for(const a of [-1,1])for(const b of [-1,1]){
     const u=x+a*29,v=y+b*22

@@ -115,13 +115,25 @@ function networkFlow(p,edges,task=surgery){
  const accuracy=stock&&running?Math.max(25,Math.min(99,(precise?86:48)+(planned?4:0)+(watched?9:0)+(doctor&&robot?4:0)-(robot&&!doctor?5:0)-extra*3)):running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
  const levels=[...active].reduce((v,i)=>v+(i?p.levels[i]-1:0),0)
  const speed=stock&&running?((robot&&!doctor?50:32)+4*levels)*(planned?1.25:1)*(learning?1.15:1)*.95**extra:running?((robot&&!doctor?46:30)+4*levels)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
- const reason=stock?(!precise?'Товар не сверили с заказом':!watched?'В посылке лишний товар':'Повреждена упаковка'):!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
+ const reason=task.failure?task.failure:stock?(!precise?'Товар не сверили с заказом':!watched?'В посылке лишний товар':'Повреждена упаковка'):!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
  return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*task.price/100),
   coordinated,scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
 }
 function networkPresets(p,task=surgery){
  const path=locked(p,4)?['01','12']:['01','12','24']
  const route=(id,watch=false)=>[...path,path[path.length-1][1]+id,...(watch?['05','5'+id]:[])]
+ if(task.failure){
+  const name=i=>task.ops[i-1][0]
+  return [
+   [name(3),'Взаимодействие',route(3)],
+   [name(8),'Взаимодействие + координация',[...route(3),'38']],
+   [name(5),'Дополнительная проверка для человека',route(3,true)],
+   [name(6),'Автономность',route(6)],
+   [name(7),'Взаимодействие + интеллект',[...route(3),'37']],
+   [name(6)+' и проверка','Автономность + интеллект',[...route(6,true),'67']],
+   [name(6)+' и '+name(8),'Автономность + координация',[...route(6),'68']]
+  ]
+ }
  if(task.warehouse)return [
   ['Ручная сборка','Сотрудник сверяет заказ',route(3)],
   ['Сеть складов','Сборщики делят заказы между складами',[...route(3),'38']],
@@ -149,7 +161,7 @@ function networkPicker(){
   const f=simulate(s,edges).flows[s.index]
   const score=f.accuracy+'% · '+Math.round(f.speed)+ (task.warehouse?' зак./мин':' оп./мин')+' · '+cash(f.income)+'/мин'
   return '<button id="path'+i+'" '+(current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
- }).join('')+'<p>Опыт и покупки сохраняются. В общей сети заказы или пациенты распределяются между площадками.</p>')
+ }).join('')+'<p>Опыт и покупки сохраняются. Координация ускоряет расширение сети.</p>')
  updatePathStatus()
  options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
 }

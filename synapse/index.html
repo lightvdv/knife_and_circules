@@ -374,14 +374,20 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 
 #leaders{font-size:clamp(11px,3.3vw,13px);margin-bottom:4px}
 #leaders:empty{display:none}
+#goal{background:linear-gradient(120deg,#1a3547,#1a2a4a);padding:10px 12px;border-radius:14px;margin:3px 0 10px;font-size:14px}
+#goal small{display:block;color:#cee0f9;font-size:12px;margin:4px 0}
+#goalBar{display:block;width:100%;height:6px;accent-color:#61e2c9}
+#finish{margin-top:9px;width:100%;background:#87f2dc;color:#0a2030}
+#milestone{background:none;color:#85fada;font-size:11px;min-height:0;padding:0;text-align:left}
+.lab #heading:has(#milestone:not([hidden])) #labStage{display:none}
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.19.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.20.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
-<aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
+<aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><section id="goal"><b id="goalTitle"></b><small id="goalDetail"></small><progress id="goalBar"></progress><button id="finish" hidden></button></section><div id="cards"></div>
 <p>Выберите задание, чтобы открыть его сеть. Остальные сети продолжат работать.</p></aside>
 <footer><div id="tip"></div><div id="actions"><button id="undo" aria-label="Отменить изменение">↶</button><button id="clear" aria-label="Очистить связи">Сброс</button><button id="auto">Сделать автоматом<small>Быстро, но не оптимально</small></button><button id="boost" aria-label="Автоулучшение нейронов текущей сети" aria-describedby="boostCost">↑ Нейроны<small id="boostCost"></small></button></div></footer>
 </main><dialog><button id="close" aria-label="Закрыть">×</button><div id="contents"></div></dialog>
@@ -760,6 +766,22 @@ function migrateNetworks(state){
  delete w.stock.events
  w.successes??=w.lives||0
  delete w.lives
+ // Convert the four legacy fork graphs without losing earned skills or upgrades.
+ const previous=[[1,0],[1,2],[3,0],[3,2]]
+ state.projects.slice(2).forEach((p,k)=>{
+  if(p.purchases)return
+  const next=newNetwork(),skills=previous[k].filter((_,j)=>['01',j?'14':'12',j?'43':'23'].every(e=>p.edges.includes(e)))
+  next.experience=w.other[k].successes
+  const op=skills.includes(2)?6:3
+  if(skills.length)next.edges=['01','12','2'+op,...(skills.includes(0)?[op+'7']:[]),...(skills.includes(3)?[op+'8']:[])]
+  next.levels[1]=p.levels[1];next.levels[2]=p.levels[3]
+  previous[k].forEach((id,j)=>{
+   const node=[7,3,6,8][id]
+   next.levels[node]=p.levels[j?4:2]
+   if(node>=6&&node<=7&&(skills.includes(id)||next.levels[node]>1))next.purchases.push(node)
+  })
+  state.projects[k+2]=next
+ })
  const [clinic,old]=state.projects
  clinic.levels[8]??=1
  if(w.enabled){
@@ -1119,13 +1141,25 @@ function networkFlow(p,edges,task=surgery){
  const accuracy=stock&&running?Math.max(25,Math.min(99,(precise?86:48)+(planned?4:0)+(watched?9:0)+(doctor&&robot?4:0)-(robot&&!doctor?5:0)-extra*3)):running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
  const levels=[...active].reduce((v,i)=>v+(i?p.levels[i]-1:0),0)
  const speed=stock&&running?((robot&&!doctor?50:32)+4*levels)*(planned?1.25:1)*(learning?1.15:1)*.95**extra:running?((robot&&!doctor?46:30)+4*levels)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
- const reason=stock?(!precise?'Товар не сверили с заказом':!watched?'В посылке лишний товар':'Повреждена упаковка'):!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
+ const reason=task.failure?task.failure:stock?(!precise?'Товар не сверили с заказом':!watched?'В посылке лишний товар':'Повреждена упаковка'):!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
  return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*task.price/100),
   coordinated,scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
 }
 function networkPresets(p,task=surgery){
  const path=locked(p,4)?['01','12']:['01','12','24']
  const route=(id,watch=false)=>[...path,path[path.length-1][1]+id,...(watch?['05','5'+id]:[])]
+ if(task.failure){
+  const name=i=>task.ops[i-1][0]
+  return [
+   [name(3),'Взаимодействие',route(3)],
+   [name(8),'Взаимодействие + координация',[...route(3),'38']],
+   [name(5),'Дополнительная проверка для человека',route(3,true)],
+   [name(6),'Автономность',route(6)],
+   [name(7),'Взаимодействие + интеллект',[...route(3),'37']],
+   [name(6)+' и проверка','Автономность + интеллект',[...route(6,true),'67']],
+   [name(6)+' и '+name(8),'Автономность + координация',[...route(6),'68']]
+  ]
+ }
  if(task.warehouse)return [
   ['Ручная сборка','Сотрудник сверяет заказ',route(3)],
   ['Сеть складов','Сборщики делят заказы между складами',[...route(3),'38']],
@@ -1153,7 +1187,7 @@ function networkPicker(){
   const f=simulate(s,edges).flows[s.index]
   const score=f.accuracy+'% · '+Math.round(f.speed)+ (task.warehouse?' зак./мин':' оп./мин')+' · '+cash(f.income)+'/мин'
   return '<button id="path'+i+'" '+(current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
- }).join('')+'<p>Опыт и покупки сохраняются. В общей сети заказы или пациенты распределяются между площадками.</p>')
+ }).join('')+'<p>Опыт и покупки сохраняются. Координация ускоряет расширение сети.</p>')
  updatePathStatus()
  options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
 }
@@ -1214,28 +1248,44 @@ const traits=[
 ]
 function nodeSkill(task,i){
  if(task.costs)return ({3:1,6:2,7:0,8:3})[i]
- if(i===2||i===4)return task.paths[i===2?0:1]
 }
 const otherProjects=[
- ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
- ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
- ['Энергосеть','Показания сети','Найти пик','Делить нагрузку','Изучить пики','Сверить баланс',3,0,24],
- ['Робототехника','Камера дрона','Найти путь','Собрать рой','Лететь самому','Проверить цель',3,2,25]
-].map(([title,source,start,a,b,end,x,y,price])=>({
- title,source,price,need:0,paths:[x,y],
- ops:[[start,6],[a,[7,8,3,5][x]],[end,2],[b,[7,8,3,5][y]]],
- good:['01','12','23','14','43'],auto:['01','12','23'],
- hint:'От «'+start+'» к «'+a+'» или «'+b+'».'
-}))
+ ['Психолог','Голос клиента',15,20,
+  ['Интонация','Эмоция','Совет психологу','Контекст','Паузы в речи','Бот поддержки','Разбор ответа','Сеть помощи'],
+  [1,8,10,9,1,3,7,5],['лучше понять причину тревоги','распознать сомнение по паузам','помочь клиенту без ожидания','учиться на отзывах клиентов','направлять звонки свободным специалистам'],
+  'Бот принял тревогу за спокойствие'],
+ ['Разработка ПО','Исходный код',22,35,
+  ['Поиск сбоя','Причина сбоя','Отчёт инженеру','План правки','Автотест','Автоправка','Разбор ошибок','Сеть сборки'],
+  [6,8,10,9,2,3,7,5],['правка затронула только нужный модуль','проверить исправление до выпуска','исправлять код без инженера','учиться на неудачных сборках','делить сборки между серверами'],
+  'Исправление вызвало новый сбой'],
+ ['Энергосеть','Показания сети',24,45,
+  ['Замер тока','Поиск пика','Диспетчер','План нагрузки','Датчик нагрева','Авторегулятор','Прогноз пиков','Подстанции'],
+  [1,7,10,9,6,3,7,5],['нагрузка оставалась в пределах нормы','обнаружить перегрев кабеля','переключать питание автоматически','учиться на суточных пиках','делить нагрузку между подстанциями'],
+  'Подстанция не выдержала пик'],
+ ['Робототехника','Камера дрона',25,50,
+  ['Обзор пути','Препятствия','Совет пилоту','Маршрут','Датчик ветра','Автопилот','Разбор полёта','Рой дронов'],
+  [6,8,10,3,1,3,7,5],['дрон облетел препятствия','учесть порывы ветра','летать без пилота','учиться на прошлых полётах','распределять доставки между дронами'],
+  'Дрон отклонился от курса']
+].map(([title,source,price,power,labels,icons,effects,failure],index)=>{
+ const [a,b,h,plan,check,bot,learn,net]=labels
+ const roles=['Источник подключится автоматически.', 'Передайте результат в «'+b+'».',
+  'Дальше — «'+plan+'» или сразу «'+h+'».',
+  'Решение принимает человек. Подключите «'+net+'» для координации.',
+  'Чтобы '+effects[0]+', соедините «'+b+'» с этим узлом, затем с исполнителем.',
+  'Помогает '+effects[1]+'. Подключите к «'+h+'» или «'+bot+'».',
+  'Позволяет '+effects[2]+'. Подключите «'+b+'» или «'+plan+'».',
+  'Позволяет '+effects[3]+'. Подключите к исполнителю.',
+  'Позволяет '+effects[4]+'. Подключите к исполнителю.']
+ return {title,source,price,power,failure,roles,need:0,ops:labels.map((name,i)=>[name,icons[i]]),
+  costs:[0,0,0,0,200+index*50,400+index*100,1000+index*200,1500+index*300,0],
+  details:{4:roles[4]+' До +10 п. п. точности.',5:roles[5]+' До +6 п. п. точности.',
+   6:roles[6]+' Быстрее человека, но точность ниже на 3 п. п.',7:roles[7]+' Ускоряет сеть на 25%.'},
+  auto:[...surgery.auto],good:[...surgery.good]}
+})
 const research=[surgery,warehouse,...otherProjects]
-research.forEach((task,i)=>task.power=[40,30,20,35,45,50][i])
+surgery.power=40;warehouse.power=30
 // The source feeds the first operation when a branch is drawn by hand.
-function labWire(task,edges,a,b){
- if(task.costs)return networkWire(edges,a,b)
- if(task.good.includes(''+b+a))[a,b]=[b,a]
- if(a===1&&(b===2||b===4))edges=withWire(edges,0,1)
- return withWire(edges,a,b)
-}
+function labWire(task,edges,a,b){return networkWire(edges,a,b)}
 function setLabEdges(state,edges){
  const index=state.index,p=state.projects[index],task=research[index]
  if(task.costs&&missingNodes(p,edges).length)return
@@ -1243,20 +1293,7 @@ function setLabEdges(state,edges){
  // Work in progress and the last result belong to this wiring only.
  Object.assign(p,blank(),{edges,levels:p.levels})
 }
-function labFlow(task,project,edges){
- if(task.costs)return networkFlow(project,edges,task)
- const active=new Set([0])
- for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
- const valid=edges.filter(e=>task.good.includes(e)&&active.has(+e[0]))
- const branches=[2,4].filter(i=>['01','1'+i,i+'3'].every(e=>valid.includes(e)))
- const running=branches.length>0
- const skills=branches.map(i=>nodeSkill(task,i))
- const excess=edges.length-(running?1+2*branches.length:valid.length)
- const levels=[1,3,...branches].reduce((sum,i)=>sum+project.levels[i]-1,0)
- const accuracy=running?Math.max(30,(branches.length===2?99:92)-excess*6):0
- const speed=running?(30+levels*4)*(branches.length===2?.8:1)*.94**excess:0
- return {active,valid,running,skills,coordinated:skills.includes(3),accuracy,speed,income:Math.round(speed*accuracy*task.price/100)}
-}
+function labFlow(task,project,edges){return networkFlow(project,edges,task)}
 function trainingShare(f){
  return f.running?1/f.skills.length:0
 }
@@ -1279,7 +1316,7 @@ function trainingLabel(f){
 function researchHits(state,index,f,hits){
  const share=trainingShare(f)
  if(!hits||!share)return
- if(index<2)state.projects[index].experience+=hits
+ state.projects[index].experience+=hits
  for(const id of f.skills){
   const before=state.xp[id],after=Math.round((before+hits*share)*12)/12
   state.xp[id]=after
@@ -1355,38 +1392,15 @@ function updatePathStatus(){
  if(!flow.running)status.textContent='Выберите схему для запуска проекта.'
  else status.textContent='Опыт за успех · '+skillsText(flow)+' · '+['','+1','по ½','по ⅓','по ¼'][flow.skills.length]
 }
-function pickPath(){
- if(task.costs)return networkPicker()
- const presets=[task.auto,['01','14','43']]
- show(task.title,'<p id="pathStatus"></p>'+
- task.paths.map((id,i)=>{
-  const current=sameWires(project.edges,presets[i])
-  return '<button id="path'+i+'"'+(current?' disabled class="current"':'')+'>'+
-   names(i?4:2)+(current?' · ✓ Выбрано':'')+'<small style="color:'+traits[id][1]+'">'+traits[id][0]+' · '+['доверие ↑','доверие ↑↑','страх ↑↑','страх ↑'][id]+'</small></button>'
- }).join('')+
- '<p>Можно собрать обе ветви вручную. Точность вырастет, скорость снизится, опыт разделится поровну.</p>')
- updatePathStatus()
- for(const i of [0,1]){
-  const button=$('path'+i)
-  if(button.disabled)continue
-  button.onclick=()=>{
-   dialog.close()
-   edit([...presets[i]])
-  }
- }
-}
+function pickPath(){networkPicker()}
 function labHint(){
  const area=sector(s,s.index)
  if(flow.running&&area.review)return 'Проверка · '+area.recovery+'/10 успешных результатов при точности от 90%.'
  if(task.warehouse)return warehouseHint()
- if(task.costs)return surgeryHint()
- if(!project.edges.length)return task.hint
- if(!flow.running){
-  if(!project.edges.includes('01'))return 'Соедините источник с «'+names(1)+'».'
-  const next=[2,4].find(i=>project.edges.includes('1'+i))
-  return next?'От «'+names(next)+'» к «'+names(3)+'».':'От «'+names(1)+'» к «'+names(2)+'» или «'+names(4)+'».'
- }
- return flow.accuracy+'% · '+Math.round(flow.speed)+'/мин'
+ if(!task.failure)return surgeryHint()
+ if(!flow.diagnosed)return 'Соедините «'+names(1)+'» и «'+names(2)+'».'
+ if(!flow.running)return 'От «'+names(flow.plan?4:2)+'» к «'+names(3)+'».'
+ return flow.accuracy+'% · '+Math.round(flow.speed)+'/мин'+(!flow.coordinated?' · Подключите «'+names(8)+'» для роста':'')
 }
 function updateProfile(){
  updateDecisions()
@@ -1441,35 +1455,23 @@ const cases=lab?research:[
  ['Узнать водителя','Запись голоса','wave',0,8,
   [['Отсечь шум',1],['Снять отпечаток',10],['Сверить голос',2],['Найти подделку',6]],
   ['01','02','12','23','14','43'],['01','12','23','34'],'Соедините запись с отпечатком, затем сверьте голос.'],
- ['Посчитать сумму чека','Фото чека','₽ 921,50',25,10,
+ ['Посчитать сумму чека','Фото чека','₽ 921,50',90,10,
   [['Найти цены',6],['Считать скидки',9],['Сложить суммы',5],['Сверить итог',2]],
   ['01','02','13','23','34'],['02','21','13','34'],'Подайте цены и скидки на сложение отдельно.'],
- ['Заметить пешехода','Ночная камера','road',130,12,
+ ['Заметить пешехода','Ночная камера','road',260,12,
   [['Осветлить кадр',6],['Найти силуэт',8],['Оценить риск',3],['Отследить шаг',7]],
   ['01','12','23','24','43'],['01','12','23','34'],'Свяжите силуэт с оценкой риска. Учитывайте движение.'],
- ['Распознать команду','Речь пилота','wave',380,15,
+ ['Распознать команду','Речь пилота','wave',580,15,
   [['Разделить слова',1],['Узнать глагол',9],['Собрать команду',3],['Найти объект',6]],
   ['01','12','14','23','43'],['01','14','42','23'],'Определите действие и объект по словам пилота.'],
- ['Проверить посылку','Этикетка','code',900,20,
+ ['Проверить посылку','Этикетка','code',1050,20,
   [['Считать код',8],['Найти адрес',9],['Выбрать маршрут',3],['Сверить индекс',2]],
   ['01','02','14','24','43','13'],['01','12','24','43'],'Сверьте индекс по коду и адресу перед отправкой.'],
- ['Найти поломку мотора','Шум мотора','wave',1650,26,
-  [['Убрать фон',1],['Найти стук',10],['Определить сбой',2],['Измерить ритм',7]],
-  ['01','12','14','42','23','43'],['01','12','24','43'],'Сравните ритм мотора с частотой стука.'],
- ['Найти лесной пожар','Теплоснимок','heat',2700,34,
-  [['Найти жар',6],['Выделить дым',8],['Отметить очаг',3],['Учесть ветер',7]],
-  ['01','02','24','13','43'],['01','12','23','34'],'Найдите горячие точки. По ветру определите, откуда идёт дым.'],
- ['Предсказать грозу','Метеорадар','radar',4100,44,
-  [['Найти тучи',8],['Измерить сдвиг',7],['Дать прогноз',3],['Оценить рост',6]],
-  ['01','12','14','24','23','43'],['01','14','42','23'],'По движению туч уточните, как быстро они растут.'],
- ['Открыть экзопланету','Свет звезды','star',6000,58,
-  [['Сгладить шум',1],['Найти провалы',6],['Проверить орбиту',2],['Измерить период',7]],
-  ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
 function fresh(){return {...(lab?{world:newWorld(),xp:[0,0,0,0],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.costs?newNetwork():blank()),sound:true}}
 function evaluate(task,project,edges=project.edges){
- if(task.paths||task.costs)return labFlow(task,project,edges)
+ if(task.costs)return labFlow(task,project,edges)
  const active=new Set([0])
  for(let i=1;i<=4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
  const useful=task.good.filter(e=>edges.includes(e)&&active.has(+e[0]))
@@ -1491,20 +1493,20 @@ function evaluate(task,project,edges=project.edges){
  return {active,valid,running,accuracy,speed,income}
 }
 const parts={
- gpu:{title:'Видеокарта',color:'#62edff',cost:[25,100,350,1000,4000,12000]},
- cpu:{title:'Процессор',color:'#c49cff',cost:[40,150,500,1600,5500]},
- ram:{title:'ОЗУ',color:'#74ffd1',cost:[20,90,320,1200]}
+ gpu:{title:'Видеокарта',color:'#62edff',cost:lab?[850,1800,3600,6500,11000,18000]:[130,420,1200,2600,5200,9000]},
+ cpu:{title:'Процессор',color:'#c49cff',cost:lab?[550,1300,2800,5600,10000]:[95,320,950,2100,4500]},
+ ram:{title:'ОЗУ',color:'#74ffd1',cost:lab?[350,950,2300,5000]:[65,230,750,1800]}
 }
 function simulate(state,edges=state.projects[state.index].edges){
  const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
  const count=flows.filter(f=>f.running).length
- const factor=1+state.ram*.12
+ const factor=(lab ? .36 : .55)*(1+state.gpu*.12+state.cpu*.08+state.ram*.06)
  const capacity=lab?100+state.gpu*15+state.cpu*10+state.ram*5:0
  const load=lab?flows.reduce((sum,f,i)=>sum+(f.running?research[i].power:0),0):0
  const efficiency=load>capacity?capacity/load:1
  for(const [i,f] of flows.entries()){
   if(lab)f.reward=contract(state,i,f.coordinated)
-  f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor*efficiency
+  f.speed=f.speed*factor*efficiency
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
  }
@@ -1530,13 +1532,20 @@ function tick(project,task,flow,dt,random=Math.random){
 }
 function totalHits(state){return state.projects.reduce((sum,p)=>sum+p.hits,0)}
 function unlocked(state){const total=totalHits(state);return cases.filter(c=>total>=c.need).length}
+const stageGoal=lab?2000:1450,projectGoal=lab?100:35
+function stageProgress(state){
+ const results=lab?allSectors(state).map(a=>a.successes):state.projects.map(p=>p.hits)
+ const total=results.reduce((sum,v)=>sum+v,0)
+ const ready=results.filter(v=>v>=projectGoal).length
+ return {results,total,ready,complete:total>=stageGoal&&ready===cases.length}
+}
 function sampleText(i,n){
  if(i===0)return ['А 487 КТ','О 703 РВ','К 920 МН','Т 614 СА','В 841 ЕК'][n%5]
  if(i===2)return '₽ '+(921+n*193%3000)+',50'
  return cases[i].sample
 }
 
-const neuronPrice=level=>[0,15,100][level]
+const neuronPrice=level=>(lab?[0,180,950]:[0,45,310])[level]
 function upgradePlan(project,flow,budget){
  const targets=[],levels=project.levels
  let cost=0,next=0
@@ -1716,6 +1725,10 @@ function drawSample(canvas,index,p,n){
     rect(x,y,118,40,i%2?'#285686':'#23505d',13)
     for(let j=0;j<3;j++)circle(x+42+j*17,y+20+4*Math.sin(angle*2-j+i),4,white)
    }
+   if(flow.diagnosed)target(147,38,128,45,traits[1][1])
+   if(flow.running)badge(flow.robot?'Бот':'Психолог',69,103,88)
+   if(flow.watched)scan(222,115,94,44,.5-.5*Math.cos(angle))
+   if(flow.coordinated)badge('Линия '+(1+n%6),292,46,82)
    for(let j=0;j<22;j++){
     const h=3+Math.abs(Math.sin(j*.4+angle))*17
     line(225+j*4,137-h,225+j*4,137+h,ink,2)
@@ -1729,14 +1742,21 @@ function drawSample(canvas,index,p,n){
     const y=39+j*16,x=58+(j%4)*9
     rect(x,y,29,6,'#bb96ff',2);rect(x+35,y,65+(j*41)%74,6,j===4?'#ff9587':'#4997ab',2)
    }
+   if(flow.running)badge(flow.robot?'Автоправка':'Инженер',237,25,90)
+   if(flow.watched)badge('Автотест',105,158,88)
+   if(flow.coordinated)badge('Сборка '+(n+1),235,158,94)
+   if(flow.robot&&p>.5)rect(93,103,120,6,traits[2][1],2)
    target(173,106,232,17);scan(58,97,228,17,.5-.5*Math.cos(angle))
    break
   }
   case 14:{
+   if(flow.running)badge(flow.robot?'Авто':'Диспетчер',91,159,84)
    const hubs=[[36,125],[94,43],[166,116],[235,31],[325,99],[270,145]]
    for(let i=0;i<hubs.length;i++){
     const [x,y]=hubs[i],[a,b]=hubs[(i+1)%hubs.length]
-    line(x,y,a,b,'#5494aa',3)
+    line(x,y,a,b,flow.coordinated?traits[3][1]:'#5494aa',3)
+    if(flow.watched)target(x,y,36,36,traits[1][1])
+    if(flow.learning)circle(x,y,18+4*Math.sin(angle+i),traits[0][1]+'55')
     const u=(p+i*.31)%1
     circle(x+(a-x)*u,y+(b-y)*u,4,white)
     light(x,y,36,ink+'99');rect(x-12,y-12,24,24,night,4)
@@ -1747,6 +1767,14 @@ function drawSample(canvas,index,p,n){
   case 15:{
    for(let j=0;j<9;j++)line(0,11+j*20,360,11+j*20,'#244964')
    for(let j=0;j<18;j++)line(j*20,0,j*20,184,'#244964')
+   if(flow.planned)for(let i=0;i<48;i++)circle(180+94*Math.sin(i*Math.PI/24),89+32*Math.sin(i*Math.PI/12),2,'#9ee6fd')
+   if(flow.coordinated)for(const offset of [-1,1]){
+    const a=180+offset*126+19*Math.sin(angle),b=94+42*Math.cos(angle)
+    for(const d of [-1,1])line(a-d*10,b-10,a+d*10,b+10,traits[3][1],3)
+    circle(a,b,5,white)
+   }
+   if(flow.running)badge(flow.robot?'Автопилот':'Пилот',72,34,88)
+   if(flow.watched)badge('Ветер '+(3+n%5)+' м/с',275,162,98)
    const x=180+94*Math.sin(angle),y=89+32*Math.sin(2*angle)
    for(const a of [-1,1])for(const b of [-1,1]){
     const u=x+a*29,v=y+b*22
@@ -2357,7 +2385,7 @@ function drawer(open,index=s.index){
  if(open){
   $('fold').focus({preventScroll:true})
   updatePanels()
-  $('drawer').scrollTop=$('row'+index).offsetTop-$('cards').offsetTop
+  $('drawer').scrollTop=index===s.index?0:$('row'+index).offsetTop-$('cards').offsetTop
  }
 }
 function animatePanel(now,force=false){
@@ -2382,6 +2410,13 @@ function initPanels(){
   $('card'+i).onclick=()=>openTask(i)
  })
  $('expand').onclick=()=>drawer(true)
+ $('finish').onclick=()=>{
+  if(!stageProgress(s).complete)return
+  if(!lab)return enterLab()
+  drawer(false);profile()
+ }
+ $('heading').insertAdjacentHTML('beforeend','<button id="milestone" hidden></button>')
+ $('milestone').onclick=lab?()=>drawer(true):enterLab
  $('fold').onclick=$('shade').onclick=()=>drawer(false)
  document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)})
  for(const panel of [$('rail'),$('drawer')]){
@@ -2435,6 +2470,17 @@ function flashError(i){
  $('job'+i).animate([{color:'#ff556c'},{color:'#ff556c',offset:.4},{color:'#53e7a9'}],320)
 }
 function updatePanels(){
+ const {results,total,ready,complete}=stageProgress(s)
+ $('milestone').hidden=!complete
+ $('milestone').textContent=lab?'Этап пройден ›':'В лабораторию ›'
+ if(!$('drawer').hidden){
+  $('goalTitle').textContent=complete?'Этап пройден':lab?'Цель лаборатории':'До лаборатории'
+  $('goalDetail').textContent='Всего '+total+' / '+stageGoal+' · Минимум '+projectGoal+' в каждой сети ('+ready+'/'+cases.length+')'
+  $('goalBar').max=stageGoal
+  $('goalBar').value=total
+  $('finish').hidden=!complete
+  $('finish').textContent=lab?'Посмотреть развитие ИИ':'Перейти в лабораторию'
+ }
  if(lab){
   $('pcBtn').classList.toggle('pending',[s.world,s.world.stock].some(w=>w.policy==='pending'))
   if(dialog.open&&$('earth'))updateEarth()
@@ -2479,6 +2525,7 @@ function updatePanels(){
    const rate=f.speed.toFixed(1).replace('.',',')
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
+   if(!locked)card.querySelector('small').textContent+=' · '+(results[i]>=projectGoal?'✓':results[i]+'/'+projectGoal)
    if(lab){
     const detail=$('share'+i)
     detail.hidden=!f.running
@@ -2501,7 +2548,7 @@ function shop(k='gpu'){
  const price=parts[k].cost[s[k]],future=price&&simulate({...s,[k]:s[k]+1})
  const title=id=>lab?labParts[id]:parts[id].title
  const spec=lab?{gpu:'× '+(s.gpu+1),cpu:'× '+(s.cpu+1),ram:64*(s.ram+1)+' ГБ'}:{gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
- const description=lab?{gpu:'Каждый блок ускорителей добавляет 30% к базовой скорости обработки во всех проектах.',cpu:'Каждый сервер добавляет 18% к базовой скорости вычислений во всех проектах.',ram:'Каждый блок памяти на 64 ГБ добавляет 12% к базовой скорости всех сетей.'}:{gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +12% к базовой скорости всех сетей.'}
+ const description=lab?{gpu:'Каждый блок ускорителей добавляет 12% к базовой скорости обработки во всех проектах.',cpu:'Каждый сервер добавляет 8% к базовой скорости вычислений во всех проектах.',ram:'Каждый блок памяти на 64 ГБ добавляет 6% к базовой скорости всех сетей.'}:{gpu:'Каждый уровень добавляет 12% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 8% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +6% к базовой скорости всех сетей.'}
  show((lab?'Лаборатория':'Мой ПК')+' <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
  <div class="pcVisual">${lab?labArt(k):computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+title(id)+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
  <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+title(id)+'<b>'+spec[id]+'</b></button>').join('')}</div>
@@ -2511,7 +2558,7 @@ function shop(k='gpu'){
  <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
  <div class="pcDelta">Цена<b>${price?cash(price):'—'}</b></div>
  <button id="buyPart"></button>
- <div class="pcNote">${lab?'Улучшения действуют на все проекты':'Бонус ОЗУ · +'+s.ram*12+'%'}</div></div></section>`)
+ <div class="pcNote">${lab?'Улучшения действуют на все проекты':'Бонус ОЗУ · +'+s.ram*6+'%'}</div></div></section>`)
  $('pc').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>shop(el.dataset.id))
  $('buyPart').onclick=()=>{
   if(!price||s.cash<price)return
@@ -2550,6 +2597,13 @@ if(lab&&!s.projects[0].purchases){
  p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
 }
 if(lab)migrateNetworks(s)
+else{
+ if(s.projects.length>cases.length){
+  try{localStorage.setItem(key+'.beforeSix',JSON.stringify(s))}catch{}
+  s.projects=s.projects.slice(0,cases.length)
+ }
+ s.index=Math.min(s.index,unlocked(s)-1)
+}
 function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
@@ -2681,12 +2735,7 @@ function hint(){
  if(selected!==null){
   if(task.costs){
    const trait=traits[nodeSkill(task,selected)]
-   el.textContent=!task.warehouse&&selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):(trait?trait[0]+' · ':'')+task.roles[selected]
-   return
-  }
-  if(lab&&(selected===2||selected===4)){
-   const id=nodeSkill(task,selected)
-   el.textContent=traits[id][0]+' · '+names(selected)+' → '+names(3)
+   el.textContent=task===surgery&&selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):(trait?trait[0]+' · ':'')+task.roles[selected]
    return
   }
   if(!selected){el.textContent='Теперь коснитесь нужной операции.';return}
@@ -2769,12 +2818,6 @@ $('board').onpointermove=e=>{
    say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):names(i))
    return
   }
-  if(lab&&!after.running){
-   const branch=[drag.i,i].find(k=>k===2||k===4)
-   if(branch)say(traits[task.paths[branch===2?0:1]][0]+' · '+names(branch))
-   else say('Сначала выберите ветвь')
-   return
-  }
   say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):'Затем подключите «'+names(3)+'»',forecast.income<simulation.income)
  }else $('note').hidden=true
 }
@@ -2802,6 +2845,12 @@ function show(title,body){
  $('contents').innerHTML='<h2>'+title+'</h2>'+body
  dialog.showModal()
  dialog.scrollTop=0
+}
+function enterLab(){
+ save()
+ const url=new URL(location.href)
+ url.searchParams.set('lab','1')
+ location.assign(url)
 }
 function menu(){
  const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
@@ -2857,7 +2906,7 @@ function frame(now){
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
   if(lab)s.world.seconds+=dt*scale
-  const old=unlocked(s),discoveries=s.news?.length
+  const old=unlocked(s),discoveries=s.news?.length,finished=stageProgress(s).complete
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -2885,6 +2934,10 @@ function frame(now){
     stats()
    }
    save()
+   if(!finished&&stageProgress(s).complete){
+    chime()
+    say(lab?'Этап пройден · откройте итоги':'Лаборатория открыта!')
+   }
    if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }
  }

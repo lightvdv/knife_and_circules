@@ -27,6 +27,22 @@ function migrateNetworks(state){
  delete w.stock.events
  w.successes??=w.lives||0
  delete w.lives
+ // Convert the four legacy fork graphs without losing earned skills or upgrades.
+ const previous=[[1,0],[1,2],[3,0],[3,2]]
+ state.projects.slice(2).forEach((p,k)=>{
+  if(p.purchases)return
+  const next=newNetwork(),skills=previous[k].filter((_,j)=>['01',j?'14':'12',j?'43':'23'].every(e=>p.edges.includes(e)))
+  next.experience=w.other[k].successes
+  const op=skills.includes(2)?6:3
+  if(skills.length)next.edges=['01','12','2'+op,...(skills.includes(0)?[op+'7']:[]),...(skills.includes(3)?[op+'8']:[])]
+  next.levels[1]=p.levels[1];next.levels[2]=p.levels[3]
+  previous[k].forEach((id,j)=>{
+   const node=[7,3,6,8][id]
+   next.levels[node]=p.levels[j?4:2]
+   if(node>=6&&node<=7&&(skills.includes(id)||next.levels[node]>1))next.purchases.push(node)
+  })
+  state.projects[k+2]=next
+ })
  const [clinic,old]=state.projects
  clinic.levels[8]??=1
  if(w.enabled){

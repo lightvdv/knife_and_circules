@@ -4,6 +4,7 @@ const bundle=read('index.html')
 for(const f of ['planet.js','world.js','surgery.js','lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
 function test(){
  const state=fresh()
+ assert.equal(cases.length,6)
  assert.equal(unlocked(state),2)
  for(const [i,c] of cases.entries()){
   state.projects[0].hits=c.need
@@ -39,23 +40,28 @@ function test(){
  }
  const network=state.projects[0],flow=evaluate(cases[0],network)
  assert.equal(upgradePlan(network,flow,14).cost,0)
- assert.equal(upgradePlan(network,flow,30).targets.length,2)
- assert.equal(upgradePlan(network,flow,460).cost,60)
+ assert.equal(upgradePlan(network,flow,90).targets.length,2)
+ assert.equal(upgradePlan(network,flow,460).cost,180)
  const mixed={...network,levels:[0,2,3,1,2]}
  assert.deepEqual(upgradePlan(mixed,flow,100).targets,[3])
- assert.equal(upgradePlan(mixed,flow,215).cost,215)
- assert.equal(upgradePlan(mixed,evaluate(cases[0],mixed,['03']),215).cost,15)
+ assert.equal(upgradePlan(mixed,flow,665).cost,665)
+ assert.equal(upgradePlan(mixed,evaluate(cases[0],mixed,['03']),215).cost,45)
  assert.equal(upgradePlan(mixed,evaluate(cases[0],mixed,[]),215).cost,0)
  assert.equal(upgradePlan({...network,levels:[0,3,3,3,3]},flow,500).cost,0)
+ assert.ok(!stageProgress(state).complete)
+ for(const p of state.projects)p.hits=300
+ assert.ok(stageProgress(state).complete)
+ state.projects[5].hits=34
+ assert.ok(!stageProgress(state).complete)
  const all=simulate(state)
- assert.equal(all.count,10)
+ assert.equal(all.count,6)
  assert.equal(all.income,all.flows.reduce((v,f)=>v+f.income,0))
  for(const part of Object.keys(parts))assert.ok(simulate({...state,[part]:1}).income>all.income)
- assert.equal(simulate(state,[]).count,9)
+ assert.equal(simulate(state,[]).count,5)
  assert.equal(simulate({...state,index:3}).income,all.income)
  for(let ram=1;ram<=parts.ram.cost.length;ram++){
   const upgraded=simulate({...state,ram})
-  upgraded.flows.forEach((f,i)=>assert.ok(Math.abs(f.speed/all.flows[i].speed-(1+ram*.12))<1e-8))
+  upgraded.flows.forEach((f,i)=>assert.ok(Math.abs(f.speed/all.flows[i].speed-(1+ram*.06))<1e-8))
  }
  for(const p of state.projects.slice(1))p.edges=[]
  assert.equal(simulate(state).flows[0].speed,all.flows[0].speed)
@@ -71,11 +77,8 @@ function testLab(){
   assert.ok(sameWires([...c.auto].reverse(),c.auto))
   assert.ok(!sameWires(c.good,c.auto))
   assert.ok(!sameWires(c.auto,['01','14','43']))
-  if(c.costs)continue
-  const l=evaluate(c,p,c.auto),r=evaluate(c,p,['01','14','43']),both=evaluate(c,p,c.good)
-  assert.ok(l.running&&r.running&&both.running)
-  assert.notEqual(l.skills[0],r.skills[0])
-  assert.ok(l.speed>both.speed&&both.accuracy>l.accuracy)
+  assert.equal(c.ops.length,8)
+  assert.equal(networkPresets(p,c).filter(([,,e])=>!missingNodes(p,e).length).length,2)
   assert.ok(!evaluate(c,p,['03']).running)
  }
  const p=state.projects[0]
@@ -106,18 +109,18 @@ vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+
 function testLabRewire(){
  const state=fresh()
  for(const [index,task] of cases.entries()){
-  if(task.costs)continue
   state.index=index
   const p=state.projects[index]
+  state.cash=20000
+  for(const id of [4,5,6,7])assert.ok(buyNode(state,id))
   p.levels[1]=2
-  for(const branch of [2,4]){
-   const edges=labWire(task,labWire(task,[],3,branch),branch,1)
+  for(const [,,edges] of networkPresets(p,task)){
    setLabEdges(state,edges)
    assert.ok(simulate(state).flows[index].running)
    Object.assign(p,{hits:2,done:3,progress:.91,correct:true})
    setLabEdges(state,[...edges].reverse())
    assert.equal(p.progress,.91)
-   for(const next of [task.auto,['01','14','43'],task.auto,[],task.auto,[]]){
+   for(const next of [task.auto,['01','12','26'],task.auto,[],task.auto,[]]){
     if(sameWires(p.edges,next))continue
     Object.assign(p,{hits:2,done:3,progress:.91,correct:true})
     setLabEdges(state,next)
@@ -225,8 +228,8 @@ function testWorld(){
  assert.equal(w.successes,20)
  const linked=run()
  assert.equal(linked.reward,20)
- assert.equal(linked.income,498)
- assert.equal(tick(newNetwork(),surgery,linked,2,()=>0),20)
+ assert.equal(linked.income,179)
+ assert.equal(tick(newNetwork(),surgery,linked,6,()=>0),20)
  setLabEdges(state,surgery.auto)
  assert.equal(run().reward,19)
  setLabEdges(state,[...surgery.auto,'38'])
@@ -361,7 +364,7 @@ function testTraining(){
  setLabEdges(state,[...warehouse.auto,'38'])
  const sim=simulate(state),f=sim.flows[1]
  assert.equal(trainingShare(f),.5)
- assert.deepEqual(trainingRates(sim.flows),[0,13.76,0,13.76])
+ assert.deepEqual(trainingRates(sim.flows),[0,32*.36*86/200,0,32*.36*86/200])
  researchHits(state,1,f,1)
  assert.equal(state.projects[0].experience,0)
  assert.equal(state.projects[1].experience,1)
@@ -375,7 +378,7 @@ function testTraining(){
  assert.equal(crowded.load,140)
  assert.equal(crowded.capacity,100)
  assert.equal(crowded.efficiency,100/140)
- assert.equal(crowded.flows[1].speed,32*100/140)
+ assert.equal(crowded.flows[1].speed,32*.36*100/140)
  for(const i of [3,4]){
   state.index=i;setLabEdges(state,cases[i].auto)
  }
@@ -411,14 +414,22 @@ function testTraining(){
  assert.deepEqual(trend.leaders,[2,1])
  assert.equal(new Set(traits.map(t=>t[1])).size,4)
  for(const task of research){
-  if(task.costs){
-   assert.deepEqual([3,6,7,8].map(i=>nodeSkill(task,i)),[1,2,0,3])
-   for(const i of [1,2,4,5])assert.equal(nodeSkill(task,i),undefined)
-  }else{
-   assert.deepEqual([2,4].map(i=>nodeSkill(task,i)),task.paths)
-   for(const i of [1,3])assert.equal(nodeSkill(task,i),undefined)
-  }
+  assert.deepEqual([3,6,7,8].map(i=>nodeSkill(task,i)),[1,2,0,3])
+  for(const i of [1,2,4,5])assert.equal(nodeSkill(task,i),undefined)
+  const p=newNetwork()
+  p.purchases=[4,5,6,7]
+  const edges=[[1,2],[2,4],[4,3],[4,6],[5,3],[5,6],[3,7],[6,8]].reduce((e,[a,b])=>labWire(task,e,a,b),[])
+  assert.deepEqual(networkFlow(p,edges,task).skills,[1,2,0,3])
  }
+ for(const area of allSectors(state))area.successes=350
+ assert.ok(stageProgress(state).complete)
+ state.index=4
+ setLabEdges(state,[])
+ assert.ok(stageProgress(state).complete)
+ const legacy=fresh()
+ legacy.projects[5]={...blank(),edges:['01','14','43']}
+ migrateNetworks(legacy)
+ assert.deepEqual(simulate(legacy).flows[5].skills,[2])
  const triple={running:true,skills:[0,1,2]}
  const base=state.xp.slice()
  for(let i=0;i<3;i++)researchHits(state,1,triple,1)

@@ -10,28 +10,44 @@ const traits=[
 ]
 function nodeSkill(task,i){
  if(task.costs)return ({3:1,6:2,7:0,8:3})[i]
- if(i===2||i===4)return task.paths[i===2?0:1]
 }
 const otherProjects=[
- ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
- ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
- ['Энергосеть','Показания сети','Найти пик','Делить нагрузку','Изучить пики','Сверить баланс',3,0,24],
- ['Робототехника','Камера дрона','Найти путь','Собрать рой','Лететь самому','Проверить цель',3,2,25]
-].map(([title,source,start,a,b,end,x,y,price])=>({
- title,source,price,need:0,paths:[x,y],
- ops:[[start,6],[a,[7,8,3,5][x]],[end,2],[b,[7,8,3,5][y]]],
- good:['01','12','23','14','43'],auto:['01','12','23'],
- hint:'От «'+start+'» к «'+a+'» или «'+b+'».'
-}))
+ ['Психолог','Голос клиента',15,20,
+  ['Интонация','Эмоция','Совет психологу','Контекст','Паузы в речи','Бот поддержки','Разбор ответа','Сеть помощи'],
+  [1,8,10,9,1,3,7,5],['лучше понять причину тревоги','распознать сомнение по паузам','помочь клиенту без ожидания','учиться на отзывах клиентов','направлять звонки свободным специалистам'],
+  'Бот принял тревогу за спокойствие'],
+ ['Разработка ПО','Исходный код',22,35,
+  ['Поиск сбоя','Причина сбоя','Отчёт инженеру','План правки','Автотест','Автоправка','Разбор ошибок','Сеть сборки'],
+  [6,8,10,9,2,3,7,5],['правка затронула только нужный модуль','проверить исправление до выпуска','исправлять код без инженера','учиться на неудачных сборках','делить сборки между серверами'],
+  'Исправление вызвало новый сбой'],
+ ['Энергосеть','Показания сети',24,45,
+  ['Замер тока','Поиск пика','Диспетчер','План нагрузки','Датчик нагрева','Авторегулятор','Прогноз пиков','Подстанции'],
+  [1,7,10,9,6,3,7,5],['нагрузка оставалась в пределах нормы','обнаружить перегрев кабеля','переключать питание автоматически','учиться на суточных пиках','делить нагрузку между подстанциями'],
+  'Подстанция не выдержала пик'],
+ ['Робототехника','Камера дрона',25,50,
+  ['Обзор пути','Препятствия','Совет пилоту','Маршрут','Датчик ветра','Автопилот','Разбор полёта','Рой дронов'],
+  [6,8,10,3,1,3,7,5],['дрон облетел препятствия','учесть порывы ветра','летать без пилота','учиться на прошлых полётах','распределять доставки между дронами'],
+  'Дрон отклонился от курса']
+].map(([title,source,price,power,labels,icons,effects,failure],index)=>{
+ const [a,b,h,plan,check,bot,learn,net]=labels
+ const roles=['Источник подключится автоматически.', 'Передайте результат в «'+b+'».',
+  'Дальше — «'+plan+'» или сразу «'+h+'».',
+  'Решение принимает человек. Подключите «'+net+'» для координации.',
+  'Чтобы '+effects[0]+', соедините «'+b+'» с этим узлом, затем с исполнителем.',
+  'Помогает '+effects[1]+'. Подключите к «'+h+'» или «'+bot+'».',
+  'Позволяет '+effects[2]+'. Подключите «'+b+'» или «'+plan+'».',
+  'Позволяет '+effects[3]+'. Подключите к исполнителю.',
+  'Позволяет '+effects[4]+'. Подключите к исполнителю.']
+ return {title,source,price,power,failure,roles,need:0,ops:labels.map((name,i)=>[name,icons[i]]),
+  costs:[0,0,0,0,200+index*50,400+index*100,1000+index*200,1500+index*300,0],
+  details:{4:roles[4]+' До +10 п. п. точности.',5:roles[5]+' До +6 п. п. точности.',
+   6:roles[6]+' Быстрее человека, но точность ниже на 3 п. п.',7:roles[7]+' Ускоряет сеть на 25%.'},
+  auto:[...surgery.auto],good:[...surgery.good]}
+})
 const research=[surgery,warehouse,...otherProjects]
-research.forEach((task,i)=>task.power=[40,30,20,35,45,50][i])
+surgery.power=40;warehouse.power=30
 // The source feeds the first operation when a branch is drawn by hand.
-function labWire(task,edges,a,b){
- if(task.costs)return networkWire(edges,a,b)
- if(task.good.includes(''+b+a))[a,b]=[b,a]
- if(a===1&&(b===2||b===4))edges=withWire(edges,0,1)
- return withWire(edges,a,b)
-}
+function labWire(task,edges,a,b){return networkWire(edges,a,b)}
 function setLabEdges(state,edges){
  const index=state.index,p=state.projects[index],task=research[index]
  if(task.costs&&missingNodes(p,edges).length)return
@@ -39,20 +55,7 @@ function setLabEdges(state,edges){
  // Work in progress and the last result belong to this wiring only.
  Object.assign(p,blank(),{edges,levels:p.levels})
 }
-function labFlow(task,project,edges){
- if(task.costs)return networkFlow(project,edges,task)
- const active=new Set([0])
- for(let i=0;i<4;i++)for(const e of edges)if(active.has(+e[0]))active.add(+e[1])
- const valid=edges.filter(e=>task.good.includes(e)&&active.has(+e[0]))
- const branches=[2,4].filter(i=>['01','1'+i,i+'3'].every(e=>valid.includes(e)))
- const running=branches.length>0
- const skills=branches.map(i=>nodeSkill(task,i))
- const excess=edges.length-(running?1+2*branches.length:valid.length)
- const levels=[1,3,...branches].reduce((sum,i)=>sum+project.levels[i]-1,0)
- const accuracy=running?Math.max(30,(branches.length===2?99:92)-excess*6):0
- const speed=running?(30+levels*4)*(branches.length===2?.8:1)*.94**excess:0
- return {active,valid,running,skills,coordinated:skills.includes(3),accuracy,speed,income:Math.round(speed*accuracy*task.price/100)}
-}
+function labFlow(task,project,edges){return networkFlow(project,edges,task)}
 function trainingShare(f){
  return f.running?1/f.skills.length:0
 }
@@ -75,7 +78,7 @@ function trainingLabel(f){
 function researchHits(state,index,f,hits){
  const share=trainingShare(f)
  if(!hits||!share)return
- if(index<2)state.projects[index].experience+=hits
+ state.projects[index].experience+=hits
  for(const id of f.skills){
   const before=state.xp[id],after=Math.round((before+hits*share)*12)/12
   state.xp[id]=after
@@ -151,38 +154,15 @@ function updatePathStatus(){
  if(!flow.running)status.textContent='Выберите схему для запуска проекта.'
  else status.textContent='Опыт за успех · '+skillsText(flow)+' · '+['','+1','по ½','по ⅓','по ¼'][flow.skills.length]
 }
-function pickPath(){
- if(task.costs)return networkPicker()
- const presets=[task.auto,['01','14','43']]
- show(task.title,'<p id="pathStatus"></p>'+
- task.paths.map((id,i)=>{
-  const current=sameWires(project.edges,presets[i])
-  return '<button id="path'+i+'"'+(current?' disabled class="current"':'')+'>'+
-   names(i?4:2)+(current?' · ✓ Выбрано':'')+'<small style="color:'+traits[id][1]+'">'+traits[id][0]+' · '+['доверие ↑','доверие ↑↑','страх ↑↑','страх ↑'][id]+'</small></button>'
- }).join('')+
- '<p>Можно собрать обе ветви вручную. Точность вырастет, скорость снизится, опыт разделится поровну.</p>')
- updatePathStatus()
- for(const i of [0,1]){
-  const button=$('path'+i)
-  if(button.disabled)continue
-  button.onclick=()=>{
-   dialog.close()
-   edit([...presets[i]])
-  }
- }
-}
+function pickPath(){networkPicker()}
 function labHint(){
  const area=sector(s,s.index)
  if(flow.running&&area.review)return 'Проверка · '+area.recovery+'/10 успешных результатов при точности от 90%.'
  if(task.warehouse)return warehouseHint()
- if(task.costs)return surgeryHint()
- if(!project.edges.length)return task.hint
- if(!flow.running){
-  if(!project.edges.includes('01'))return 'Соедините источник с «'+names(1)+'».'
-  const next=[2,4].find(i=>project.edges.includes('1'+i))
-  return next?'От «'+names(next)+'» к «'+names(3)+'».':'От «'+names(1)+'» к «'+names(2)+'» или «'+names(4)+'».'
- }
- return flow.accuracy+'% · '+Math.round(flow.speed)+'/мин'
+ if(!task.failure)return surgeryHint()
+ if(!flow.diagnosed)return 'Соедините «'+names(1)+'» и «'+names(2)+'».'
+ if(!flow.running)return 'От «'+names(flow.plan?4:2)+'» к «'+names(3)+'».'
+ return flow.accuracy+'% · '+Math.round(flow.speed)+'/мин'+(!flow.coordinated?' · Подключите «'+names(8)+'» для роста':'')
 }
 function updateProfile(){
  updateDecisions()
