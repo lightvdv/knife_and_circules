@@ -361,3 +361,31 @@ function testCivilization(){
  assert.equal(fresh().world.history.length,0)
 }
 vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testCivilization+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+function testTraining(){
+ const state=fresh()
+ state.index=1
+ setLabEdges(state,[...warehouse.auto,'38'])
+ const sim=simulate(state),f=sim.flows[1]
+ assert.equal(trainingShare(state,1,f),.5)
+ assert.deepEqual(trainingRates(state,sim.flows),[0,13.76,0,13.76])
+ researchHits(state,1,f,1)
+ assert.equal(state.projects[0].experience,0)
+ assert.equal(state.projects[1].experience,1)
+ assert.equal(experienceText(state.xp[1]),'0,5')
+ toggleTraining(state,1)
+ researchHits(state,1,f,9)
+ assert.deepEqual(state.xp,[0,.5,0,.5])
+ assert.equal(simulate(state).income,sim.income)
+ assert.deepEqual(trainingRates(state,sim.flows),[0,0,0,0])
+ for(const i of [0,2,3]){
+  state.index=i;setLabEdges(state,cases[i].auto)
+ }
+ toggleTraining(state,1)
+ assert.deepEqual(state.benches,[0,2,3])
+ toggleTraining(state,2);toggleTraining(state,1)
+ assert.deepEqual(state.benches,[0,3,1])
+ const triple={running:true,skills:[0,1,2]}
+ for(let i=0;i<3;i++)researchHits(state,1,triple,1)
+ assert.deepEqual(state.xp,[1,1.5,1,.5])
+}
+vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testTraining+')()',{assert,location:{search:'?lab=1'},URLSearchParams})

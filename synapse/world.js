@@ -239,5 +239,5 @@ function updateDecisions(){
  }
  for(const button of box.querySelectorAll('[data-train]'))button.disabled=s.cash<300
  const stage=reach(s)
- $('scope').textContent=stage.name+(stage.next?' · '+Math.floor(s.xp[3])+' / '+stage.next[0]+' до уровня «'+stage.next[1]+'»':'')
+ $('scope').textContent=stage.name+(stage.next?' · '+experienceText(s.xp[3])+' / '+stage.next[0]+' до уровня «'+stage.next[1]+'»':'')
 }

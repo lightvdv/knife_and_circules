@@ -289,11 +289,56 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
  dialog:has(#earth) #close{position:absolute}
 }
 @media(max-width:380px){.columns{grid-template-columns:1.35fr 1fr 1fr;column-gap:6px}.moods{font-size:10px}}
+#hardware{color:#7df3e0;background:#143647;padding-inline:9px;display:grid;place-items:center}
+#hardware svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#feedback{flex:1;min-width:0}
+#feedback #tip{min-height:0;display:block;font-size:12px}
+#gain{min-width:0;min-height:0;background:none;text-align:inherit;padding:3px 0 0;color:#ffd794;font-size:12px;line-height:1.35}
+#gain small{display:inline;font-size:11px;font-weight:500}
+#gain span,.training span{display:inline-block;white-space:nowrap;margin-right:4px}
+#cards .training:not([hidden]){display:flex;gap:6px;align-items:center;justify-content:space-between;padding:0 9px 7px;font-size:12px;color:#a8bde4}
+.training button{padding:0 8px;min-height:37px;color:#bbd6f8;font-size:12px}
+.training button[aria-checked=true]{color:#8cffe7;background:#0f4649}
+.training button[aria-checked=true]:before{content:'✓ '}
+.lab #cards article:has(.training:not([hidden])){border:1px solid #273958;border-radius:14px;margin-bottom:8px}
+#profile .trait em{font:500 11px system-ui;margin-left:6px;white-space:nowrap}
+#profile .trait b{font-size:12px;margin-top:2px;color:#f1f5fc}
+#profile #scope{line-height:1.45}
+#profile #news{padding-top:9px;border-top:1px solid #2d4462}
+.lab #contents #pc .partSelect{width:28%;height:79%;top:9%;border-radius:5px}
+.lab #contents #pc .partSelect.gpu{left:5%}
+.lab #contents #pc .partSelect.cpu{left:36%}
+.lab #contents #pc .partSelect.ram{left:67%}
+.lab #contents #pc .partTabs button{font-size:12px}
+.turbine{animation:spinFan 2.5s linear infinite}
+.led{animation:ledFlicker 1.7s steps(2) infinite}
+.rackData{animation:transmit 1.6s linear infinite}
+@keyframes transmit{to{stroke-dashoffset:-94}}
+@keyframes ledFlicker{50%{opacity:.28}}
+@media(orientation:portrait){#feedback{text-align:center;width:100%;display:grid;align-content:center;min-height:36px}}
+@media(max-width:460px){
+ #hardware{padding:0 5px}
+ .lab header{gap:3px}
+ #gain{font-size:11px}
+}
+@media(max-width:370px){
+ .lab header button{min-width:31px;padding-inline:5px}
+ .lab #title{font-size:12px}
+ #profile .trait{font-size:12px}
+ #profile .trait em,#profile .trait b{font-size:10px}
+ #gain{font-size:10px}
+}
+
+.lab #pc .computer{overflow:hidden;border-radius:12px}
+.training button{white-space:nowrap;flex:none}
+#profile .trait{display:flex;align-items:center;flex-wrap:wrap}
+#profile .trait .track,#profile .trait small{flex-basis:100%}
+#profile .trait b{margin-left:auto}
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.16.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.17.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -476,6 +521,44 @@ function computerArt(){
  ${[48,116,184].map((y,i)=>fan(314,y,29,['#be9aff','#66ffd1','#62d8ff'][i],4+i*.5)).join('')}
  ${screw(11,12)}${screw(349,12)}${screw(11,222)}${screw(349,222)}
  </svg>`
+}
+
+// Laboratory racks share the existing equipment levels and prices.
+const labParts={gpu:'Ускорители',cpu:'Серверы',ram:'Память'}
+function labArt(selected){
+ const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+ function rack(id,i){
+  const color=parts[id].color,units=s[id]+1,max=parts[id].cost.length+1
+  const module=(slot)=>{
+   const y=154-(slot+1)*17
+   if(slot>=units)return `<g transform="translate(6 ${y})"><rect width="80" height="15" fill="#081225"/><path stroke="#223555" stroke-dasharray="2 2" d="M4 5h71M4 9h71"/></g>`
+   const detail=id==='gpu'?repeat(3,k=>`<g transform="translate(${14+k*20} 7.5)"><circle r="6" fill="#040a17" stroke="${color}" stroke-width=".75"/><g class="turbine">${repeat(6,j=>`<path d="M0 0Q0-5 4-3L0 0" fill="${color}" transform="rotate(${j*60})"/>`)}</g></g>`):
+    id==='cpu'?repeat(5,k=>`<rect x="${4+k*12}" y="3" width="10" height="9" rx="1.4" fill="#0a1125" stroke="#637089"/><rect x="${6+k*12}" y="5" width="6" height="2" fill="${color}"/>`):
+    repeat(10,k=>`<path stroke="${color}" stroke-width="3" d="M${5+k*6} 3v9"/>`)
+   return `<g transform="translate(6 ${y})"><rect width="80" height="15" rx="2" fill="url(#steel)"/>${detail}<path stroke="#121f35" stroke-width="2" d="M65 3v9"/><circle class="led" style="animation-delay:-${slot*.31+i}s" cx="72" cy="5" r="2" fill="${color}"/><path stroke="#55ffd4" d="M70 10h4"/></g>`
+  }
+  return `<g transform="translate(${21+i*119},32)">
+   <path d="M0 0l14-10h92L92 0Z" fill="#516581"/><path d="M92 0l14-10v159l-14 11Z" fill="#172945" stroke="#355070"/>
+   <rect width="92" height="160" rx="4" fill="url(#frame)" stroke="${selected===id?color:'#385478'}" stroke-width="1.5"/>
+   <rect x="6" y="5" width="80" height="19" rx="3" fill="#071123"/>
+   <text x="46" y="18" fill="${color}" font-size="11">${['GPU','CPU','RAM'][i]} · 0${units}</text>
+   <path d="M4 27h84M4 155h84" stroke="${color}" stroke-width="2"/>
+   ${repeat(max,module)}
+   <path d="M4 162h83l15 19H-11Z" fill="${color}" opacity=".12"/>
+   <path d="M6 163h78" stroke="${color}" stroke-width="3" filter="url(#rackGlow)"/>
+  </g>`
+ }
+ return `<svg class="computer" viewBox="0 0 386 222" aria-hidden="true">
+ <defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#788ca2"/><stop offset=".35" stop-color="#33455f"/><stop offset="1" stop-color="#23334d"/></linearGradient>
+ <linearGradient id="frame" x2="1" y2=".6"><stop stop-color="#425570"/><stop offset=".42" stop-color="#0f213b"/><stop offset="1" stop-color="#25324d"/></linearGradient>
+ <radialGradient id="room"><stop stop-color="#223960"/><stop offset="1" stop-color="#060d20"/></radialGradient>
+ <filter id="rackGlow"><feGaussianBlur stdDeviation="3"/></filter>
+ </defs>
+ <rect width="386" height="222" fill="url(#room)" rx="12"/>
+ <g stroke="#2e4866" fill="none">${repeat(13,i=>`<path d="M${i*32} 0v176l${(i-6)*12} 46"/>`)}<path d="M0 176h386M0 196h386M0 213h386"/></g>
+ <path d="M8 12H378M8 15H378" stroke="#7493ba"/><path class="rackData" stroke="#adfaff" stroke-width="2" stroke-dasharray="16 31" d="M12 12H374"/>
+ ${Object.keys(parts).map(rack).join('')}</svg>`
 }
 
 // Land mask from Natural Earth, public domain, ne_110m_land. One bit per degree.
@@ -849,7 +932,7 @@ function updateDecisions(){
  }
  for(const button of box.querySelectorAll('[data-train]'))button.disabled=s.cash<300
  const stage=reach(s)
- $('scope').textContent=stage.name+(stage.next?' · '+Math.floor(s.xp[3])+' / '+stage.next[0]+' до уровня «'+stage.next[1]+'»':'')
+ $('scope').textContent=stage.name+(stage.next?' · '+experienceText(s.xp[3])+' / '+stage.next[0]+' до уровня «'+stage.next[1]+'»':'')
 }
 
 // Shared editor for clinics and warehouses. All nodes are visible. Optional nodes are bought once per run.
@@ -1029,7 +1112,6 @@ function surgeryHint(){
  if(!flow.running&&locked(project,6))return 'Соедините «План операции» и «Помощь врачу».'
  if(!flow.running)return 'От плана к врачу для доверия или к роботу для скорости.'
  if(flow.plan&&!flow.planned)return score+'Передайте план исполнителю вместо снимка или контура.'
- if(!s.benches.includes(0))return 'Опыт не растёт. Выделите стенд через «✦ ИИ».'
  if(flow.monitor&&!flow.watched)return score+'Соедините пульс с исполнителем.'
  return networkStatus()
 }
@@ -1045,7 +1127,6 @@ function warehouseHint(){
  if(!flow.running||!flow.precise)return 'От «'+names(flow.plan?4:2)+'» к сборщику'+(locked(project,6)?'.':' или погрузчику.')
  if(flow.plan&&!flow.planned)return 'Передайте маршрут сборщику или погрузчику.'
  if(flow.monitor&&!flow.watched)return 'Подключите контроль веса к исполнителю.'
- if(!s.benches.includes(1))return 'Для опыта назначьте сскладу стенд через «✦ ИИ».'
  return networkStatus()
 }
 function networkLayout(wide){
@@ -1108,11 +1189,36 @@ function labFlow(task,project,edges){
  const speed=running?(30+levels*4)*(branches.length===2?.8:1)*.94**excess:0
  return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*task.price/100)}
 }
+function trainingShare(state,index,f){
+ return f.running&&state.benches.includes(index)?1/f.skills.length:0
+}
+function experienceText(xp){
+ return (Math.round(xp*100)/100).toLocaleString('ru-RU',{maximumFractionDigits:2})
+}
+function trainingRates(state,flows){
+ const rates=[0,0,0,0]
+ flows.forEach((f,i)=>{
+  const share=trainingShare(state,i,f)
+  if(share)for(const id of f.skills)rates[id]+=share*f.speed*f.accuracy/100
+ })
+ return rates
+}
+function toggleTraining(state,i){
+ if(state.benches.includes(i))state.benches=state.benches.filter(id=>id!==i)
+ else if(state.benches.length<3&&evaluate(research[i],state.projects[i]).running)state.benches.push(i)
+}
+function trainingLabel(state,index,f){
+ if(!f.running)return ''
+ if(!trainingShare(state,index,f))return 'Только доход · Обучение выключено'
+ const amount=['','1','½','⅓','¼'][f.skills.length]
+ return f.skills.map(id=>'<span style="color:'+traits[id][1]+'">'+traits[id][0]+' +'+amount+'</span>').join(' ')
+}
 function researchHits(state,index,f,hits){
- if(!hits||!state.benches.includes(index))return
- if(index<2)state.projects[0].experience+=hits
+ const share=trainingShare(state,index,f)
+ if(!hits||!share)return
+ if(index<2)state.projects[index].experience+=hits
  for(const id of f.skills){
-  const before=state.xp[id],after=before+hits/f.skills.length
+  const before=state.xp[id],after=Math.round((before+hits*share)*12)/12
   state.xp[id]=after
   if(before<skillGoal&&after>=skillGoal)state.news.unshift(id)
  }
@@ -1138,12 +1244,17 @@ function initLab(){
  $('earthBtn').onclick=earthScreen
  $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
  $('pcBtn').textContent='✦ ИИ'
- $('pcBtn').setAttribute('aria-label','Развитие ИИ и стенды')
+ $('pcBtn').setAttribute('aria-label','Развитие ИИ')
  $('pcBtn').onclick=profile
+ $('pcBtn').insertAdjacentHTML('beforebegin','<button id="hardware" aria-label="Улучшить лабораторию" title="Улучшить лабораторию"><svg viewBox="0 0 24 24"><path d="M8 3h8M10 3v7L4 20q-.5 1 1 1h14q1.5 0 1-1l-6-10V3M8 14h8M18 7h5m-2.5-2.5v5"/></svg></button>')
+ $('hardware').onclick=()=>shop()
+ $('tip').outerHTML='<div id="feedback"><div id="tip"></div><button id="gain" aria-label="Опыт за успешное выполнение. Настроить обучение"></button></div>'
+ $('gain').onclick=()=>drawer(true)
+ $('drawer').querySelector('strong').id='projectsLabel'
  $('auto').innerHTML='Выбрать путь<small>Собрать сеть</small>'
  $('auto').onclick=pickPath
  $('drawer').querySelector('strong').textContent='Проекты'
- $('drawer').querySelector('p').textContent='Три стенда дают опыт. Все работающие сети приносят деньги. Управление стендами — в «✦ ИИ».'
+ $('drawer').querySelector('p').textContent='ИИ может учиться на трёх проектах одновременно. За каждый успех он получает 1 очко и делит его поровну между навыками. Все запущенные проекты приносят деньги.'
 }
 function sameWires(a,b){
  return a.length===b.length&&a.every(e=>b.includes(e))
@@ -1151,13 +1262,9 @@ function sameWires(a,b){
 function updatePathStatus(){
  const status=$('pathStatus')
  if(!dialog.open||!status)return
- if(task.costs){
-  status.textContent=flow.running&&!s.benches.includes(0)?'Назначьте стенд через «✦ ИИ».':'Успешных задач на стенде · '+project.experience
-  return
- }
- if(!flow.running)status.textContent='Выберите схему. Опыт даёт каждый верный ответ на стенде.'
- else if(!s.benches.includes(s.index))status.textContent='Без стенда этот проект приносит только деньги.'
- else status.textContent='Текущая схема · верно '+project.hits+' из '+project.done+'. При смене схемы счёт начнётся заново. Общий опыт ИИ сохранится.'
+ if(!flow.running)status.textContent='Выберите схему для запуска проекта.'
+ else if(!trainingShare(s,s.index,flow))status.textContent='Сейчас проект приносит только деньги. Обучение можно включить в списке проектов.'
+ else status.textContent='Опыт за успех · '+skillsText(flow)+' · '+['','+1','по ½','по ⅓','по ¼'][flow.skills.length]
 }
 function pickPath(){
  if(task.costs)return networkPicker()
@@ -1188,8 +1295,7 @@ function labHint(){
   const next=[2,4].find(i=>project.edges.includes('1'+i))
   return next?'От «'+names(next)+'» к «'+names(3)+'».':'От «'+names(1)+'» к «'+names(2)+'» или «'+names(4)+'».'
  }
- if(!s.benches.includes(s.index))return 'Только доход · Выделите стенд через «✦ ИИ».'
- return '✦ '+skillsText(flow)+' · '+flow.accuracy+'% · '+Math.round(flow.speed)+'/мин'
+ return flow.accuracy+'% · '+Math.round(flow.speed)+'/мин'
 }
 function updateProfile(){
  updateDecisions()
@@ -1207,29 +1313,20 @@ function updateProfile(){
   }).join('')
  }
  $('society').textContent='Доверие '+trust+'% · Страх '+fear+'%'
+ const rates=trainingRates(s,simulation.flows)
  traits.forEach(([name],i)=>{
+  $('paceXP'+i).textContent=rates[i]?'≈ +'+rates[i].toFixed(1).replace('.',',')+'/мин':''
   const xp=s.xp[i]
-  $('xp'+i).textContent=Math.floor(xp)+(xp>=skillGoal?' · +15%':' / '+skillGoal)
+  $('xp'+i).textContent=experienceText(xp)+(xp>=skillGoal?' · +15%':' / '+skillGoal)
   $('xpBar'+i).style.width=Math.min(100,100*xp/skillGoal)+'%'
  })
  $('news').textContent=s.news.length?traits[s.news[0]][2]:'За '+skillGoal+' очков направление ускорит свои сети на 15%.'
 }
 function profile(){
- const active=s.benches.includes(s.index),full=s.benches.length>=3
- show('Общий опыт ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small><div id="staff"></div>
- ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traitIcons[i]}"/></svg>${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
- <small id="scope"></small><button id="earthLink" class="current">Земля · хроника мира</button><p id="news"></p>
- <strong>Стенды · ${s.benches.length}/3</strong>
- <p>На стенде верный ответ даёт 1 очко опыта. Без стенда сеть продолжает зарабатывать.</p>
- ${s.benches.map(i=>`<button data-slot="${i}">${cases[i].title} · снять<small>${skillsText(simulation.flows[i])}</small></button>`).join('')}
- ${!active&&flow.running?`<button id="assign" class="current" ${full?'disabled':''}>${full?'Освободите стенд':'На стенд · '+task.title}</button>`:''}
- <button id="hardware">Улучшить оборудование</button></section>`)
+ show('Развитие ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small><div id="staff"></div>
+ ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traitIcons[i]}"/></svg>${name}<em id="paceXP${i}"></em><b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
+ <small id="scope"></small><p id="news"></p></section>`)
  updateProfile()
- function change(slots){s.benches=slots;refresh();save();profile()}
- for(const el of $('profile').querySelectorAll('[data-slot]'))el.onclick=()=>change(s.benches.filter(i=>i!==Number(el.dataset.slot)))
- if($('assign'))$('assign').onclick=()=>change([...s.benches,s.index])
- $('earthLink').onclick=earthScreen
- $('hardware').onclick=()=>shop()
 }
 
 // IDs 0..4 are local to a single assignment. Each pair describes a useful handoff.
@@ -2173,6 +2270,13 @@ function initPanels(){
  $('shortcuts').innerHTML=cases.map((c,i)=>'<button id="job'+i+'"><span>'+glyph(i)+'</span><i id="orbit'+i+'"></i></button>').join('')
  $('cards').innerHTML=cases.map((c,i)=>`<article id="row${i}"><button id="card${i}">${glyph(i)}<div>${c.title}<small></small><span class="track"><i id="step${i}"></i></span></div></button></article>`).join('')
  cases.forEach((c,i)=>{
+  if(lab){
+   $('row'+i).insertAdjacentHTML('beforeend','<section class="training" hidden><div id="share'+i+'"></div><button id="learn'+i+'" role="switch"></button></section>')
+   $('learn'+i).onclick=()=>{
+    toggleTraining(s,i)
+    refresh();save()
+   }
+  }
   $('job'+i).onclick=()=>i<unlocked(s)?openTask(i):drawer(true,i)
   $('card'+i).onclick=()=>openTask(i)
  })
@@ -2234,6 +2338,14 @@ function updatePanels(){
   $('pcBtn').classList.toggle('pending',[s.world,s.world.stock].some(w=>w.policy==='pending'))
   if(dialog.open&&$('earth'))updateEarth()
   $('earthBtn').classList.toggle('alert',!!s.world.unread)
+  const gain=$('gain')
+  gain.hidden=!flow.running||selected!==null
+  if(!gain.hidden){
+   const text=trainingLabel(s,s.index,flow)
+   const html=(s.benches.includes(s.index)?'<small>За успех</small> ':'')+text
+   if(gain.dataset.label!==html){gain.innerHTML=html;gain.dataset.label=html;gain.setAttribute('aria-label',gain.textContent+'. Настроить обучение')}
+  }
+  $('projectsLabel').textContent='Обучение ИИ · '+s.benches.length+' из 3'
   if(task.costs)updateOffer()
   const routes=task.costs?networkPresets(project,task):[]
   $('auto').querySelector('small').textContent=task.costs?routes.filter(([,,edges])=>!missingNodes(project,edges).length).length+' из '+routes.length:'Собрать сеть'
@@ -2260,7 +2372,19 @@ function updatePanels(){
    const rate=f.speed.toFixed(1).replace('.',',')
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
-   if(lab&&f.running)card.querySelector('small').textContent+=' · '+(s.benches.includes(i)?'✦ '+skillsText(f):'Только доход')
+   if(lab){
+    const toggle=$('learn'+i),active=s.benches.includes(i),full=!active&&s.benches.length>=3
+    toggle.parentElement.hidden=!f.running
+    toggle.disabled=full
+    toggle.setAttribute('aria-checked',active)
+    toggle.setAttribute('aria-label','Обучение ИИ · '+cases[i].title)
+    toggle.textContent=active?'Обучает':full?'Лимит 3':'Обучать'
+    const detail=active?'За успех · '+trainingLabel(s,i,f):full?'Для обучения отключите другой проект':'Только доход'
+    if($('share'+i).dataset.label!==detail){
+     $('share'+i).innerHTML=detail
+     $('share'+i).dataset.label=detail
+    }
+   }
   }
  })
  if(dialog.open&&$('pc'))updateShop()
@@ -2274,17 +2398,18 @@ function updateShop(){
 function shop(k='gpu'){
  const rate=sim=>sim.flows.reduce((n,f)=>n+f.speed,0).toFixed(1).replace('.',',')
  const price=parts[k].cost[s[k]],future=price&&simulate({...s,[k]:s[k]+1})
- const spec={gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
- const description={gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +12% к базовой скорости всех сетей.'}
- show('Мой ПК <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
- <div class="pcVisual">${computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+parts[id].title+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
- <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+parts[id].title+'<b>'+spec[id]+'</b></button>').join('')}</div>
+ const title=id=>lab?labParts[id]:parts[id].title
+ const spec=lab?{gpu:'× '+(s.gpu+1),cpu:'× '+(s.cpu+1),ram:64*(s.ram+1)+' ГБ'}:{gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
+ const description=lab?{gpu:'Каждый блок ускорителей добавляет 30% к базовой скорости обработки во всех проектах.',cpu:'Каждый сервер добавляет 18% к базовой скорости вычислений во всех проектах.',ram:'Каждый блок памяти на 64 ГБ добавляет 12% к базовой скорости всех сетей.'}:{gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +12% к базовой скорости всех сетей.'}
+ show((lab?'Лаборатория':'Мой ПК')+' <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
+ <div class="pcVisual">${lab?labArt(k):computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+title(id)+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
+ <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+title(id)+'<b>'+spec[id]+'</b></button>').join('')}</div>
  <div class="pcNote">${description[k]}</div>
  <div class="pcDelta">Обработка в минуту<b>${rate(simulation)}${future?' → '+rate(future):''}</b></div>
  <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
  <div class="pcDelta">Цена<b>${price?cash(price):'—'}</b></div>
  <button id="buyPart"></button>
- <div class="pcNote">Бонус ОЗУ · +${s.ram*12}%</div></div></section>`)
+ <div class="pcNote">${lab?'Улучшения действуют на все проекты':'Бонус ОЗУ · +'+s.ram*12+'%'}</div></div></section>`)
  $('pc').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>shop(el.dataset.id))
  $('buyPart').onclick=()=>{
   if(!price||s.cash<price)return

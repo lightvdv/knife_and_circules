@@ -45,6 +45,13 @@ function initPanels(){
  $('shortcuts').innerHTML=cases.map((c,i)=>'<button id="job'+i+'"><span>'+glyph(i)+'</span><i id="orbit'+i+'"></i></button>').join('')
  $('cards').innerHTML=cases.map((c,i)=>`<article id="row${i}"><button id="card${i}">${glyph(i)}<div>${c.title}<small></small><span class="track"><i id="step${i}"></i></span></div></button></article>`).join('')
  cases.forEach((c,i)=>{
+  if(lab){
+   $('row'+i).insertAdjacentHTML('beforeend','<section class="training" hidden><div id="share'+i+'"></div><button id="learn'+i+'" role="switch"></button></section>')
+   $('learn'+i).onclick=()=>{
+    toggleTraining(s,i)
+    refresh();save()
+   }
+  }
   $('job'+i).onclick=()=>i<unlocked(s)?openTask(i):drawer(true,i)
   $('card'+i).onclick=()=>openTask(i)
  })
@@ -106,6 +113,14 @@ function updatePanels(){
   $('pcBtn').classList.toggle('pending',[s.world,s.world.stock].some(w=>w.policy==='pending'))
   if(dialog.open&&$('earth'))updateEarth()
   $('earthBtn').classList.toggle('alert',!!s.world.unread)
+  const gain=$('gain')
+  gain.hidden=!flow.running||selected!==null
+  if(!gain.hidden){
+   const text=trainingLabel(s,s.index,flow)
+   const html=(s.benches.includes(s.index)?'<small>За успех</small> ':'')+text
+   if(gain.dataset.label!==html){gain.innerHTML=html;gain.dataset.label=html;gain.setAttribute('aria-label',gain.textContent+'. Настроить обучение')}
+  }
+  $('projectsLabel').textContent='Обучение ИИ · '+s.benches.length+' из 3'
   if(task.costs)updateOffer()
   const routes=task.costs?networkPresets(project,task):[]
   $('auto').querySelector('small').textContent=task.costs?routes.filter(([,,edges])=>!missingNodes(project,edges).length).length+' из '+routes.length:'Собрать сеть'
@@ -132,7 +147,19 @@ function updatePanels(){
    const rate=f.speed.toFixed(1).replace('.',',')
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
-   if(lab&&f.running)card.querySelector('small').textContent+=' · '+(s.benches.includes(i)?'✦ '+skillsText(f):'Только доход')
+   if(lab){
+    const toggle=$('learn'+i),active=s.benches.includes(i),full=!active&&s.benches.length>=3
+    toggle.parentElement.hidden=!f.running
+    toggle.disabled=full
+    toggle.setAttribute('aria-checked',active)
+    toggle.setAttribute('aria-label','Обучение ИИ · '+cases[i].title)
+    toggle.textContent=active?'Обучает':full?'Лимит 3':'Обучать'
+    const detail=active?'За успех · '+trainingLabel(s,i,f):full?'Для обучения отключите другой проект':'Только доход'
+    if($('share'+i).dataset.label!==detail){
+     $('share'+i).innerHTML=detail
+     $('share'+i).dataset.label=detail
+    }
+   }
   }
  })
  if(dialog.open&&$('pc'))updateShop()
@@ -146,17 +173,18 @@ function updateShop(){
 function shop(k='gpu'){
  const rate=sim=>sim.flows.reduce((n,f)=>n+f.speed,0).toFixed(1).replace('.',',')
  const price=parts[k].cost[s[k]],future=price&&simulate({...s,[k]:s[k]+1})
- const spec={gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
- const description={gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +12% к базовой скорости всех сетей.'}
- show('Мой ПК <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
- <div class="pcVisual">${computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+parts[id].title+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
- <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+parts[id].title+'<b>'+spec[id]+'</b></button>').join('')}</div>
+ const title=id=>lab?labParts[id]:parts[id].title
+ const spec=lab?{gpu:'× '+(s.gpu+1),cpu:'× '+(s.cpu+1),ram:64*(s.ram+1)+' ГБ'}:{gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
+ const description=lab?{gpu:'Каждый блок ускорителей добавляет 30% к базовой скорости обработки во всех проектах.',cpu:'Каждый сервер добавляет 18% к базовой скорости вычислений во всех проектах.',ram:'Каждый блок памяти на 64 ГБ добавляет 12% к базовой скорости всех сетей.'}:{gpu:'Каждый уровень добавляет 30% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 18% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +12% к базовой скорости всех сетей.'}
+ show((lab?'Лаборатория':'Мой ПК')+' <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
+ <div class="pcVisual">${lab?labArt(k):computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+title(id)+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
+ <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+title(id)+'<b>'+spec[id]+'</b></button>').join('')}</div>
  <div class="pcNote">${description[k]}</div>
  <div class="pcDelta">Обработка в минуту<b>${rate(simulation)}${future?' → '+rate(future):''}</b></div>
  <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
  <div class="pcDelta">Цена<b>${price?cash(price):'—'}</b></div>
  <button id="buyPart"></button>
- <div class="pcNote">Бонус ОЗУ · +${s.ram*12}%</div></div></section>`)
+ <div class="pcNote">${lab?'Улучшения действуют на все проекты':'Бонус ОЗУ · +'+s.ram*12+'%'}</div></div></section>`)
  $('pc').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>shop(el.dataset.id))
  $('buyPart').onclick=()=>{
   if(!price||s.cash<price)return

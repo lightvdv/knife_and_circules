@@ -175,7 +175,6 @@ function surgeryHint(){
  if(!flow.running&&locked(project,6))return 'Соедините «План операции» и «Помощь врачу».'
  if(!flow.running)return 'От плана к врачу для доверия или к роботу для скорости.'
  if(flow.plan&&!flow.planned)return score+'Передайте план исполнителю вместо снимка или контура.'
- if(!s.benches.includes(0))return 'Опыт не растёт. Выделите стенд через «✦ ИИ».'
  if(flow.monitor&&!flow.watched)return score+'Соедините пульс с исполнителем.'
  return networkStatus()
 }
@@ -191,7 +190,6 @@ function warehouseHint(){
  if(!flow.running||!flow.precise)return 'От «'+names(flow.plan?4:2)+'» к сборщику'+(locked(project,6)?'.':' или погрузчику.')
  if(flow.plan&&!flow.planned)return 'Передайте маршрут сборщику или погрузчику.'
  if(flow.monitor&&!flow.watched)return 'Подключите контроль веса к исполнителю.'
- if(!s.benches.includes(1))return 'Для опыта назначьте сскладу стенд через «✦ ИИ».'
  return networkStatus()
 }
 function networkLayout(wide){

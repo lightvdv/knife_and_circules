@@ -235,3 +235,48 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
  dialog:has(#earth) #close{position:absolute}
 }
 @media(max-width:380px){.columns{grid-template-columns:1.35fr 1fr 1fr;column-gap:6px}.moods{font-size:10px}}
+#hardware{color:#7df3e0;background:#143647;padding-inline:9px;display:grid;place-items:center}
+#hardware svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#feedback{flex:1;min-width:0}
+#feedback #tip{min-height:0;display:block;font-size:12px}
+#gain{min-width:0;min-height:0;background:none;text-align:inherit;padding:3px 0 0;color:#ffd794;font-size:12px;line-height:1.35}
+#gain small{display:inline;font-size:11px;font-weight:500}
+#gain span,.training span{display:inline-block;white-space:nowrap;margin-right:4px}
+#cards .training:not([hidden]){display:flex;gap:6px;align-items:center;justify-content:space-between;padding:0 9px 7px;font-size:12px;color:#a8bde4}
+.training button{padding:0 8px;min-height:37px;color:#bbd6f8;font-size:12px}
+.training button[aria-checked=true]{color:#8cffe7;background:#0f4649}
+.training button[aria-checked=true]:before{content:'✓ '}
+.lab #cards article:has(.training:not([hidden])){border:1px solid #273958;border-radius:14px;margin-bottom:8px}
+#profile .trait em{font:500 11px system-ui;margin-left:6px;white-space:nowrap}
+#profile .trait b{font-size:12px;margin-top:2px;color:#f1f5fc}
+#profile #scope{line-height:1.45}
+#profile #news{padding-top:9px;border-top:1px solid #2d4462}
+.lab #contents #pc .partSelect{width:28%;height:79%;top:9%;border-radius:5px}
+.lab #contents #pc .partSelect.gpu{left:5%}
+.lab #contents #pc .partSelect.cpu{left:36%}
+.lab #contents #pc .partSelect.ram{left:67%}
+.lab #contents #pc .partTabs button{font-size:12px}
+.turbine{animation:spinFan 2.5s linear infinite}
+.led{animation:ledFlicker 1.7s steps(2) infinite}
+.rackData{animation:transmit 1.6s linear infinite}
+@keyframes transmit{to{stroke-dashoffset:-94}}
+@keyframes ledFlicker{50%{opacity:.28}}
+@media(orientation:portrait){#feedback{text-align:center;width:100%;display:grid;align-content:center;min-height:36px}}
+@media(max-width:460px){
+ #hardware{padding:0 5px}
+ .lab header{gap:3px}
+ #gain{font-size:11px}
+}
+@media(max-width:370px){
+ .lab header button{min-width:31px;padding-inline:5px}
+ .lab #title{font-size:12px}
+ #profile .trait{font-size:12px}
+ #profile .trait em,#profile .trait b{font-size:10px}
+ #gain{font-size:10px}
+}
+
+.lab #pc .computer{overflow:hidden;border-radius:12px}
+.training button{white-space:nowrap;flex:none}
+#profile .trait{display:flex;align-items:center;flex-wrap:wrap}
+#profile .trait .track,#profile .trait small{flex-basis:100%}
+#profile .trait b{margin-left:auto}
