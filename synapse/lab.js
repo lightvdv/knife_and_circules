@@ -78,7 +78,7 @@ function skillsText(f){
 
 function initLab(){
  document.body.classList.add('lab')
- $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · клиники и склады"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
+ $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · хроника мира"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
  $('earthBtn').onclick=earthScreen
  $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
  $('pcBtn').textContent='✦ ИИ'
@@ -136,6 +136,7 @@ function labHint(){
  return '✦ '+skillsText(flow)+' · '+flow.accuracy+'% · '+Math.round(flow.speed)+'/мин'
 }
 function updateProfile(){
+ updateDecisions()
  const {path,trust,fear}=labStatus(s)
  $('future').textContent=path
  const stars=$('constellation')
@@ -159,9 +160,9 @@ function updateProfile(){
 }
 function profile(){
  const active=s.benches.includes(s.index),full=s.benches.length>=3
- show('Общий опыт ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
+ show('Общий опыт ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small><div id="staff"></div>
  ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traitIcons[i]}"/></svg>${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
- <button id="earthLink" class="current">Земля · клиники и склады</button><p id="news"></p>
+ <small id="scope"></small><button id="earthLink" class="current">Земля · хроника мира</button><p id="news"></p>
  <strong>Стенды · ${s.benches.length}/3</strong>
  <p>На стенде верный ответ даёт 1 очко опыта. Без стенда сеть продолжает зарабатывать.</p>
  ${s.benches.map(i=>`<button data-slot="${i}">${cases[i].title} · снять<small>${skillsText(simulation.flows[i])}</small></button>`).join('')}

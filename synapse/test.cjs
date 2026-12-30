@@ -321,3 +321,43 @@ function testWarehouse(){
  assert.ok(simulate(old).flows.slice(0,2).every(f=>f.coordinated))
 }
 vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testWarehouse+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+function testCivilization(){
+ const state=fresh(),w=state.world
+ assert.deepEqual(society(state),beforeAI)
+ const human={doctor:true,coordinated:true,accuracy:98}
+ const robot={robot:true,coordinated:true,accuracy:98}
+ worldOutcome(state,human,50,50)
+ advanceEra(state)
+ assert.equal(w.era,1)
+ assert.ok(society(state).life>beforeAI.life)
+ const pre=society(state)
+ worldOutcome(state,robot,500,500,1)
+ advanceEra(state)
+ assert.equal(w.era,2)
+ const automated=society(state)
+ assert.ok(automated.jobs>pre.jobs&&automated.dependence>pre.dependence)
+ const oldPay=contract(state,1,true)
+ state.cash=500
+ resolvePolicy(state,true,1)
+ const trained=society(state)
+ assert.ok(trained.jobs<automated.jobs&&trained.welfare>automated.welfare)
+ assert.ok(contract(state,1,true)>oldPay)
+ worldOutcome(state,robot,5000,5000,1)
+ advanceEra(state)
+ advanceEra(state)
+ assert.equal(w.era,4)
+ advanceEra(state)
+ assert.equal(w.era,4)
+ state.xp[0]=skillGoal
+ advanceEra(state)
+ assert.equal(w.era,5)
+ assert.equal(w.history.filter(e=>e.era).length,5)
+ assert.ok(w.history.some(e=>e.city===0)&&w.history.some(e=>e.city===1))
+ assert.ok(w.history.every(e=>!e.message.includes('$')))
+ const restored=JSON.parse(JSON.stringify(state))
+ migrateNetworks(restored)
+ assert.deepEqual(society(restored),society(state))
+ assert.equal(restored.world.history.length,w.history.length)
+ assert.equal(fresh().world.history.length,0)
+}
+vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testCivilization+')()',{assert,location:{search:'?lab=1'},URLSearchParams})

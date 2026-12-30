@@ -103,8 +103,9 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
-  $('earthBtn').classList.toggle('alert',[s.world,s.world.stock].some(w=>w.policy==='pending'||w.review))
+  $('pcBtn').classList.toggle('pending',[s.world,s.world.stock].some(w=>w.policy==='pending'))
   if(dialog.open&&$('earth'))updateEarth()
+  $('earthBtn').classList.toggle('alert',!!s.world.unread)
   if(task.costs)updateOffer()
   const routes=task.costs?networkPresets(project,task):[]
   $('auto').querySelector('small').textContent=task.costs?routes.filter(([,,edges])=>!missingNodes(project,edges).length).length+' из '+routes.length:'Собрать сеть'
