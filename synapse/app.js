@@ -55,7 +55,7 @@ function renderNodes(){
  const count=task.costs?task.ops.length:4
  $('board').classList.toggle('surgery',!!task.costs)
  $('nodes').innerHTML=Array.from({length:count+1},(_,i)=>{
-  const color=task.costs?['#6ceaff','#77dfff','#c798ff','#65ffd0','#ffda88','#ff8296','#ffaf82','#b99cff','#70ceff'][i]:lab&&(i===2||i===4)?traits[task.paths[i===2?0:1]][1]:['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
+  const color=lab?(traits[nodeSkill(task,i)]?.[1]??'#c1ccdf'):['#6ceaff','#c798ff','#ffaf82','#65ffd0','#a5c4ff'][i]
   const content=i?'<svg viewBox="0 0 24 24"><path d="'+(i===8?traitIcons[3]:task.warehouse?warehouseIcons[i]:art[task.ops[i-1][1]])+'"/></svg>':'<canvas id="scene" width="720" height="368"></canvas>'
   if(!i)return '<button id="n0" class="source" aria-label="'+task.source+'">'+content+'</button>'
   return '<button id="n' +i+'" style="--c:'+color+';--offset:-'+(i*.71)+'s" aria-label="'+names(i)+'">'+dendrites(i)+'<span class="core">'+content+'<span class="rank"></span></span><span class="name">'+names(i)+'</span></button>'
@@ -133,7 +133,8 @@ function refresh(){
   if(!i)return
   const unpaid=task.costs&&locked(project,i)
   b.classList.toggle('unpaid',!!unpaid)
-  b.setAttribute('aria-label',names(i)+(unpaid?' · Купить за '+cash(task.costs[i]):''))
+  const trait=lab&&traits[nodeSkill(task,i)]
+  b.setAttribute('aria-label',names(i)+(trait?' · '+trait[0]:'')+(unpaid?' · Купить за '+cash(task.costs[i]):''))
   b.dataset.level=project.levels[i]
   b.querySelector('.rank').textContent=unpaid?cash(task.costs[i]):project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
@@ -149,11 +150,12 @@ function hint(){
  const el=$('tip')
  if(selected!==null){
   if(task.costs){
-   el.textContent=!task.warehouse&&selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):task.roles[selected]
+   const trait=traits[nodeSkill(task,selected)]
+   el.textContent=!task.warehouse&&selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):(trait?trait[0]+' · ':'')+task.roles[selected]
    return
   }
   if(lab&&(selected===2||selected===4)){
-   const id=task.paths[selected===2?0:1]
+   const id=nodeSkill(task,selected)
    el.textContent=traits[id][0]+' · '+names(selected)+' → '+names(3)
    return
   }

@@ -408,6 +408,17 @@ function testTraining(){
  const trend=forecast([0,510,0,0],[{running:true,skills:[2],speed:30,accuracy:100}])
  assert.equal(trend.path,'Роботы-помощники')
  assert.equal(trend.driver,0)
+ assert.deepEqual(trend.leaders,[2,1])
+ assert.equal(new Set(traits.map(t=>t[1])).size,4)
+ for(const task of research){
+  if(task.costs){
+   assert.deepEqual([3,6,7,8].map(i=>nodeSkill(task,i)),[1,2,0,3])
+   for(const i of [1,2,4,5])assert.equal(nodeSkill(task,i),undefined)
+  }else{
+   assert.deepEqual([2,4].map(i=>nodeSkill(task,i)),task.paths)
+   for(const i of [1,3])assert.equal(nodeSkill(task,i),undefined)
+  }
+ }
  const triple={running:true,skills:[0,1,2]}
  const base=state.xp.slice()
  for(let i=0;i<3;i++)researchHits(state,1,triple,1)

@@ -63,7 +63,8 @@ function offerNode(i){
   6:'Может оперировать вместо врача. Работает быстрее, развивает автономность и повышает страх. Передайте роботу контур или план.',
   7:'Ускоряет сеть на 25% и развивает интеллект. Проведите связь от врача или робота к этому нейрону.'
  }
- show(names(i),'<p>'+details[i]+'</p><p id="balance"></p><button id="purchase" data-id="'+i+'">Купить за '+cash(task.costs[i])+'</button>')
+ const trait=traits[nodeSkill(task,i)]
+ show(names(i),(trait?'<b style="color:'+trait[1]+'">'+trait[0]+'</b>':'')+'<p>'+details[i]+'</p><p id="balance"></p><button id="purchase" data-id="'+i+'">Купить за '+cash(task.costs[i])+'</button>')
  updateOffer()
  // A touch ending on the board can generate a click over the new dialog.
  let pressed=false
@@ -102,11 +103,11 @@ function networkFlow(p,edges,task=surgery){
   if(input!==1)valid.push(''+input+id)
   operators.push({id,input,watched:accept('5'+id),learning:accept(id+'7'),shared:accept(id+'8')})
  }
- const running=operators.length>0,skills=operators.map(o=>o.id===3?1:2)
+ const running=operators.length>0,skills=operators.map(o=>nodeSkill(task,o.id))
  const robot=active.has(6),doctor=active.has(3),learning=active.has(7)
- if(learning)skills.push(0)
+ if(learning)skills.push(nodeSkill(task,7))
  const coordinated=active.has(8)
- if(coordinated)skills.push(3)
+ if(coordinated)skills.push(nodeSkill(task,8))
  const precise=running&&operators.every(o=>o.input!==1)
  const planned=running&&operators.every(o=>o.input===4)
  const watched=running&&operators.every(o=>o.watched)

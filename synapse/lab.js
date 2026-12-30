@@ -1,13 +1,17 @@
 // Stage two shares the editor but has its own portfolio and research ledger.
 const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
-const skillGoal=500
+const skillGoal=500,forecastMinutes=30
 const traitIcons=['M12 2v20M12 5C7 0 3 6 5 9C0 11 3 18 6 18Q8 23 12 19M12 5C17 0 21 6 19 9C24 11 21 18 18 18Q16 23 12 19M5 9l3 2m11-2-3 2','M3 19v-2q0-5 5-5t5 5v2M5 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 1 0 5m0 2q6-1 6 5v1','M4 7h16v13H4zM12 7V3h3M8 11v3m8-3v3m-7 3h6','M10 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M11 7L6 16m1 2h10m1-2L13 7']
 const traits=[
- ['Интеллект','#c8a0ff','ИИ предложил новый алгоритм обучения.'],
- ['Взаимодействие','#62edcb','Врачи и инженеры пригласили ИИ в свои команды.'],
- ['Автономность','#ffb779','Самостоятельные решения ИИ вызвали общественные споры.'],
- ['Координация','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
+ ['Интеллект','#ee85ff','ИИ предложил новый алгоритм обучения.'],
+ ['Взаимодействие','#62f477','Врачи и инженеры пригласили ИИ в свои команды.'],
+ ['Автономность','#ffab41','Самостоятельные решения ИИ вызвали общественные споры.'],
+ ['Координация','#45caff','ИИ доверили координацию городской инфраструктуры.']
 ]
+function nodeSkill(task,i){
+ if(task.costs)return ({3:1,6:2,7:0,8:3})[i]
+ if(i===2||i===4)return task.paths[i===2?0:1]
+}
 const otherProjects=[
  ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
  ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
@@ -42,7 +46,7 @@ function labFlow(task,project,edges){
  const valid=edges.filter(e=>task.good.includes(e)&&active.has(+e[0]))
  const branches=[2,4].filter(i=>['01','1'+i,i+'3'].every(e=>valid.includes(e)))
  const running=branches.length>0
- const skills=branches.map(i=>task.paths[i===2?0:1])
+ const skills=branches.map(i=>nodeSkill(task,i))
  const excess=edges.length-(running?1+2*branches.length:valid.length)
  const levels=[1,3,...branches].reduce((sum,i)=>sum+project.levels[i]-1,0)
  const accuracy=running?Math.max(30,(branches.length===2?99:92)-excess*6):0
@@ -97,14 +101,14 @@ function specialization(xp){
 }
 function forecast(xp,flows){
  const rates=trainingRates(flows)
- const projected=xp.map((v,i)=>v+30*rates[i])
+ const projected=xp.map((v,i)=>v+forecastMinutes*rates[i])
  const order=ranked(projected)
  const leaders=order.slice(0,projected[order[1]]>=skillGoal?2:1)
  const influence=flows.map(f=>f.running?trainingShare(f)*f.speed*f.accuracy/100*f.skills.filter(id=>leaders.includes(id)).length:0)
  // If accumulated experience dominates, show the strongest current contributor.
  const scores=Math.max(...influence)>0?influence:flows.map(f=>f.speed*f.accuracy/100)
  const driver=Math.max(...scores)>0?scores.indexOf(Math.max(...scores)):-1
- return {rates,driver,path:specialization(projected)}
+ return {rates,driver,path:specialization(projected),leaders}
 }
 function ring(values){
  const sum=values.reduce((a,b)=>a+b,0)
@@ -183,15 +187,23 @@ function labHint(){
 function updateProfile(){
  updateDecisions()
  const {path,trust,fear}=labStatus(s)
- const {rates,driver,path:predicted}=forecast(s.xp,simulation.flows)
+ const {rates,driver,path:predicted,leaders}=forecast(s.xp,simulation.flows)
  const total=rates.reduce((a,b)=>a+b,0)
  const sum=s.xp.reduce((a,b)=>a+b,0)
  $('pastRing').style.background=ring(s.xp)
  $('rateRing').style.background=ring(rates)
  $('future').textContent=path
+ $('xpTotal').textContent=experienceText(sum)
+ $('horizon').textContent=driver<0?'Кем я становлюсь':'Через '+forecastMinutes+' игровых минут при текущем темпе'
+ $('prediction').style.color=driver<0?'#edf5ff':leaders.length>1?'#fff':traits[leaders[0]][1]
  $('rateTotal').textContent=total?'+'+experienceText(total):'Пауза'
  $('prediction').textContent=driver<0?'Запустите проект для прогноза':predicted
- $('driver').textContent=driver<0?'Нет работающих сетей.':'Главный вклад · '+research[driver].title+' · '+skillsText(simulation.flows[driver])
+ const skills=driver<0?'':leaders.map(i=>'<b style="color:'+traits[i][1]+'">'+traits[i][0]+'</b>').join(' + ')
+ if($('leaders').dataset.skills!==skills){
+  $('leaders').innerHTML=skills
+  $('leaders').dataset.skills=skills
+ }
+ $('driver').textContent=driver<0?'Соедините нейроны, чтобы начать обучение.':'Главный вклад · '+research[driver].title
  $('society').textContent='Доверие '+trust+'% · Страх '+fear+'%'
  const pct=(x,n)=>n?Math.round(100*x/n)+'%':'—'
  traits.forEach(([name],i)=>{
@@ -203,13 +215,15 @@ function updateProfile(){
  $('news').textContent='При '+skillGoal+' очках навык даёт +15% к скорости. Для нескольких навыков бонусы усредняются.'
 }
 function profile(){
- show('Эволюция ИИ',`<section id="profile"><small id="society"></small><div id="staff"></div>
+ show('Эволюция ИИ',`<section id="profile"><small id="society"></small>
+ <div id="outlook">
+ <div class="now">Сейчас · <b id="future"></b></div>
+ <small id="horizon"></small><strong id="prediction"></strong><div id="leaders"></div><small id="driver"></small></div>
  <div class="donuts">
- <div>Кем я стал<div id="pastRing" class="donut"><strong id="future"></strong></div></div>
- <div>Кем я становлюсь<div id="rateRing" class="donut"><strong><span id="rateTotal"></span><small>опыта / мин</small></strong></div></div>
+ <div>Накопленный опыт<div id="pastRing" class="donut"><strong id="xpTotal"></strong></div></div>
+ <div>Прирост за минуту<div id="rateRing" class="donut"><strong id="rateTotal"></strong></div></div>
  </div>
- <div id="outlook"><small>Через 30 игровых минут при текущем темпе</small><b id="prediction"></b><small id="driver"></small></div>
- <div class="xpRow"><span>Навык</span><span>Опыт</span><span>За минуту</span></div>
+ <div id="staff"></div><div class="xpRow"><span>Навык</span><span>Опыт</span><span>За минуту</span></div>
  ${traits.map(([name,color],i)=>`<div class="skill" style="color:${color}"><div class="xpRow"><b>${name}</b><span id="xp${i}"></span><span id="paceXP${i}"></span></div><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
  <small id="scope"></small><p id="news"></p></section>`)
  updateProfile()
