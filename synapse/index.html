@@ -396,19 +396,49 @@ dialog:has(#techTree) #close{position:absolute;right:10px;top:9px}
 .worldBar{height:6px;margin:7px 0;background:#26314d;border-radius:10px;overflow:hidden;flex:none}
 .worldBar i{display:block;height:100%;background:linear-gradient(90deg,#6fffcd,#79afff)}
 #contents #destiny,#contents #earthProjects{font-size:13px;min-height:34px;text-align:center;margin:1px 0 6px;padding:4px;color:#95ffe1;background:#173647}
-#treeScroll{overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;background:radial-gradient(ellipse at center,#25315a66,transparent),radial-gradient(#ffffff26 .7px,transparent 1px) 0 0/29px 37px}
-.treeLegend{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:clamp(9px,2.6vw,12px);position:sticky;top:0;z-index:2;padding:7px 0;background:#101b33}
-#techMap{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,110px)}
-#techMap>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#contents #techMap button{position:relative;margin:0;padding:0 1px;background:none;text-align:center;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;min-width:0;color:#e7f1ff}
-#techMap i{display:grid;place-items:center;flex:none;width:53px;height:53px;margin:12px auto 3px;border-radius:50%;background:conic-gradient(var(--tone) var(--amount),#364668 0);box-shadow:0 0 14px color-mix(in srgb,var(--tone) 18%,transparent)}
-#techMap i span{display:grid;place-items:center;width:45px;height:45px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#233451,#080f23);font:24px system-ui;color:var(--tone)}
-#techMap b,#contents #techMap small{position:relative;background:#0c152c;border-radius:6px;padding:1px 2px;text-wrap:balance;font-size:clamp(10px,2.75vw,13px);line-height:1.08;hyphens:auto}
-#contents #techMap small{margin:1px 0;color:var(--tone);font-size:10px}
-#techMap .requires i span{filter:saturate(.48)}
-#techMap .done i span{color:#071327;background:var(--tone)}
+#treeScroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:none;position:relative;border-radius:14px;background:#050921;isolation:isolate}
+.treeLegend{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:clamp(10px,2.6vw,12px);padding:7px 0 10px}
+#techMap{--wide:0;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(114px,1fr));height:max(100%,684px);padding:6px 0}
+#techMap>svg,#starCloud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#starCloud{opacity:.85}
+#techMap:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 4% 20%,#b138fc29,transparent 45%),radial-gradient(ellipse at 95% 75%,#008dff26,transparent 44%)}
+#orbits{z-index:1;stroke-linecap:round}
+.orbitPulse{animation:lightTravel 2.4s linear infinite}
+@keyframes lightTravel{to{stroke-dashoffset:-100}}
+#contents #techMap button{--drift:clamp(5px,2vw,12px);grid-area:var(--level)/var(--branch);justify-self:center;align-self:center;position:relative;left:calc(var(--arc)*var(--drift));width:100%;height:91px;z-index:2;margin:0;padding:0;background:none;text-align:center;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;min-width:0;color:#f1f6ff;transition:opacity .2s}
+#techMap i{position:relative;display:grid;place-items:center;flex:none;width:54px;height:54px;margin:2px auto 6px;border-radius:50%;background:conic-gradient(white 0%,var(--tone) min(2%,var(--amount)),var(--tone) var(--amount),#132040 var(--amount));box-shadow:0 0 15px color-mix(in srgb,var(--tone) 35%,transparent);font-style:normal}
+#techMap i:before,#techMap i:after{content:"";position:absolute;pointer-events:none;border-radius:50%}
+#techMap i:before{inset:-4px;border:1px solid color-mix(in srgb,var(--tone) 32%,transparent);border-block-color:transparent;animation:driftOrbit 23s linear infinite;animation-delay:var(--delay)}
+#techMap i:after{width:4px;height:4px;top:-3px;left:25px;transform-origin:2px 30px;background:white;box-shadow:0 0 6px 1px var(--tone);animation:driftOrbit 23s linear infinite;animation-delay:var(--delay)}
+@keyframes driftOrbit{to{transform:rotate(360deg)}}
+#techMap i span{display:grid;place-items:center;width:47px;height:47px;border-radius:50%;background:radial-gradient(ellipse at 32% 14%,#ffffff61,transparent 29%),radial-gradient(circle at 50% 47%,#0a122e 30%,#15162f 53%,var(--tone) 80%);color:var(--tone);box-shadow:inset 0 0 6px currentColor,0 0 0 1px currentColor}
+#techMap i svg{filter:drop-shadow(0 0 4px currentColor);stroke-width:1.55}
+#techMap b,#contents #techMap small{position:relative;line-height:1.12;letter-spacing:-.15px;background:#060a1cd9;padding:1px 3px;text-wrap:balance;border-radius:5px;text-shadow:0 1px 3px black;font-size:clamp(10px,2.87vw,13px)}
+#contents #techMap small{margin:0;color:var(--tone);font-size:10px}
+#techMap .requires i:after{display:none}
+#techMap .done i span{color:#061129;background:radial-gradient(circle at 35% 30%,white,var(--tone) 65%)}
 #techMap .canBuy i{animation:techGlow 1.4s ease-in-out infinite alternate}
-@keyframes techGlow{to{box-shadow:0 0 19px var(--tone);transform:scale(1.09)}}
+@keyframes techGlow{to{box-shadow:0 0 21px var(--tone)}}
+#techMap.focused button:not(.chosen,.needed){opacity:.38}
+#techMap .chosen i{outline:2px solid white;outline-offset:4px;box-shadow:0 0 22px var(--tone)}
+#techMap .needed i{outline:1px solid var(--tone);outline-offset:3px}
+#techFocus:not([hidden]){display:flex;align-items:center;gap:8px;margin-top:6px;background:linear-gradient(110deg,#111932,#19274b);border:1px solid color-mix(in srgb,var(--tone) 44%,transparent);border-radius:15px}
+#contents #clearTech{width:40px;min-width:40px;text-align:center;padding:0;font-size:20px;margin-left:4px}
+#contents #openTech{color:var(--tone);background:none;margin:0;padding:8px 4px;line-height:1.15}
+#contents #openTech small{color:#d5e6fa}
+@media(min-width:620px) and (orientation:landscape){
+ dialog:has(#techTree){width:min(960px,100vw)}
+ #techMap{--wide:1;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(4,minmax(111px,1fr));height:max(444px,100%);padding:0}
+ #contents #techMap button{grid-area:var(--branch)/var(--level);left:auto;top:calc(var(--arc)*7px)}
+ #techMap b{font-size:12px}
+ .treeLegend{display:none}
+}
+@media(max-width:365px){
+ dialog:has(#techTree){padding:8px 4px}
+ .treeLegend{font-size:9px}
+ #techMap b{letter-spacing:-.36px;padding-inline:1px}
+ .projectHead{padding:0 6px}
+}
 #contents:has(#techDetail) h2,#contents:has(#worldFinale) h2{display:none}
 #contents #techDetail #backTree{width:auto;min-height:40px;margin:0;color:#c9dcff}
 .techHero{text-align:center;color:var(--tone);margin:12px auto}
@@ -443,17 +473,23 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
 @media(prefers-reduced-motion:reduce){#techMap .canBuy i,#worldFinale div,#lastEarth{animation:none}}
 
 #techMap span svg,.techHero svg{width:62%;height:62%}
-#techMap .canBuy i span{color:var(--tone)}
-#techMap .done i{box-shadow:0 0 14px color-mix(in srgb,var(--tone) 40%,transparent)}
-#techMap i span{font-style:normal}
-#techMap .requires i span{color:var(--tone)}
-#techMap .requires i{border:1px dashed #a3b5d8}
-#contents #techMap button:active i{transform:scale(.93)}
+@media(prefers-reduced-motion:reduce){.orbitPulse,#techMap i:before,#techMap i:after{animation:none}}
+
+@media(min-width:620px) and (orientation:landscape) and (max-height:540px){
+ #techTree:has(.focused) :is(.projectHead,.worldBar,#destiny){display:none}
+ #techTree #techFocus{order:-1;margin:0 48px 6px 0}
+ #techMap.focused{height:max(100%,332px);grid-template-rows:repeat(4,minmax(83px,1fr))}
+ #contents #techMap.focused button{height:77px;top:0}
+ #techMap.focused i{width:43px;height:43px;margin:5px auto}
+ #techMap.focused i span{width:36px;height:36px}
+ #techMap.focused i:after{display:none}
+ #contents #techMap.focused small{display:none}
+}
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.21.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.22.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><section id="goal"><b id="goalTitle"></b><small id="goalDetail"></small><progress id="goalBar"></progress><button id="finish" hidden></button></section><div id="cards"></div>
@@ -1276,29 +1312,120 @@ function updateProjects(total){
   $('techBudget').textContent='Стоимость '+cash(t.price)+' · Баланс '+cash(s.cash)
  }
 }
-function projectTree(target=null,position=0){
+function projectTree(target=null,position=0,focus=null){
+ if(target!=null)return techDetail(innovations[target],position)
  const {total,ending,complete}=transformation(s)
- const owned=s.world.built
- const paths=innovations.map(t=>t.parents.map(id=>{
-  const p=innovations[id],x=50+p.k*100,y=39+p.row*110,u=50+t.k*100,v=39+t.row*110
-  const way=x===u?'V'+v:'V'+(y+63)+' H'+(x+Math.sign(u-x)*50)+' V'+(v-43)+' H'+u+' V'+v
-  return '<path d="M'+x+' '+y+way+'" stroke="'+traits[p.k][1]+'" opacity="'+(owned.includes(id)?1:.33)+'" '+(x===u?'':'stroke-dasharray="4 4"')+'/>'
- }).join('')).join('')
  show('Глобальные проекты',`<section id="techTree">
   <div class="projectHead"><b>Трансформация мира · ${total}%</b><span id="techCash"></span></div>
   <div class="worldBar"><i style="width:${total}%"></i></div>
   <button id="destiny">${complete?'Итог':ending?'Прогноз':'Цель'} · ${ending?destinies[ending][0]:'изменить мир на 100%'} ›</button>
-  <div id="treeScroll">
   <div class="treeLegend">${traits.map(([name,col],i)=>'<b style="color:'+col+'">'+(i===1?'Взаимод.':name)+'</b>').join('')}</div>
-  <div id="techMap"><svg viewBox="0 0 400 660" preserveAspectRatio="none" fill="none" stroke-width="2">${paths}</svg>
-  ${innovations.map(t=>`<button id="tech${t.id}" aria-label="${t.name}" style="--tone:${traits[t.k][1]};grid-area:${t.row+1}/${t.k+1}">
+  <div id="treeScroll"><div id="techMap">
+  <canvas id="starCloud" aria-hidden="true"></canvas><svg id="orbits" aria-hidden="true" fill="none"></svg>
+  ${innovations.map(t=>`<button id="tech${t.id}" aria-label="${t.name}" style="--tone:${traits[t.k][1]};--branch:${t.k+1};--level:${t.row+1};--arc:${[0,1,-.6,.35,-1,.15][t.row]};--delay:-${t.id*.63}s">
    <i><span>${projectSymbols[t.id]}</span></i><b>${s.world.pin===t.id?'✦ ':''}${projectNames[t.id]}</b><small></small></button>`).join('')}
-  </div></div></section>`)
+  </div></div>
+  <div id="techFocus" hidden><button id="clearTech" aria-label="Снять выделение">‹</button><button id="openTech"></button></div>
+  </section>`)
  $('destiny').onclick=complete?worldFinale:destinyGuide
- for(const t of innovations)$('tech'+t.id).onclick=()=>techDetail(t,$('treeScroll').scrollTop)
- $('treeScroll').scrollTop=position
+ const map=$('techMap'),scroll=$('treeScroll'),panel=$('techFocus')
+ let selectedTech=null
+ function select(id){
+  selectedTech=innovations[id]
+  panel.hidden=!selectedTech
+  map.classList.toggle('focused',!!selectedTech)
+  for(const t of innovations){
+   const el=$('tech'+t.id)
+   el.classList.toggle('chosen',id===t.id)
+   el.classList.toggle('needed',!!selectedTech?.parents.includes(t.id))
+   el.setAttribute('aria-pressed',String(t.id===id))
+  }
+  if(selectedTech){
+   const t=selectedTech
+   const needs=t.parents.map(i=>(s.world.built.includes(i)?'✓ ':'')+projectNames[i])
+   $('openTech').innerHTML='<strong>'+t.name+' ›</strong><small>'+(needs.length?'Нужны · '+needs.join(' + '):'Начальный проект · '+traits[t.k][0])+'</small>'
+   panel.style.setProperty('--tone',traits[t.k][1])
+   const ids=[id,...t.parents]
+   const boxes=ids.map(i=>$('tech'+i).getBoundingClientRect())
+   const top=Math.min(...boxes.map(b=>b.top)),bottom=Math.max(...boxes.map(b=>b.bottom))
+   const view=scroll.getBoundingClientRect()
+   if(bottom-top>view.height)$('tech'+id).scrollIntoView({block:'nearest'})
+   else if(top<view.top)scroll.scrollTop+=top-view.top-4
+   else if(bottom>view.bottom)scroll.scrollTop+=bottom-view.bottom+4
+  }
+  drawConstellation(map,selectedTech)
+ }
+ $('openTech').onclick=()=>techDetail(selectedTech,scroll.scrollTop)
+ $('clearTech').onclick=()=>select(null)
+ for(const t of innovations)$('tech'+t.id).onclick=()=>selectedTech===t?$('openTech').click():select(t.id)
+ map.onclick=e=>{if(e.target===map)select(null)}
  updateProjects(total)
- if(target!=null)techDetail(innovations[target],position)
+ select(focus)
+ if(focus==null)scroll.scrollTop=position
+ const resizeMap=new ResizeObserver(()=>{
+  if(!map.isConnected||!dialog.open){resizeMap.disconnect();return}
+  drawConstellation(map,selectedTech)
+ })
+ resizeMap.observe(map)
+}
+function drawConstellation(map,selectedTech){
+ const bounds=map.getBoundingClientRect()
+ if(!bounds.width)return
+ const wide=getComputedStyle(map).getPropertyValue('--wide').trim()==='1'
+ const cloud=$('starCloud')
+ const width=Math.round(bounds.width),height=Math.round(bounds.height)
+ if(cloud.width!==width||cloud.height!==height){
+  cloud.width=width;cloud.height=height
+  const ctx=cloud.getContext('2d')
+  ctx.drawImage($('bg'),0,0,width,height)
+  for(let i=1;i<=120;i++){
+   const x=width*(.5+.495*Math.sin(43*i)),y=height*(.5+.495*Math.sin(35*i*i))
+   const r=i%7===0?3.5:1
+   ctx.fillStyle='#d9faff';ctx.shadowColor='#68caff';ctx.shadowBlur=6
+   ctx.fillRect(x-.55,y-r,1.1,2*r);ctx.fillRect(x-r,y-.55,2*r,1.1)
+  }
+ }
+ const nodes=innovations.map(t=>{
+  const box=$('tech'+t.id).querySelector('i').getBoundingClientRect()
+  const x=box.x+box.width/2-bounds.x,y=box.y+box.height/2-bounds.y
+  return wide?[y,x]:[x,y]
+ })
+ const pt=(x,y)=>wide?y+' '+x:x+' '+y
+ const paths=[]
+ for(const t of innovations){
+  for(const id of t.parents){
+   const cross=innovations[id].k!==t.k,lit=selectedTech===t
+   if(cross&&!lit)continue
+   const [x,y]=nodes[id],[u,v]=nodes[t.id]
+   const side=Math.sign(u-x)||1
+   // Primary arcs stay inside a single branch. A selected dependency uses the gap between branches.
+   let d='M'+pt(x,y)
+   if(!cross){
+    const other=innovations[t.parents[1]]
+    const dir=other&&lit?Math.sign(t.k-other.k):t.row%2?1:-1
+    const bend=dir*(wide?12:Math.min(38,width*.092))
+    d+=' C'+pt(x+bend,y+(v-y)*.35)+' '+pt(u+bend,y+(v-y)*.65)+' '+pt(u,v)
+   }else if(wide){
+    const exit=y+width/12,entry=v-width/12
+    d+=' C'+pt(x,exit)+' '+pt(x+side*14,exit)+' '+pt(x+side*31,exit)
+    d+=' C'+pt(x+side*56,exit)+' '+pt(x+side*56,entry)+' '+pt(x+side*79,entry)
+    d+=' C'+pt(u,entry)+' '+pt(u-side*11,entry)+' '+pt(u-side*5,v)
+   }else{
+    const step=width/4
+    const lane=(innovations[id].k+(side>0?1:0))*step
+    const gap=46
+    const join=v-gap
+    d+=' C'+pt(lane,y)+' '+pt(lane,y+18)+' '+pt(lane,y+34)
+    d+=' L'+pt(lane,join-15)+' Q'+pt(lane,join)+' '+pt(lane+side*15,join)
+    d+=' C'+pt(u,join)+' '+pt(u-side*32,v)+' '+pt(u,v)
+   }
+   const color=traits[innovations[id].k][1],built=s.world.built.includes(id)
+   const alpha=lit ? 1 : selectedTech ? .12 : built ? .92 : .56
+   const route='<path d="'+d+'"'
+   paths.push('<g opacity="'+alpha+'" stroke="'+color+'">'+route+' stroke-width="'+(lit?7:4)+'" opacity=".12"/>'+route+' stroke-width="'+(lit?2.2:1.45)+'"/>'+(lit||built?route+' pathLength="100" class="orbitPulse" stroke="white" stroke-width="2.6" stroke-dasharray="3 97"/>':'')+'</g>')
+  }
+ }
+ $('orbits').innerHTML=paths.join('')
 }
 function destinyGuide(){
  const {scores,ending}=transformation(s)
@@ -1324,7 +1451,7 @@ function techDetail(t,position){
  <button id="deployTech"></button>
  ${own||w.ending?'':'<button id="pinTech">'+(w.pin===t.id?'Открепить':'✦ Закрепить на поле')+'</button>'}
  </section>`)
- $('backTree').onclick=()=>projectTree(null,position)
+ $('backTree').onclick=()=>projectTree(null,position,t.id)
  for(const b of $('techDetail').querySelectorAll('[data-prev]'))b.onclick=()=>techDetail(innovations[b.dataset.prev],position)
  if($('pinTech'))$('pinTech').onclick=()=>{
   w.pin=w.pin===t.id?null:t.id

@@ -144,29 +144,120 @@ function updateProjects(total){
   $('techBudget').textContent='Стоимость '+cash(t.price)+' · Баланс '+cash(s.cash)
  }
 }
-function projectTree(target=null,position=0){
+function projectTree(target=null,position=0,focus=null){
+ if(target!=null)return techDetail(innovations[target],position)
  const {total,ending,complete}=transformation(s)
- const owned=s.world.built
- const paths=innovations.map(t=>t.parents.map(id=>{
-  const p=innovations[id],x=50+p.k*100,y=39+p.row*110,u=50+t.k*100,v=39+t.row*110
-  const way=x===u?'V'+v:'V'+(y+63)+' H'+(x+Math.sign(u-x)*50)+' V'+(v-43)+' H'+u+' V'+v
-  return '<path d="M'+x+' '+y+way+'" stroke="'+traits[p.k][1]+'" opacity="'+(owned.includes(id)?1:.33)+'" '+(x===u?'':'stroke-dasharray="4 4"')+'/>'
- }).join('')).join('')
  show('Глобальные проекты',`<section id="techTree">
   <div class="projectHead"><b>Трансформация мира · ${total}%</b><span id="techCash"></span></div>
   <div class="worldBar"><i style="width:${total}%"></i></div>
   <button id="destiny">${complete?'Итог':ending?'Прогноз':'Цель'} · ${ending?destinies[ending][0]:'изменить мир на 100%'} ›</button>
-  <div id="treeScroll">
   <div class="treeLegend">${traits.map(([name,col],i)=>'<b style="color:'+col+'">'+(i===1?'Взаимод.':name)+'</b>').join('')}</div>
-  <div id="techMap"><svg viewBox="0 0 400 660" preserveAspectRatio="none" fill="none" stroke-width="2">${paths}</svg>
-  ${innovations.map(t=>`<button id="tech${t.id}" aria-label="${t.name}" style="--tone:${traits[t.k][1]};grid-area:${t.row+1}/${t.k+1}">
+  <div id="treeScroll"><div id="techMap">
+  <canvas id="starCloud" aria-hidden="true"></canvas><svg id="orbits" aria-hidden="true" fill="none"></svg>
+  ${innovations.map(t=>`<button id="tech${t.id}" aria-label="${t.name}" style="--tone:${traits[t.k][1]};--branch:${t.k+1};--level:${t.row+1};--arc:${[0,1,-.6,.35,-1,.15][t.row]};--delay:-${t.id*.63}s">
    <i><span>${projectSymbols[t.id]}</span></i><b>${s.world.pin===t.id?'✦ ':''}${projectNames[t.id]}</b><small></small></button>`).join('')}
-  </div></div></section>`)
+  </div></div>
+  <div id="techFocus" hidden><button id="clearTech" aria-label="Снять выделение">‹</button><button id="openTech"></button></div>
+  </section>`)
  $('destiny').onclick=complete?worldFinale:destinyGuide
- for(const t of innovations)$('tech'+t.id).onclick=()=>techDetail(t,$('treeScroll').scrollTop)
- $('treeScroll').scrollTop=position
+ const map=$('techMap'),scroll=$('treeScroll'),panel=$('techFocus')
+ let selectedTech=null
+ function select(id){
+  selectedTech=innovations[id]
+  panel.hidden=!selectedTech
+  map.classList.toggle('focused',!!selectedTech)
+  for(const t of innovations){
+   const el=$('tech'+t.id)
+   el.classList.toggle('chosen',id===t.id)
+   el.classList.toggle('needed',!!selectedTech?.parents.includes(t.id))
+   el.setAttribute('aria-pressed',String(t.id===id))
+  }
+  if(selectedTech){
+   const t=selectedTech
+   const needs=t.parents.map(i=>(s.world.built.includes(i)?'✓ ':'')+projectNames[i])
+   $('openTech').innerHTML='<strong>'+t.name+' ›</strong><small>'+(needs.length?'Нужны · '+needs.join(' + '):'Начальный проект · '+traits[t.k][0])+'</small>'
+   panel.style.setProperty('--tone',traits[t.k][1])
+   const ids=[id,...t.parents]
+   const boxes=ids.map(i=>$('tech'+i).getBoundingClientRect())
+   const top=Math.min(...boxes.map(b=>b.top)),bottom=Math.max(...boxes.map(b=>b.bottom))
+   const view=scroll.getBoundingClientRect()
+   if(bottom-top>view.height)$('tech'+id).scrollIntoView({block:'nearest'})
+   else if(top<view.top)scroll.scrollTop+=top-view.top-4
+   else if(bottom>view.bottom)scroll.scrollTop+=bottom-view.bottom+4
+  }
+  drawConstellation(map,selectedTech)
+ }
+ $('openTech').onclick=()=>techDetail(selectedTech,scroll.scrollTop)
+ $('clearTech').onclick=()=>select(null)
+ for(const t of innovations)$('tech'+t.id).onclick=()=>selectedTech===t?$('openTech').click():select(t.id)
+ map.onclick=e=>{if(e.target===map)select(null)}
  updateProjects(total)
- if(target!=null)techDetail(innovations[target],position)
+ select(focus)
+ if(focus==null)scroll.scrollTop=position
+ const resizeMap=new ResizeObserver(()=>{
+  if(!map.isConnected||!dialog.open){resizeMap.disconnect();return}
+  drawConstellation(map,selectedTech)
+ })
+ resizeMap.observe(map)
+}
+function drawConstellation(map,selectedTech){
+ const bounds=map.getBoundingClientRect()
+ if(!bounds.width)return
+ const wide=getComputedStyle(map).getPropertyValue('--wide').trim()==='1'
+ const cloud=$('starCloud')
+ const width=Math.round(bounds.width),height=Math.round(bounds.height)
+ if(cloud.width!==width||cloud.height!==height){
+  cloud.width=width;cloud.height=height
+  const ctx=cloud.getContext('2d')
+  ctx.drawImage($('bg'),0,0,width,height)
+  for(let i=1;i<=120;i++){
+   const x=width*(.5+.495*Math.sin(43*i)),y=height*(.5+.495*Math.sin(35*i*i))
+   const r=i%7===0?3.5:1
+   ctx.fillStyle='#d9faff';ctx.shadowColor='#68caff';ctx.shadowBlur=6
+   ctx.fillRect(x-.55,y-r,1.1,2*r);ctx.fillRect(x-r,y-.55,2*r,1.1)
+  }
+ }
+ const nodes=innovations.map(t=>{
+  const box=$('tech'+t.id).querySelector('i').getBoundingClientRect()
+  const x=box.x+box.width/2-bounds.x,y=box.y+box.height/2-bounds.y
+  return wide?[y,x]:[x,y]
+ })
+ const pt=(x,y)=>wide?y+' '+x:x+' '+y
+ const paths=[]
+ for(const t of innovations){
+  for(const id of t.parents){
+   const cross=innovations[id].k!==t.k,lit=selectedTech===t
+   if(cross&&!lit)continue
+   const [x,y]=nodes[id],[u,v]=nodes[t.id]
+   const side=Math.sign(u-x)||1
+   // Primary arcs stay inside a single branch. A selected dependency uses the gap between branches.
+   let d='M'+pt(x,y)
+   if(!cross){
+    const other=innovations[t.parents[1]]
+    const dir=other&&lit?Math.sign(t.k-other.k):t.row%2?1:-1
+    const bend=dir*(wide?12:Math.min(38,width*.092))
+    d+=' C'+pt(x+bend,y+(v-y)*.35)+' '+pt(u+bend,y+(v-y)*.65)+' '+pt(u,v)
+   }else if(wide){
+    const exit=y+width/12,entry=v-width/12
+    d+=' C'+pt(x,exit)+' '+pt(x+side*14,exit)+' '+pt(x+side*31,exit)
+    d+=' C'+pt(x+side*56,exit)+' '+pt(x+side*56,entry)+' '+pt(x+side*79,entry)
+    d+=' C'+pt(u,entry)+' '+pt(u-side*11,entry)+' '+pt(u-side*5,v)
+   }else{
+    const step=width/4
+    const lane=(innovations[id].k+(side>0?1:0))*step
+    const gap=46
+    const join=v-gap
+    d+=' C'+pt(lane,y)+' '+pt(lane,y+18)+' '+pt(lane,y+34)
+    d+=' L'+pt(lane,join-15)+' Q'+pt(lane,join)+' '+pt(lane+side*15,join)
+    d+=' C'+pt(u,join)+' '+pt(u-side*32,v)+' '+pt(u,v)
+   }
+   const color=traits[innovations[id].k][1],built=s.world.built.includes(id)
+   const alpha=lit ? 1 : selectedTech ? .12 : built ? .92 : .56
+   const route='<path d="'+d+'"'
+   paths.push('<g opacity="'+alpha+'" stroke="'+color+'">'+route+' stroke-width="'+(lit?7:4)+'" opacity=".12"/>'+route+' stroke-width="'+(lit?2.2:1.45)+'"/>'+(lit||built?route+' pathLength="100" class="orbitPulse" stroke="white" stroke-width="2.6" stroke-dasharray="3 97"/>':'')+'</g>')
+  }
+ }
+ $('orbits').innerHTML=paths.join('')
 }
 function destinyGuide(){
  const {scores,ending}=transformation(s)
@@ -192,7 +283,7 @@ function techDetail(t,position){
  <button id="deployTech"></button>
  ${own||w.ending?'':'<button id="pinTech">'+(w.pin===t.id?'Открепить':'✦ Закрепить на поле')+'</button>'}
  </section>`)
- $('backTree').onclick=()=>projectTree(null,position)
+ $('backTree').onclick=()=>projectTree(null,position,t.id)
  for(const b of $('techDetail').querySelectorAll('[data-prev]'))b.onclick=()=>techDetail(innovations[b.dataset.prev],position)
  if($('pinTech'))$('pinTech').onclick=()=>{
   w.pin=w.pin===t.id?null:t.id
