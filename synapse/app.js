@@ -20,6 +20,7 @@ if(lab&&!s.projects[0].purchases){
  const p=s.projects[0]
  p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
 }
+if(lab&&!s.world)s.world=newWorld()
 function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
@@ -322,6 +323,7 @@ function frame(now){
  if(film){filmFrame(now);requestAnimationFrame(frame);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
+  if(lab)s.world.seconds+=dt*scale
   const old=unlocked(s),discoveries=s.news?.length
   let changed=false
   simulation.flows.forEach((f,i)=>{
@@ -330,6 +332,7 @@ function frame(now){
    s.cash+=tick(p,cases[i],f,dt*scale)
    if(done!==p.done){
     changed=true
+    if(lab&&i===0)worldOutcome(s,f,p.done-done,p.hits-hits)
     if(p.hits===hits){
      flashError(i)
      if(task.surgery&&i===0&&!dialog.open&&!drag&&now>nextWarning){
@@ -343,7 +346,10 @@ function frame(now){
   if(changed){
    if(lab&&s.news.length>discoveries){
     refresh();say(traits[s.news[0]][0]+' · скорость +15%');chime()
-   }else stats()
+   }else{
+    if(lab){simulation=simulate(s);flow=simulation.flows[s.index]}
+    stats()
+   }
    save()
    if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }

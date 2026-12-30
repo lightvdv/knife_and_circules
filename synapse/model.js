@@ -32,7 +32,7 @@ const cases=lab?research:[
   ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
-function fresh(){return {...(lab?{xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.surgery?newSurgery():blank()),sound:true}}
+function fresh(){return {...(lab?{world:newWorld(),xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.surgery?newSurgery():blank()),sound:true}}
 function evaluate(task,project,edges=project.edges){
  if(task.paths||task.surgery)return labFlow(task,project,edges)
  const active=new Set([0])
@@ -65,9 +65,13 @@ function simulate(state,edges=state.projects[state.index].edges){
  const count=flows.filter(f=>f.running).length
  const factor=1+state.ram*.12
  for(const [i,f] of flows.entries()){
+  if(lab&&i===0){
+   f.reward=contract(state)
+   if(state.world.enabled&&f.running)f.skills.push(3)
+  }
   f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
-  f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
+  f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
  }
  return {flows,count,income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
@@ -84,7 +88,7 @@ function tick(project,task,flow,dt,random=Math.random){
   project.progress--;project.done++
   project.correct=random()*100<flow.accuracy
   if(project.correct){
-   project.hits++;pay+=task.price
+   project.hits++;pay+=flow.reward??task.price
   }
  }
  return pay

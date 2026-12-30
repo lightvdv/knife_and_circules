@@ -103,6 +103,8 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
+  $('earthBtn').classList.toggle('alert',s.world.policy==='pending'||s.world.review)
+  if(dialog.open&&$('earth'))updateEarth()
   if(task.surgery)updateOffer()
   $('auto').querySelector('small').textContent=task.surgery?surgeryPresets(project).filter(([,,edges])=>!missingNodes(project,edges).length).length+' из 5':'Собрать сеть'
   updatePathStatus()

@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
 const bundle=read('index.html')
-for(const f of ['surgery.js','lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
+for(const f of ['planet.js','world.js','surgery.js','lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
 function test(){
  const state=fresh()
  assert.equal(unlocked(state),2)
@@ -61,7 +61,7 @@ function test(){
  assert.equal(simulate(state).flows[0].speed,all.flows[0].speed)
  assert.ok(simulate({...state,ram:1}).income>simulate(state).income)
 }
-vm.runInNewContext(read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+test+')()',{assert,console})
+vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+test+')()',{assert,console})
 function testLab(){
  const state=fresh()
  assert.equal(state.stage,2)
@@ -103,7 +103,7 @@ function testLab(){
  researchHits(state,0,surgeryFlow(p,['01','16']),skillGoal)
  assert.ok(labStatus(state).fear>5)
 }
-vm.runInNewContext(read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testLabRewire(){
  const state=fresh()
  for(const [index,task] of cases.entries()){
@@ -131,7 +131,7 @@ function testLabRewire(){
   }
  }
 }
-vm.runInNewContext(read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLabRewire+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLabRewire+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testSurgery(){
  const state=fresh(),p=state.projects[0],flow=()=>simulate(state).flows[0]
  const wire=(a,b)=>setLabEdges(state,labWire(surgery,p.edges,a,b))
@@ -214,4 +214,49 @@ function testSurgery(){
  assert.equal(flow().accuracy,safe.accuracy)
  assert.ok(!p.edges.includes('16'))
 }
-vm.runInNewContext(read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testSurgery+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testSurgery+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+function testWorld(){
+ const state=fresh(),w=state.world
+ setLabEdges(state,surgery.auto)
+ const run=()=>simulate(state).flows[0]
+ assert.equal(run().reward,18)
+ assert.deepEqual(run().skills,[1])
+ w.enabled=true
+ assert.deepEqual(run().skills,[1,3])
+ researchHits(state,0,run(),20)
+ assert.deepEqual(state.xp,[0,10,0,10])
+ worldOutcome(state,run(),20,20)
+ assert.equal(w.sites,2)
+ assert.equal(w.lives,20)
+ const linked=run()
+ assert.equal(linked.reward,20)
+ assert.equal(linked.income,498)
+ assert.equal(tick(newSurgery(),surgery,linked,2,()=>0),20)
+ w.enabled=false
+ assert.equal(run().reward,18)
+ w.enabled=true
+ worldOutcome(state,run(),20,0)
+ assert.ok(w.review&&run().reward<linked.reward)
+ const sites=w.sites
+ worldOutcome(state,run(),15,15)
+ assert.ok(w.review&&sites===w.sites)
+ state.projects[0].purchases=[4,6]
+ setLabEdges(state,['01','12','24','46'])
+ worldOutcome(state,run(),10,10)
+ assert.ok(!w.review)
+ worldOutcome(state,run(),40,40)
+ assert.equal(w.policy,'pending')
+ resolvePolicy(state,true)
+ assert.equal(w.policy,'pending')
+ state.cash=500
+ resolvePolicy(state,true);resolvePolicy(state,true)
+ assert.equal(state.cash,200)
+ assert.equal(w.policy,'training')
+ for(const [xp,name,limit] of scales){
+  state.xp[3]=xp
+  assert.equal(reach(state).name,name)
+  assert.equal(reach(state).limit,limit)
+ }
+ assert.equal(fresh().world.sites,1)
+}
+vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testWorld+')()',{assert,location:{search:'?lab=1'},URLSearchParams})

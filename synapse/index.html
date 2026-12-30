@@ -218,11 +218,53 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 #nodes .unpaid .rank{top:auto;bottom:-4px;white-space:nowrap;background:#302514;color:#ffda84;border:1px solid #946c32;font-size:11px;line-height:15px;padding:0 5px}
 #nodes .unpaid .name{color:#d0d9ee}
 #purchase:enabled{background:linear-gradient(110deg,#9fffd5,#65dcff);color:#0c2332;font-weight:750}
+#earthBtn{margin-top:auto;flex:none;background:radial-gradient(circle,#235597,#0d1936);color:#8eefff;border-radius:0;padding:0;display:grid;place-items:center;position:relative}
+#earthBtn svg{width:25px;stroke:currentColor;fill:none;stroke-width:1.5}
+#earthBtn.alert:after{content:'';position:absolute;background:#ffb678;border-radius:50%;width:8px;height:8px;right:6px;top:5px}
+dialog:has(#earth){padding:0;width:min(100vw,1000px);max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:#070f22}
+dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485px));z-index:4;background:#162749db}
+#contents:has(#earth) h2{display:none}
+#earth{background:radial-gradient(ellipse at 50% 20%,#112a4d,transparent 65%);min-height:100dvh}
+.orbitView{position:relative;height:clamp(250px,43dvh,510px);display:grid;place-items:center}
+#planet{position:absolute;width:100%;height:100%;object-fit:contain;touch-action:none}
+.epoch,.reach{position:absolute;left:6%;text-shadow:0 2px 4px #021129;pointer-events:none}
+.epoch{top:16px;letter-spacing:2px}.epoch small{letter-spacing:0}
+.reach{bottom:0;width:88%;background:linear-gradient(transparent,#081328ed);padding:8px 0}
+.reach b{font-size:19px}.reach small:first-child{color:#7ed7ff;letter-spacing:1.6px}
+.reach .track{background:#203450;height:4px}.reach i{transform:none;background:linear-gradient(90deg,#648fff,#60fde3)}
+.earthInfo{padding:14px 6% 25px}
+.metrics{display:flex;justify-content:space-between;color:#9db9dd;font-size:12px;gap:8px}
+.metrics b{display:block;color:#eff8ff;font-size:20px;margin-top:3px}
+#opinion,#rate{font-size:14px;margin:9px 0;color:#a7e5ff}
+#rate{color:#ffe3a0}
+#earth p{font-size:13px;margin:7px 0}
+#contents #earth button{text-align:center}
+#contents #coordinate{background:#8ae9ff;color:#062449}
+#contents #coordinate.current{background:#123747;color:#92ffdd;border:1px solid #2b776c}
+#decision,#dispatch p{border-left:2px solid #5085bb;background:#0e1e37;padding:9px 12px}
+#decision{border-color:#ffb774}
+#earth summary{padding:12px 0;color:#90cfff;cursor:pointer;font-size:14px}
+#profile .trait small{font-weight:400}
+@media(orientation:landscape) and (max-height:600px),(min-width:760px){
+ #earth{display:grid;grid-template-columns:47% 53%}
+ .orbitView{position:sticky;top:0;height:100dvh}
+ .earthInfo{padding:52px 6% 20px}
+ .reach{bottom:10px}
+}
+@media(max-height:440px) and (orientation:landscape){
+ .lab #shortcuts button{min-height:clamp(28px,calc((100dvh - 194px)/6),40px);--size:24px}
+ #earthBtn{min-height:32px}
+}
+
+#profile .trait svg{width:18px;vertical-align:middle;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1.25fr}
+.metrics div{display:flex;flex-direction:column;justify-content:space-between}
+.metrics b{white-space:nowrap;font-size:clamp(15px,4.8vw,20px)}
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.13.1</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.14.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -407,6 +449,185 @@ function computerArt(){
  </svg>`
 }
 
+// Land mask from Natural Earth, public domain, ne_110m_land. One bit per degree.
+const landMask='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//gAAD//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//////Hf///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/////////////AAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAAAAB/////////////wAAAAX/8AAP8AAAAAAfwAAAAAAAAAAAAAAAAAAAAAAAAAOB////g////////AAAAD//wAAAAAAAAAAH/gAAAAAAAAAAAAAAAAAAAAAAAeP3vv/7////////+AAAAB//AAAAAAAAAAAAf8AAAAAAAAAAAAAAAAAAAAAA8+AL4f/g////////+AAAAAfvgAAAAAAAAAAAF+AAAAAAAAAAAAAAAAAAAAAH/3R////gP////////AAAAAHAAAAAAAf4AAAHP//AAAA8AAAAAAAAAAAAAAACP/5///8AAAf/////+AAAAAAAAAAAAf+AAAH////gAAD//gAAAAAAAAAAAAAf4+AN//+AAAP/////+AAAAAAAAAAAAeAAAAP///4AAAA/nAAAAAAAAAAAAAAf/B8///3wAAH/////8AAAAAAAAAAAB4AEAP//////H4AfAAAAAAAAAAAAAAA//+5/9//4AAD/////wAAAAAAAAAAAHwAHt////////8Af/AAAAA4AABgAAAA///8f8///AAD/////wAAAAAAAiAAAHwA//////////8///gQAADwAA//+gAOYf//1+///+AB/////4AAAAAAH/wAAB8A/v/////////////8AIDAAD///+P/////v/j///AB////+AAAAAAAf//gAAA+/////////////////P+4Af//////////H/z4f/AAf///4AAAAAAD///4eB//////////////////////AH/////////////45/wA///8AAAAAAAP////e///////////////////////4f/////////////gD/+A///wAycAAAAf//////////////////////////////////////////7g/+4Af//AB/+AAAA/+f+f///////////////////////jwf/////////////9//oAf/wAA/8AAAD/8//////////////////////////APH////////////PcB/wAP/gAAfgAAAP/3/////////////////////////+ACP////////////A///gAD/AAAAAAAB//H//////////////////////////AAf///////////wAG/5AAD/AAAAAAAD//H/////////////////////////gAA////////////wAA/4QAB+AAAAAAAB//n//////////////////////D/+AAAb/zwn///////wAA/44AAAAAAAAAAB//D//////////////////////D6IAAAAv4AA///////4AB//8AAAAAAAAA4B5/B///////////////////4AYPgAAAAAH8AAD///////AAf/8AAAAAAAAA+AP+H///////////////////gAA/wAAAAAfQAAB///////wAf/+AAAAAAAAB8AO8H///////////////////AAB/wAAAAD8AAAA////////x///gAAAAAAAD8AP4H//////////////////+AAB/AAAAAGAAAAD////////z///4AAAAAAAH/AP////////////////////+yAB/gAAAAAAAAADP///////x///+AAAAAAAPfj//////////////////////+AB+AAAAAAAAAABv///////5///+AAAAAAAPfz///////////////////////AA4AAAAAAAAAAAD///////////+AAAAAAAM/////////////////////////AA4AAAAAAAAAAAH///////////MAAAAAAAA////////////////////////7AAAAAAAAAAAAAAH//////////+fgAAAAAAAj///////////////////////7AAAAAAAAAAAAAAA//////////w/wAAAAAAAf///////////////////////+gAAAAAAAAAAAAAAf/////////x/wAAAAAAAf///////////////////////yAAAAAAAAAAAAAAAf/////////9DgAAAAAAAD///////////////////////nAAAAAAAAAAAAAAAP//////////gAAAAAAAAD/////P////////////////+GAAAAAAAAAAAAAAAP/////////4AAAAAAAAAD/////Hf///////////////8HQAAAAAAAAAAAAAAf////////5gAAAAAAAAP//3z/+AH///////////////8PwAAAAAAAAAAAAAAf////////wAAAAAAAAAH/4P5/8HB//////////////+wfgAAAAAAAAAAAAAAf////////4AAAAAAAAAP/8M+f//n//////////////8AdAAAAAAAAAAAAAAAf////////gAAAAAAAAAH/gMP//////////////////8AcAAAAAAAAAAAAAAAP///////8AAAAAAAAAAP/AMH/P///////////////fwAMAAAAAAAAAAAAAAAP///////8AAAAAAAAAAP/gI/Pv//////////////+T4AYAAAAAAAAAAAAAAAH///////4AAAAAAAAAAH/A3+Hn///////////////78C4AAAAAAAAAAAAAAAD///////4AAAAAAAAAAH8//MHH///////////////48D4AAAAAAAAAAAAAAAB///////4AAAAAAAAAAB//+AB4P//////////////A8/4AAAAAAAAAAAAAAAB///////wAAAAAAAAAAB//+AAgP//////////////g7/gAAAAAAAAAAAAAAAAf//////AAAAAAAAAAAH///AAAB//////////////gH8AAAAAAAAAAAAAAAAAP/////8AAAAAAAAAAAP///8PAD//////////////wHwAAAAAAAAAAAAAAAAAH/////4AAAAAAAAAAAP///+f/7//////////////wDAAAAAAAAAAAAAAAAAAH/////4AAAAAAAAAAAP/////////////////////wAAAAAAAAAAAAAAAAAAAD////i8AAAAAAAAAAAf/////////////////////4AAAAAAAAAAAAAAAAAAAB///gAcAAAAAAAAAAB//////////v///////////wAAAAAAAAAAAAAAAAAAAD//+AAcgAAAAAAAAAD//////////3///////////gAAAAAAAAAAAAAAAAAAAA7/+AAdwAAAAAAAAAH///////+//9///////////AAAAAAAAAAAAAAAAAAAAAf/+AANgAAAAAAAAAH///////+//8f//////////QAAAAAAAAAAAAAAAAAAAAc/+AABgAAAAAAAAAP///////+f//4Af///////+wAAAAAAAAAAAAAAAAAAAAGf+AAcgAAAAAAAAAf////////P//+Af///////8wAAAAAAAAAAAAIAAAAAAAGf+AB/gAAAAAAAAAf////////n///AH///////wwAAAAAAAAAAAAPAAAAAAAAP+A9H4AAAAAAAAA/////////3///AD///v//8AgAAAAAAAAAAAABgAAAAAAAP+B8B8AAAAAAAAA/////////n//+AD//8P/+YAAAAAAAAAAAAAABwAAAAAAAP/B4A/4AAAAAAAAf////////z//8AA//wH/88AAAAAAAAAAAAAAAgAAAAAAAD//4B3/gAAAAAAAf////////x//8AAf/AD/+4A4AAAAAAAAAAAAAAAAAAAAAB//wAwjgAAAAAAAf////////5//4AAf/AD/+AA4AAAAAAAAAAAAAAAAAAAAAAP/0AAAAAAAAAAAf////////4//gAAf+AD//gB4AAAAAAAAAAAAAAAAAAAAAADP/gAAAAAAAAAAf////////8/+AAAf4ADf/gBwAAAAAAAAAAAAAAAAAAAAAAAH/gAAAAAAAAAA///////////wAAAP4AAf/gA4AAAAAAAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAf//////////gAAAP4AAP/wA8AAAAAAAAAAAAAAAAAAAAAAAAPgAoAAAAAAAAf/////////8MAAAPwAAP/wAzAAAAAAAAAAAAAAAAAAAAAAAAHgH8AAAAAAAAf/////////x8AAAHwAAMfwBfAAAAAAAAAAAAAAAAAAAAAAAADgP//AAAAAAAH//////////8AAADwAAMfADfAAAAAAAAAAAAAAAAAAAAAAAAD/f//AAAAAAAH//////////4AAAD4AAMOAGNgAAAAAAAAAAAAAAAAAAAAAAAA////gAAAAAAD//////////4AAAD8AAOEAEPgAAAAAAAAAAAAAAAAAAAAAAAAN///wAAAAAAB//////////wAAABcAAOAAAfgAAAAAAAAAAAAAAAAAAAAAAAAA///6AAAAAAA//////////wAAAAcAAHgAMPgAAAAAAAAAAAAAAAAAAAAAAAAA////wAAAAAAP/x///////gAAAAIABzgAfBAAAAAAAAAAAAAAAAAAAAAAAAAA////4AAAAAAPuB///////AAAAAAAB7wA+AAAAAAAAAAAAAAAAAAAAAAAAAAA////4AAAAAAAAAP/////+AAAAAAAA/wD8AAAAAAAAAAAAAAAAAAAAAAAAAAB////4AAAAAAAAAH/////+AAAAAAAAfwX+AQAAAAAAAAAAAAAAAAAAAAAAAAB////+AAAAAAAAAH/////4AAAAAAAAP4f8xYAAAAAAAAAAAAAAAAAAAAAAAAH////8AAAAAAAAAH/////wAAAAAAAAHw//+YAAAAAAAAAAAAAAAAAAAAAAAAH/////wAAAAAAAAP/////gAAAAAAAADwf98bwAAAAAAAAAAAAAAAAAAAAAAAH/////8AAAAAAAAP/////AAAAAAAAAD4f58D5gAAAAAAAAAAAAAAAAAAAAAAH//////4AAAAAAAH////+AAAAAAAAAD8P7wN78AwAAAAAAAAAAAAAAAAAAAAH//////8AAAAAAAB////+AAAAAAAAAA+H55+//gcAAAAAAAAAAAAAAAAAAAAP//////+AAAAAAAB////8AAAAAAAAAA8Ap8A3/wcAAAAAAAAAAAAAAAAAAAAH///////gAAAAAAB////4AAAAAAAAAAfABsAJ/zzAAAAAAAAAAAAAAAAAAAAP///////wAAAAAAA////8AAAAAAAAAAH+AAAI//hgAAAAAAAAAAAAAAAAAAAD///////wAAAAAAA////8AAAAAAAAAAD/gAAA/8A4AAAAAAAAAAAAAAAAAAAD///////gAAAAAAA////8AAAAAAAAAAAP37wB/OAGAAAAAAAAAAAAAAAAAAAB///////gAAAAAAA////8AAAAAAAAAAAAPnAAGHgHAAAAAAAAAAAAAAAAAAAB///////AAAAAAAAf///+AAAAAAAAAAAAAmAACHgBgAAAAAAAAAAAAAAAAAAA//////+AAAAAAAAf///+AAAAAAAAAAAAAAB+HAAAAAAAAAAAAAAAAAAAAAAA//////+AAAAAAAAf///+AwAAAAAAAAAAAAD+HAAAAAAAAAAAAAAAAAAAAAAAf/////8AAAAAAAA////+B4AAAAAAAAAAAA3+HAAAAAAAAAAAAAAAAAAAAAAAf/////8AAAAAAAA////+B4AAAAAAAAAAAB/8HwAADAAAAAAAAAAAAAAAAAAAP/////8AAAAAAAB////+H4AAAAAAAAAAAD//HwAADAAgAAAAAAAAAAAAAAAAD/////4AAAAAAAB////+P4AAAAAAAAAAAH//nwAABADAAAAAAAAAAAAAAAAAA/////4AAAAAAAB////4fwAAAAAAAAAAAP///4AAAAGAAAAAAAAAAAAAAAAAAf////4AAAAAAAB////gPwAAAAAAAAAAAf///4AAAAGAAAAAAAAAAAAAAAAAAf////4AAAAAAAA////APwAAAAAAAAAAB////+AAAAAAAAAAAAAAAAAAAAAAAf////wAAAAAAAAf//+AfgAAAAAAAAAAP////+AAMAAAAAAAAAAAAAAAAAAAAf////wAAAAAAAAf///AfAAAAAAAAAAA//////AAOAAAAAAAAAAAAAAAAAAAAf////gAAAAAAAAP///AfAAAAAAAAAAB//////gADAAAAAAAAAAAAAAAAAAAAf///8AAAAAAAAAP///AfAAAAAAAAAAB//////gAAAAAAAAAAAAAAAAAAAAAAf///wAAAAAAAAAP///AfAAAAAAAAAAB//////4AAAAAAAAAAAAAAAAAAAAAAf///AAAAAAAAAAP//8AOAAAAAAAAAAB//////4AAAAAAAAAAAAAAAAAAAAAAf///AAAAAAAAAAP//4AAAAAAAAAAAAB//////8AAAAAAAAAAAAAAAAAAAAAAf///AAAAAAAAAAH//4AAAAAAAAAAAAA//////8AAAAAAAAAAAAAAAAAAAAAA////AAAAAAAAAAD//4AAAAAAAAAAAAA//////8AAAAAAAAAAAAAAAAAAAAAA///+AAAAAAAAAAB//wAAAAAAAAAAAAAf/////8AAAAAAAAAAAAAAAAAAAAAA///8AAAAAAAAAAB//gAAAAAAAAAAAAA//////8AAAAAAAAAAAAAAAAAAAAAA///4AAAAAAAAAAA//gAAAAAAAAAAAAAf/////4AAAAAAAAAAAAAAAAAAAAAA///wAAAAAAAAAAB/+AAAAAAAAAAAAAAf/w///4AAAAAAAAAAAAAAAAAAAAAA///wAAAAAAAAAAA/8AAAAAAAAAAAAAAf+AP//wAAAAAAAAAAAAAAAAAAAAAA///gAAAAAAAAAAA8AAAAAAAAAAAAAAAfIAH//wAADAAAAAAAAAAAAAAAAAAB//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAD//gAABgAAAAAAAAAAAAAAAAAB//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/gAABwAAAAAAAAAAAAAAAAAD//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/AAAA+AAAAAAAAAAAAAAAAAD//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAA+AAAAAAAAAAAAAAAAAD/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAB8AAAAAAAAAAAAAAAAAD/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2AAADYAAAAAAAAAAAAAAAAAH/sAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+AAAH4AAAAAAAAAAAAAAAAAH/4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeAAAHAAAAAAAAAAAAAAAAAAH/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAA/AAAAAAAAAAAAAAAAAAH/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAAAH/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AAAAAAAAAAAAAAAAAAP+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAP/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/gAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP+AAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8D4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH8BgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAAAAAB4AAAAAAA4BAAAEAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAP8AAAAGAD//8f///wAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAH//34AP//////////4AAAAAAAAAAAAAAAAAAAAAAAT4AAAAAAAAAAAAAAAGD////8A/////////////AAAAAAAAAAAAAAAAAAAAAA/8AAAAAAAAAAAQRwA//////8f/////////////8AAAAAAAAAAAAAAAAAAAAA/+AAAAAAAABAH//////////8f///////////////gAAAAAAAAAAAAAB9AAAP/+AAAAAAAA/////////////5////////////////8AAAAAAAAAAAAAD/AgAH/+AAAAAAAH//////////////////////////////8AAAAAAAAAD3wgD///////AAAAAAAf//////////////////////////////wAAAAAAAB/////H//////+AAAAAAAf//////////////////////////////AAAAAAAH/////////////wAAAAAAP//////////////////////////////4AAAAAGAf////////////8AAAAAAf///////////////////////////////wAAAAAH/////////////+AAAAQAP////////////////////////////////4AAAAD3/////////////8AAAD+A/////////////////////////////////+AAAAB4/////////////wADAP+A/////////////////////////////////wAAAAAAAP////////////h/h/+Af///////////////////////////////+AAAAAAB///////////////5AH9//////////////////////////////////AAAAAAAP////////////////////////////////////////////////////8AAACAAP/////////////////////////////////////////////////////wA//8AB///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////'
+function initPlanet(canvas){
+ const c=canvas.getContext('2d'),rad=Math.PI/180,land=atob(landMask)
+ const vectors=[],ports=[[13,52],[2,49],[21,52],[12,42],[-3,40],[29,41],[31,30],[37,56],[55,25],[77,28],[37,-1],[103,1],[121,31],[139,36],[18,-34],[151,-34],[-74,41],[-47,-23],[-99,19],[-118,34],[-70,-33],[-79,44]]
+ const vector=(lon,lat)=>[Math.cos(lat*rad)*Math.sin(lon*rad),Math.sin(lat*rad),Math.cos(lat*rad)*Math.cos(lon*rad)]
+ for(let y=0;y<180;y++)for(let x=0;x<360;x++){
+  if(land[y*45+(x>>3)].charCodeAt(0)&(128>>(x%8)))vectors.push(vector(x-180,90-y))
+ }
+ const cities=ports.map(([x,y])=>vector(x,y))
+ let angle=-.2,hold=null,last=0
+ canvas.onpointerdown=e=>{hold=e.clientX;canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointermove=e=>{if(hold!==null){angle+=(e.clientX-hold)*.012;hold=e.clientX}}
+ canvas.onlostpointercapture=()=>hold=null
+ function render(time){
+  if(!dialog.open||!canvas.isConnected)return
+  requestAnimationFrame(render)
+  if(time-last<48)return
+  if(hold===null)angle+=Math.min(70,time-last)*.000045
+  last=time
+  const cs=Math.cos(angle),sn=Math.sin(angle),r=290
+  c.clearRect(0,0,800,760)
+  c.save();c.translate(400,362)
+  const arc=(x,y,r,color)=>{
+   c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()
+  }
+  for(let k=0;k<220;k++)arc(Math.sin(k*23)*405,Math.sin(k*k*13)*400,k%3*.65+.55,'#bde5ff77')
+  c.strokeStyle='#568acc55';c.lineWidth=1.5
+  c.beginPath();c.ellipse(0,0,r+61,r-49,-.45,0,Math.PI*2);c.stroke()
+  c.shadowColor='#369aff';c.shadowBlur=56
+  arc(0,0,r+3,'#69ddff');c.shadowBlur=0
+  const ocean=c.createRadialGradient(-112,-145,16,0,0,r)
+  for(const [k,v] of [[0,'#185478'],[.64,'#0b294d'],[.95,'#06122d'],[1,'#166ca3']])ocean.addColorStop(k,v)
+  arc(0,0,r,ocean)
+  const project=([x,y,z])=>{
+   const depth=z*cs-x*sn
+   return [(x*cs+z*sn)*r,(depth*.42-y*.9075)*r,depth*.9075+y*.42]
+  }
+  c.fillStyle='#8bccff33'
+  for(let y=-75;y<=75;y+=3)for(let x=-180;x<180;x+=3){
+   if(x%15&&y%15)continue
+   const [a,b,d]=project(vector(x,y));if(d>0)c.fillRect(a,b,1.9,1.9)
+  }
+  const colors=['#3582a8','#44a4bb','#5fbfcb','#82ddd9']
+  for(const v of vectors){
+   const [a,b,d]=project(v)
+   if(d<=0)continue
+   c.fillStyle=colors[Math.floor((1-b/r)*1.92)]
+   const size=1.35+d*1.65
+   c.fillRect(a,b,size,size)
+  }
+  const count=s.world.enabled?s.world.sites:1
+  const points=cities.map(project).slice(0,Math.min(count,cities.length)).filter(p=>p[2]>.04)
+  const t=time/1000
+  for(let i=1;i<points.length;i++){
+   const [x,y]=points[i-1],[u,v]=points[i],mx=(x+u)*.47,my=(y+v)*.5-Math.hypot(x-u,y-v)*.28
+   c.strokeStyle='#83fff5aa';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,u,v);c.stroke()
+   const q=(t*.48+i*.27)%1,p=1-q
+   arc(x*p*p+2*mx*p*q+u*q*q,y*p*p+2*my*p*q+v*q*q,3.5,'white')
+  }
+  for(const [x,y] of points){
+   arc(x,y,17+Math.sin(t*3)*6,'#7dfff044')
+   c.shadowColor='#65ffdb';c.shadowBlur=20;arc(x,y,7,'#67ffe1');c.shadowBlur=0;arc(x,y,3.5,'white')
+  }
+  c.restore()
+ }
+ requestAnimationFrame(render)
+}
+
+// One calendar day per five seconds of active laboratory time.
+const scales=[
+ [0,'Лаборатория',1],[10,'Больница',3],[50,'Город',12],[200,'Страна',60],
+ [500,'Планета',500],[2000,'Солнечная система',500],[5000,'Межзвёздная сеть',500]
+]
+const traitRoles=['Ищет закономерности и учится на результатах','Помогает людям принимать решения','Самостоятельно выполняет работу','Распределяет работу между людьми и машинами']
+function newWorld(){
+ return {seconds:0,enabled:false,sites:1,growth:0,lives:0,robotCases:0,reputation:0,review:false,recovery:0,events:[],policy:null}
+}
+function reach(state){
+ const level=scales.filter(([xp])=>state.xp[3]>=xp).length-1
+ return {level,name:scales[level][1],limit:scales[level][2],next:scales[level+1]}
+}
+function worldDate(w){
+ return new Date(Date.UTC(2030,0,1+Math.floor(w.seconds/5))).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+}
+function bulletin(w,message){
+ w.events.unshift([worldDate(w),message])
+ w.events.length=Math.min(5,w.events.length)
+}
+function contract(state){
+ const w=state.world
+ if(!w.enabled)return surgery.price
+ const {trust,fear}=labStatus(state)
+ const premium=Math.round(Math.log2(w.sites)*2)
+ return Math.max(9,surgery.price+premium+Math.trunc((trust-fear-25)/10)-(w.review?4:0))
+}
+function worldOutcome(state,f,total,success){
+ const w=state.world
+ w.lives+=success
+ if(f.robot&&!f.doctor)w.robotCases+=success
+ if(w.lives===success&&success)bulletin(w,'Первая успешная операция. Врачи следят за результатами ИИ.')
+ if(!w.enabled)return
+ const failures=total-success
+ w.reputation=Math.max(-25,Math.min(25,w.reputation+.2*success-.8*failures))
+ if(!w.review&&w.reputation<=-6){
+  w.review=true;w.recovery=0
+  bulletin(w,'Из-за ошибок клиники остановили подключение. Оплата снижена на $4.')
+ }
+ if(w.review){
+  w.recovery=f.accuracy>=90?w.recovery+success:0
+  if(w.recovery<10)return
+  w.review=false;w.reputation=0
+  bulletin(w,'Проверка пройдена. Клиники снова принимают пациентов.')
+ }
+ if(!w.policy&&w.robotCases>=50){
+  w.policy='pending'
+  bulletin(w,'Хирурги просят поддержки после внедрения роботов. Выберите решение.')
+ }
+ const {trust,fear}=labStatus(state),{limit}=reach(state)
+ if(w.sites>=limit||f.accuracy<80)return
+ w.growth+=success*Math.max(.2,1+(trust-fear-25)/80)*(f.accuracy/100)
+ const cost=6+Math.sqrt(w.sites)*2
+ if(w.growth>=cost){
+  w.growth-=cost
+  w.sites+=Math.min(limit-w.sites,Math.ceil(w.sites/12))
+  if(w.sites===2||w.sites===limit)bulletin(w,'Клиник в единой очереди пациентов — '+w.sites+'.')
+ }
+}
+function resolvePolicy(state,retrain){
+ const w=state.world
+ if(w.policy!=='pending'||(retrain&&state.cash<300))return
+ if(retrain)state.cash-=300
+ w.policy=retrain?'training':'automation'
+ bulletin(w,retrain?'Клиники переобучают хирургов. Доверие +8.':'Роботы заменяют персонал. Страх +10.')
+}
+function earthScreen(){
+ show('Земля',`<section id="earth"><div class="orbitView"><canvas id="planet" width="800" height="760" aria-label="Земля и сеть клиник"></canvas>
+ <div class="epoch"><b>ЗЕМЛЯ</b><small id="date"></small></div>
+ <div class="reach"><small>КООРДИНАЦИЯ</small><b id="scope"></b><small id="threshold"></small><div class="track"><i id="scopeBar"></i></div></div></div>
+ <div class="earthInfo"><div class="metrics"><div>Клиники<b id="sites"></b></div><div>Спасено жизней<b id="lives"></b></div><div>Потеряно рабочих мест<b id="jobs"></b></div></div>
+ <div id="opinion"></div><div id="rate"></div>
+ <button id="coordinate"></button><p id="advice"></p>
+ <div id="decision" hidden><strong>Хирурги теряют работу</strong><button id="train">Переобучить · $300 · доверие +8</button><button id="replace">Продолжить замену · страх +10</button></div>
+ <div id="dispatch"></div>
+ <details><summary>Как работает координация</summary><p>Точки на Земле обозначают регионы, линии — связи между ними. Проведите пальцем по глобусу, чтобы его повернуть.</p><p>Автономность отвечает за саму операцию. Координация направляет пациентов туда, где свободен врач или робот. На стенде опыт делится между активными навыками. Координацию также развивают склад, энергосеть и группы дронов.</p>
+ <p>Каждое удвоение числа клиник добавляет около $2 за операцию. Рост доверия повышает оплату, страх её снижает. Частые ошибки вызывают проверку. Один день проходит за 5 игровых секунд.</p>
+ ${scales.map(([xp,label,cap],i)=>'<small>'+xp+' · '+label+' · '+(i>4?'будущий этап':'до '+cap+' клиник')+'</small>').join('')}</details>
+ <button id="toLab">← К хирургии</button><small>${$('version').textContent}</small></div></section>`)
+ $('coordinate').onclick=()=>{
+  s.world.enabled=!s.world.enabled
+  refresh();save();updateEarth()
+ }
+ for(const id of ['train','replace'])$(id).onclick=()=>{resolvePolicy(s,id==='train');refresh();save();updateEarth()}
+ $('toLab').onclick=()=>openTask(0)
+ initPlanet($('planet'))
+ updateEarth()
+}
+function updateEarth(){
+ const w=s.world,f=simulation.flows[0],{trust,fear}=labStatus(s),{name,limit,next,level}=reach(s)
+ const put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
+ put('date',worldDate(w))
+ put('scope',name)
+ put('threshold',next?Math.floor(s.xp[3])+' / '+next[0]+' · далее '+next[1]:'Высший уровень')
+ $('scopeBar').style.width=(next?Math.min(100,s.xp[3]*100/next[0]):100)+'%'
+ put('sites',(w.enabled?w.sites:1)+' / '+limit)
+ put('lives',w.lives.toLocaleString('ru-RU'))
+ put('jobs',Math.floor(w.robotCases/(w.policy==='training'?50:10)))
+ put('opinion','Доверие '+trust+'%   ·   Страх '+fear+'%')
+ put('rate','За операцию '+cash(contract(s))+'   ·   Хирургия '+compact(f.income)+'/мин')
+ put('coordinate',w.enabled?'✓ Координация включена · Отключить':'Включить координацию клиник')
+ $('coordinate').classList.toggle('current',w.enabled)
+ $('coordinate').setAttribute('aria-pressed',w.enabled)
+ put('advice',!f.running?'Сначала запустите сеть «Удалить опухоль».':!w.enabled?'Сейчас работает одна больница. Объедините клиники, чтобы распределять пациентов и получать надбавку.':w.review?'Проверка · '+w.recovery+'/10 успешных операций при точности от 90%.':!s.benches.includes(0)?'Для опыта назначьте хирургии стенд в «✦ ИИ».':f.accuracy<80?'Для новых клиник нужна точность от 80%.':w.sites===limit?(level>=4?'Все клиники подключены.':'Развивайте координацию на стенде, чтобы расширить сеть.'):'ИИ распределяет пациентов. Успешные операции привлекают новые клиники.')
+ $('decision').hidden=w.policy!=='pending'
+ $('train').disabled=s.cash<300
+ const news=w.events.slice(0,3).map(([date,t])=>'<p><small>'+date+'</small>'+t+'</p>').join('')
+ if($('dispatch').innerHTML!==news)$('dispatch').innerHTML=news
+}
+
 // A surgical simulation. All nodes are visible. Optional nodes are bought once per run.
 const surgery={
  surgery:true,title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
@@ -559,18 +780,19 @@ function surgeryLayout(wide){
 // Stage two shares the editor but has its own portfolio and research ledger.
 const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
 const skillGoal=500
+const traitIcons=['M12 2v20M12 5C7 0 3 6 5 9C0 11 3 18 6 18Q8 23 12 19M12 5C17 0 21 6 19 9C24 11 21 18 18 18Q16 23 12 19M5 9l3 2m11-2-3 2','M3 19v-2q0-5 5-5t5 5v2M5 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 1 0 5m0 2q6-1 6 5v1','M4 7h16v13H4zM12 7V3h3M8 11v3m8-3v3m-7 3h6','M10 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M11 7L6 16m1 2h10m1-2L13 7']
 const traits=[
  ['Интеллект','#c8a0ff','ИИ предложил новый алгоритм обучения.'],
  ['Взаимодействие','#62edcb','Врачи и инженеры пригласили ИИ в свои команды.'],
  ['Автономность','#ffb779','Самостоятельные решения ИИ вызвали общественные споры.'],
- ['Управление','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
+ ['Координация','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
 ]
 const otherProjects=[
- ['Умный склад','Камера склада','Найти груз','Изучить спрос','Вести погрузчик','Проверить груз',0,3,16],
+ ['Умный склад','Камера склада','Найти груз','Изучить спрос','Связать склады','Проверить груз',0,3,16],
  ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
  ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
- ['Энергосеть','Показания сети','Найти пик','Управлять сетью','Изучить пики','Сверить баланс',3,0,24],
- ['Робототехника','Камера дрона','Найти путь','Вести группу','Лететь самому','Проверить цель',3,2,25]
+ ['Энергосеть','Показания сети','Найти пик','Делить нагрузку','Изучить пики','Сверить баланс',3,0,24],
+ ['Робототехника','Камера дрона','Найти путь','Собрать рой','Лететь самому','Проверить цель',3,2,25]
 ].map(([title,source,start,a,b,end,x,y,price])=>({
  title,source,price,need:0,paths:[x,y],
  ops:[[start,6],[a,[7,8,3,5][x]],[end,2],[b,[7,8,3,5][y]]],
@@ -621,12 +843,13 @@ function researchHits(state,index,f,hits){
 }
 function labStatus(state){
  const [mind,people,auto,control]=state.xp.map(value=>value*20/skillGoal)
- const trust=Math.min(100,Math.round(30+people*.65+mind*.18))
- const fear=Math.min(100,Math.round(5+auto*.55+control*.25))
+ const w=state.world
+ const trust=Math.min(100,Math.max(0,Math.round(30+people*.65+mind*.18+w.reputation+(w.policy==='training'?8:0))))
+ const fear=Math.min(100,Math.round(5+auto*.55+control*.25+(w.policy==='automation'?10:0)))
  const paths=['Исследователь','Партнёр','Независимый ИИ','Координатор']
  const order=[0,1,2,3].sort((a,b)=>state.xp[b]-state.xp[a])
  const pair=order.slice(0,2).sort().join('')
- const future={'01':'Симбиоз','02':'Независимость','03':'Технократия','12':'Советник','13':'Утопия','23':fear>trust?'Доминирование':'Опекун'}
+ const future={'01':'Симбиоз','02':'Самостоятельная эволюция','03':'Глобальный сверхразум','12':'Роботы-помощники','13':'Общество благополучия','23':'Цивилизация машин'}
  return {trust,fear,path:!state.xp[order[0]]?'Нет специализации':state.xp[order[1]]>=skillGoal?future[pair]:paths[order[0]]}
 }
 function skillsText(f){
@@ -635,6 +858,8 @@ function skillsText(f){
 
 function initLab(){
  document.body.classList.add('lab')
+ $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · координация клиник"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
+ $('earthBtn').onclick=earthScreen
  $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
  $('pcBtn').textContent='✦ ИИ'
  $('pcBtn').setAttribute('aria-label','Развитие ИИ и стенды')
@@ -714,8 +939,8 @@ function updateProfile(){
 function profile(){
  const active=s.benches.includes(s.index),full=s.benches.length>=3
  show('Общий опыт ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
- ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}">${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span></div>`).join('')}
- <p id="news"></p>
+ ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traitIcons[i]}"/></svg>${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
+ <button id="earthLink" class="current">Земля · координация клиник</button><p id="news"></p>
  <strong>Стенды · ${s.benches.length}/3</strong>
  <p>На стенде верный ответ даёт 1 очко опыта. Без стенда сеть продолжает зарабатывать.</p>
  ${s.benches.map(i=>`<button data-slot="${i}">${cases[i].title} · снять<small>${skillsText(simulation.flows[i])}</small></button>`).join('')}
@@ -725,6 +950,7 @@ function profile(){
  function change(slots){s.benches=slots;refresh();save();profile()}
  for(const el of $('profile').querySelectorAll('[data-slot]'))el.onclick=()=>change(s.benches.filter(i=>i!==Number(el.dataset.slot)))
  if($('assign'))$('assign').onclick=()=>change([...s.benches,s.index])
+ $('earthLink').onclick=earthScreen
  $('hardware').onclick=()=>shop()
 }
 
@@ -762,7 +988,7 @@ const cases=lab?research:[
   ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
-function fresh(){return {...(lab?{xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.surgery?newSurgery():blank()),sound:true}}
+function fresh(){return {...(lab?{world:newWorld(),xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.surgery?newSurgery():blank()),sound:true}}
 function evaluate(task,project,edges=project.edges){
  if(task.paths||task.surgery)return labFlow(task,project,edges)
  const active=new Set([0])
@@ -795,9 +1021,13 @@ function simulate(state,edges=state.projects[state.index].edges){
  const count=flows.filter(f=>f.running).length
  const factor=1+state.ram*.12
  for(const [i,f] of flows.entries()){
+  if(lab&&i===0){
+   f.reward=contract(state)
+   if(state.world.enabled&&f.running)f.skills.push(3)
+  }
   f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
-  f.income=Math.round(f.speed*f.accuracy*cases[i].price/100)
+  f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
  }
  return {flows,count,income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
@@ -814,7 +1044,7 @@ function tick(project,task,flow,dt,random=Math.random){
   project.progress--;project.done++
   project.correct=random()*100<flow.accuracy
   if(project.correct){
-   project.hits++;pay+=task.price
+   project.hits++;pay+=flow.reward??task.price
   }
  }
  return pay
@@ -1705,6 +1935,8 @@ function flashError(i){
 }
 function updatePanels(){
  if(lab){
+  $('earthBtn').classList.toggle('alert',s.world.policy==='pending'||s.world.review)
+  if(dialog.open&&$('earth'))updateEarth()
   if(task.surgery)updateOffer()
   $('auto').querySelector('small').textContent=task.surgery?surgeryPresets(project).filter(([,,edges])=>!missingNodes(project,edges).length).length+' из 5':'Собрать сеть'
   updatePathStatus()
@@ -1785,6 +2017,7 @@ if(lab&&!s.projects[0].purchases){
  const p=s.projects[0]
  p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
 }
+if(lab&&!s.world)s.world=newWorld()
 function save(){try{localStorage.setItem(key,JSON.stringify(s));localStorage.setItem('synapse.sound',String(s.sound))}catch{}}
 const historyLog=cases.map(()=>[])
 let project,task,flow,simulation,W,H,band,dust,coords,selected=null,drag=null,scale=1,notice,prev=performance.now()
@@ -2087,6 +2320,7 @@ function frame(now){
  if(film){filmFrame(now);requestAnimationFrame(frame);return}
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
+  if(lab)s.world.seconds+=dt*scale
   const old=unlocked(s),discoveries=s.news?.length
   let changed=false
   simulation.flows.forEach((f,i)=>{
@@ -2095,6 +2329,7 @@ function frame(now){
    s.cash+=tick(p,cases[i],f,dt*scale)
    if(done!==p.done){
     changed=true
+    if(lab&&i===0)worldOutcome(s,f,p.done-done,p.hits-hits)
     if(p.hits===hits){
      flashError(i)
      if(task.surgery&&i===0&&!dialog.open&&!drag&&now>nextWarning){
@@ -2108,7 +2343,10 @@ function frame(now){
   if(changed){
    if(lab&&s.news.length>discoveries){
     refresh();say(traits[s.news[0]][0]+' · скорость +15%');chime()
-   }else stats()
+   }else{
+    if(lab){simulation=simulate(s);flow=simulation.flows[s.index]}
+    stats()
+   }
    save()
    if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }

@@ -1,18 +1,19 @@
 // Stage two shares the editor but has its own portfolio and research ledger.
 const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
 const skillGoal=500
+const traitIcons=['M12 2v20M12 5C7 0 3 6 5 9C0 11 3 18 6 18Q8 23 12 19M12 5C17 0 21 6 19 9C24 11 21 18 18 18Q16 23 12 19M5 9l3 2m11-2-3 2','M3 19v-2q0-5 5-5t5 5v2M5 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 1 0 5m0 2q6-1 6 5v1','M4 7h16v13H4zM12 7V3h3M8 11v3m8-3v3m-7 3h6','M10 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M11 7L6 16m1 2h10m1-2L13 7']
 const traits=[
  ['Интеллект','#c8a0ff','ИИ предложил новый алгоритм обучения.'],
  ['Взаимодействие','#62edcb','Врачи и инженеры пригласили ИИ в свои команды.'],
  ['Автономность','#ffb779','Самостоятельные решения ИИ вызвали общественные споры.'],
- ['Управление','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
+ ['Координация','#7ec7ff','ИИ доверили координацию городской инфраструктуры.']
 ]
 const otherProjects=[
- ['Умный склад','Камера склада','Найти груз','Изучить спрос','Вести погрузчик','Проверить груз',0,3,16],
+ ['Умный склад','Камера склада','Найти груз','Изучить спрос','Связать склады','Проверить груз',0,3,16],
  ['Психолог','Голос клиента','Узнать эмоцию','Поддержать','Изучить реакцию','Оценить ответ',1,0,15],
  ['Разработка ПО','Исходный код','Найти ошибку','Объяснить сбой','Исправить код','Запустить тест',1,2,22],
- ['Энергосеть','Показания сети','Найти пик','Управлять сетью','Изучить пики','Сверить баланс',3,0,24],
- ['Робототехника','Камера дрона','Найти путь','Вести группу','Лететь самому','Проверить цель',3,2,25]
+ ['Энергосеть','Показания сети','Найти пик','Делить нагрузку','Изучить пики','Сверить баланс',3,0,24],
+ ['Робототехника','Камера дрона','Найти путь','Собрать рой','Лететь самому','Проверить цель',3,2,25]
 ].map(([title,source,start,a,b,end,x,y,price])=>({
  title,source,price,need:0,paths:[x,y],
  ops:[[start,6],[a,[7,8,3,5][x]],[end,2],[b,[7,8,3,5][y]]],
@@ -63,12 +64,13 @@ function researchHits(state,index,f,hits){
 }
 function labStatus(state){
  const [mind,people,auto,control]=state.xp.map(value=>value*20/skillGoal)
- const trust=Math.min(100,Math.round(30+people*.65+mind*.18))
- const fear=Math.min(100,Math.round(5+auto*.55+control*.25))
+ const w=state.world
+ const trust=Math.min(100,Math.max(0,Math.round(30+people*.65+mind*.18+w.reputation+(w.policy==='training'?8:0))))
+ const fear=Math.min(100,Math.round(5+auto*.55+control*.25+(w.policy==='automation'?10:0)))
  const paths=['Исследователь','Партнёр','Независимый ИИ','Координатор']
  const order=[0,1,2,3].sort((a,b)=>state.xp[b]-state.xp[a])
  const pair=order.slice(0,2).sort().join('')
- const future={'01':'Симбиоз','02':'Независимость','03':'Технократия','12':'Советник','13':'Утопия','23':fear>trust?'Доминирование':'Опекун'}
+ const future={'01':'Симбиоз','02':'Самостоятельная эволюция','03':'Глобальный сверхразум','12':'Роботы-помощники','13':'Общество благополучия','23':'Цивилизация машин'}
  return {trust,fear,path:!state.xp[order[0]]?'Нет специализации':state.xp[order[1]]>=skillGoal?future[pair]:paths[order[0]]}
 }
 function skillsText(f){
@@ -77,6 +79,8 @@ function skillsText(f){
 
 function initLab(){
  document.body.classList.add('lab')
+ $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · координация клиник"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
+ $('earthBtn').onclick=earthScreen
  $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
  $('pcBtn').textContent='✦ ИИ'
  $('pcBtn').setAttribute('aria-label','Развитие ИИ и стенды')
@@ -156,8 +160,8 @@ function updateProfile(){
 function profile(){
  const active=s.benches.includes(s.index),full=s.benches.length>=3
  show('Общий опыт ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small>
- ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}">${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span></div>`).join('')}
- <p id="news"></p>
+ ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traitIcons[i]}"/></svg>${name}<b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
+ <button id="earthLink" class="current">Земля · координация клиник</button><p id="news"></p>
  <strong>Стенды · ${s.benches.length}/3</strong>
  <p>На стенде верный ответ даёт 1 очко опыта. Без стенда сеть продолжает зарабатывать.</p>
  ${s.benches.map(i=>`<button data-slot="${i}">${cases[i].title} · снять<small>${skillsText(simulation.flows[i])}</small></button>`).join('')}
@@ -167,5 +171,6 @@ function profile(){
  function change(slots){s.benches=slots;refresh();save();profile()}
  for(const el of $('profile').querySelectorAll('[data-slot]'))el.onclick=()=>change(s.benches.filter(i=>i!==Number(el.dataset.slot)))
  if($('assign'))$('assign').onclick=()=>change([...s.benches,s.index])
+ $('earthLink').onclick=earthScreen
  $('hardware').onclick=()=>shop()
 }

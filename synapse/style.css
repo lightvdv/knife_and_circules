@@ -164,3 +164,45 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 #nodes .unpaid .rank{top:auto;bottom:-4px;white-space:nowrap;background:#302514;color:#ffda84;border:1px solid #946c32;font-size:11px;line-height:15px;padding:0 5px}
 #nodes .unpaid .name{color:#d0d9ee}
 #purchase:enabled{background:linear-gradient(110deg,#9fffd5,#65dcff);color:#0c2332;font-weight:750}
+#earthBtn{margin-top:auto;flex:none;background:radial-gradient(circle,#235597,#0d1936);color:#8eefff;border-radius:0;padding:0;display:grid;place-items:center;position:relative}
+#earthBtn svg{width:25px;stroke:currentColor;fill:none;stroke-width:1.5}
+#earthBtn.alert:after{content:'';position:absolute;background:#ffb678;border-radius:50%;width:8px;height:8px;right:6px;top:5px}
+dialog:has(#earth){padding:0;width:min(100vw,1000px);max-width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:#070f22}
+dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485px));z-index:4;background:#162749db}
+#contents:has(#earth) h2{display:none}
+#earth{background:radial-gradient(ellipse at 50% 20%,#112a4d,transparent 65%);min-height:100dvh}
+.orbitView{position:relative;height:clamp(250px,43dvh,510px);display:grid;place-items:center}
+#planet{position:absolute;width:100%;height:100%;object-fit:contain;touch-action:none}
+.epoch,.reach{position:absolute;left:6%;text-shadow:0 2px 4px #021129;pointer-events:none}
+.epoch{top:16px;letter-spacing:2px}.epoch small{letter-spacing:0}
+.reach{bottom:0;width:88%;background:linear-gradient(transparent,#081328ed);padding:8px 0}
+.reach b{font-size:19px}.reach small:first-child{color:#7ed7ff;letter-spacing:1.6px}
+.reach .track{background:#203450;height:4px}.reach i{transform:none;background:linear-gradient(90deg,#648fff,#60fde3)}
+.earthInfo{padding:14px 6% 25px}
+.metrics{display:flex;justify-content:space-between;color:#9db9dd;font-size:12px;gap:8px}
+.metrics b{display:block;color:#eff8ff;font-size:20px;margin-top:3px}
+#opinion,#rate{font-size:14px;margin:9px 0;color:#a7e5ff}
+#rate{color:#ffe3a0}
+#earth p{font-size:13px;margin:7px 0}
+#contents #earth button{text-align:center}
+#contents #coordinate{background:#8ae9ff;color:#062449}
+#contents #coordinate.current{background:#123747;color:#92ffdd;border:1px solid #2b776c}
+#decision,#dispatch p{border-left:2px solid #5085bb;background:#0e1e37;padding:9px 12px}
+#decision{border-color:#ffb774}
+#earth summary{padding:12px 0;color:#90cfff;cursor:pointer;font-size:14px}
+#profile .trait small{font-weight:400}
+@media(orientation:landscape) and (max-height:600px),(min-width:760px){
+ #earth{display:grid;grid-template-columns:47% 53%}
+ .orbitView{position:sticky;top:0;height:100dvh}
+ .earthInfo{padding:52px 6% 20px}
+ .reach{bottom:10px}
+}
+@media(max-height:440px) and (orientation:landscape){
+ .lab #shortcuts button{min-height:clamp(28px,calc((100dvh - 194px)/6),40px);--size:24px}
+ #earthBtn{min-height:32px}
+}
+
+#profile .trait svg{width:18px;vertical-align:middle;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1.25fr}
+.metrics div{display:flex;flex-direction:column;justify-content:space-between}
+.metrics b{white-space:nowrap;font-size:clamp(15px,4.8vw,20px)}
