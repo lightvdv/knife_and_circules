@@ -326,3 +326,72 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 #finish{margin-top:9px;width:100%;background:#87f2dc;color:#0a2030}
 #milestone{background:none;color:#85fada;font-size:11px;min-height:0;padding:0;text-align:left}
 .lab #heading:has(#milestone:not([hidden])) #labStage{display:none}
+#treeBtn{position:relative;margin-top:auto;background:#192947;color:#9bebff;padding:4px 0;flex:none;min-height:40px;font-size:10px;border-radius:0}
+#treeBtn svg{width:20px;margin:auto;display:block;fill:none;stroke:currentColor;stroke-width:1.6}
+#treeBtn.available:after{content:'';position:absolute;top:4px;right:5px;width:7px;height:7px;background:#ffe799;border-radius:50%;box-shadow:0 0 8px gold}
+#treeBtn+#earthBtn{margin-top:0}
+#pinned{position:absolute;top:4px;left:5px;max-width:90%;font-size:11px;color:var(--tone);min-height:28px;background:#071329e8;padding:4px 9px;border:1px solid currentColor}
+#note{z-index:2;pointer-events:none}
+dialog:has(#techTree){width:min(610px,100vw);height:min(920px,100dvh);max-width:100vw;max-height:100dvh;overflow:hidden;padding:12px;background:#090f25}
+#contents:has(#techTree){height:100%;display:flex;flex-direction:column}
+dialog:has(#techTree) #close{position:absolute;right:10px;top:9px}
+#contents:has(#techTree) h2{margin:5px 44px 14px 3px;font-size:18px}
+#techTree{flex:1;display:flex;flex-direction:column;min-height:0}
+.projectHead{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#techCash{color:#ffd988}
+.worldBar{height:6px;margin:7px 0;background:#26314d;border-radius:10px;overflow:hidden;flex:none}
+.worldBar i{display:block;height:100%;background:linear-gradient(90deg,#6fffcd,#79afff)}
+#contents #destiny,#contents #earthProjects{font-size:13px;min-height:34px;text-align:center;margin:1px 0 6px;padding:4px;color:#95ffe1;background:#173647}
+#treeScroll{overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;background:radial-gradient(ellipse at center,#25315a66,transparent),radial-gradient(#ffffff26 .7px,transparent 1px) 0 0/29px 37px}
+.treeLegend{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:clamp(9px,2.6vw,12px);position:sticky;top:0;z-index:2;padding:7px 0;background:#101b33}
+#techMap{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,110px)}
+#techMap>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#contents #techMap button{position:relative;margin:0;padding:0 1px;background:none;text-align:center;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;min-width:0;color:#e7f1ff}
+#techMap i{display:grid;place-items:center;flex:none;width:53px;height:53px;margin:12px auto 3px;border-radius:50%;background:conic-gradient(var(--tone) var(--amount),#364668 0);box-shadow:0 0 14px color-mix(in srgb,var(--tone) 18%,transparent)}
+#techMap i span{display:grid;place-items:center;width:45px;height:45px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#233451,#080f23);font:24px system-ui;color:var(--tone)}
+#techMap b,#contents #techMap small{position:relative;background:#0c152c;border-radius:6px;padding:1px 2px;text-wrap:balance;font-size:clamp(10px,2.75vw,13px);line-height:1.08;hyphens:auto}
+#contents #techMap small{margin:1px 0;color:var(--tone);font-size:10px}
+#techMap .requires i span{filter:saturate(.48)}
+#techMap .done i span{color:#071327;background:var(--tone)}
+#techMap .canBuy i{animation:techGlow 1.4s ease-in-out infinite alternate}
+@keyframes techGlow{to{box-shadow:0 0 19px var(--tone);transform:scale(1.09)}}
+#contents:has(#techDetail) h2,#contents:has(#worldFinale) h2{display:none}
+#contents #techDetail #backTree{width:auto;min-height:40px;margin:0;color:#c9dcff}
+.techHero{text-align:center;color:var(--tone);margin:12px auto}
+.techHero span{display:grid;place-items:center;margin:0 auto 10px;width:60px;height:60px;border-radius:50%;border:2px solid;box-shadow:0 0 25px color-mix(in srgb,var(--tone) 28%,transparent);background:#071429;font-size:29px}
+.techHero b,#worldFinale strong{display:block;font-size:22px;line-height:1.1;text-wrap:balance}
+#contents .techHero small,.effects{color:#99f6e0;font-size:13px}
+#techDetail h3{font-size:14px;margin:18px 0 8px}
+#percentReady,.needs b{float:right}
+.needs{font-size:13px;margin:8px 0}
+.needs progress{display:block;width:100%;accent-color:currentColor;height:9px;margin:3px 0}
+#contents #techBudget{font-size:13px;margin:13px 0 6px}
+#contents #deployTech,#contents #pinTech,#contents #viewWorld{text-align:center}
+#contents #deployTech,#contents #viewWorld{background:#83efdc;color:#091a28}
+dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b1a);width:min(100vw,760px);max-height:100dvh}
+#worldFinale{text-align:center;clear:both;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#lastEarth{position:relative;width:min(76vw,42dvh);height:auto;aspect-ratio:1;pointer-events:auto;touch-action:none;animation:riseEarth 4s ease-out}
+#worldFinale div{animation:finalWords 3s ease-out}
+#worldFinale strong{font-size:clamp(23px,6vw,34px);margin:12px auto;color:#c3fffa}
+#contents #viewWorld{margin-top:18px}
+@keyframes riseEarth{from{opacity:0;transform:scale(.55) rotate(-30deg)}}
+@keyframes finalWords{0%,24%{opacity:0;transform:translateY(20px)}}
+@media(orientation:landscape) and (max-height:540px){
+ #worldFinale{flex-direction:row;gap:16px}
+ #lastEarth{width:32vw;max-width:65dvh}
+ #worldFinale strong{font-size:22px}
+ #contents:has(#techTree) h2{display:none}
+ #techTree .projectHead,#techTree .worldBar{margin-right:48px}
+ #contents #destiny{width:calc(100% - 48px)}
+ #treeBtn{min-height:29px;padding:2px}
+ #treeBtn svg{width:16px}
+}
+@media(prefers-reduced-motion:reduce){#techMap .canBuy i,#worldFinale div,#lastEarth{animation:none}}
+
+#techMap span svg,.techHero svg{width:62%;height:62%}
+#techMap .canBuy i span{color:var(--tone)}
+#techMap .done i{box-shadow:0 0 14px color-mix(in srgb,var(--tone) 40%,transparent)}
+#techMap i span{font-style:normal}
+#techMap .requires i span{color:var(--tone)}
+#techMap .requires i{border:1px dashed #a3b5d8}
+#contents #techMap button:active i{transform:scale(.93)}

@@ -88,8 +88,9 @@ function researchHits(state,index,f,hits){
 function labStatus(state){
  const [mind,people,auto,control]=state.xp.map(value=>value*20/skillGoal)
  const areas=allSectors(state)
- const trust=Math.min(100,Math.max(0,Math.round(30+people*.65+mind*.18+areas.reduce((sum,w)=>sum+w.reputation+(w.policy==='training'?8:0),0))))
- const fear=Math.min(100,Math.round(5+auto*.55+control*.25+areas.filter(w=>w.policy==='automation').length*10))
+ const impact=socialImpact(state)
+ const trust=Math.min(100,Math.max(0,Math.round(30+impact.trust+people*.65+mind*.18+areas.reduce((sum,w)=>sum+w.reputation+(w.policy==='training'?8:0),0))))
+ const fear=Math.min(100,Math.round(5+impact.fear+auto*.55+control*.25+areas.filter(w=>w.policy==='automation').length*10))
  return {trust,fear,path:specialization(state.xp)}
 }
 function ranked(values){
@@ -131,6 +132,10 @@ function initLab(){
  document.body.classList.add('lab')
  $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · хроника мира"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
  $('earthBtn').onclick=earthScreen
+ $('earthBtn').insertAdjacentHTML('beforebegin','<button id="treeBtn" aria-label="Глобальные проекты"><svg viewBox="0 0 24 24"><path d="M5 16v-4h14v4M12 12V8M9 2h6v6H9zM2 16h6v6H2zM16 16h6v6h-6z"/></svg><span id="worldPct"></span></button>')
+ $('treeBtn').onclick=()=>projectTree()
+ $('board').insertAdjacentHTML('beforeend','<button id="pinned" hidden></button>')
+ $('pinned').onclick=()=>projectTree(s.world.pin)
  $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
  $('pcBtn').innerHTML='<span>ИИ</span>'
  $('pcBtn').setAttribute('aria-label','Развитие ИИ')

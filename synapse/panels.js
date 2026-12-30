@@ -51,12 +51,11 @@ function initPanels(){
  })
  $('expand').onclick=()=>drawer(true)
  $('finish').onclick=()=>{
-  if(!stageProgress(s).complete)return
-  if(!lab)return enterLab()
-  drawer(false);profile()
+  if(lab){drawer(false);projectTree()}
+  else if(stageProgress(s).complete)enterLab()
  }
  $('heading').insertAdjacentHTML('beforeend','<button id="milestone" hidden></button>')
- $('milestone').onclick=lab?()=>drawer(true):enterLab
+ $('milestone').onclick=lab?worldFinale:enterLab
  $('fold').onclick=$('shade').onclick=()=>drawer(false)
  document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)})
  for(const panel of [$('rail'),$('drawer')]){
@@ -115,13 +114,14 @@ function updatePanels(){
  $('milestone').textContent=lab?'Этап пройден ›':'В лабораторию ›'
  if(!$('drawer').hidden){
   $('goalTitle').textContent=complete?'Этап пройден':lab?'Цель лаборатории':'До лаборатории'
-  $('goalDetail').textContent='Всего '+total+' / '+stageGoal+' · Минимум '+projectGoal+' в каждой сети ('+ready+'/'+cases.length+')'
+  $('goalDetail').textContent=lab?'Трансформация мира · '+total+'% из 100%':'Всего '+total+' / '+stageGoal+' · Минимум '+projectGoal+' в каждой сети ('+ready+'/'+cases.length+')'
   $('goalBar').max=stageGoal
   $('goalBar').value=total
-  $('finish').hidden=!complete
-  $('finish').textContent=lab?'Посмотреть развитие ИИ':'Перейти в лабораторию'
+  $('finish').hidden=!lab&&!complete
+  $('finish').textContent=lab?'Глобальные проекты ›':'Перейти в лабораторию'
  }
  if(lab){
+  updateProjects(total)
   $('pcBtn').classList.toggle('pending',[s.world,s.world.stock].some(w=>w.policy==='pending'))
   if(dialog.open&&$('earth'))updateEarth()
   $('earthBtn').classList.toggle('alert',!!s.world.unread)
@@ -165,7 +165,7 @@ function updatePanels(){
    const rate=f.speed.toFixed(1).replace('.',',')
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
-   if(!locked)card.querySelector('small').textContent+=' · '+(results[i]>=projectGoal?'✓':results[i]+'/'+projectGoal)
+   if(!lab&&!locked)card.querySelector('small').textContent+=' · '+(results[i]>=projectGoal?'✓':results[i]+'/'+projectGoal)
    if(lab){
     const detail=$('share'+i)
     detail.hidden=!f.running

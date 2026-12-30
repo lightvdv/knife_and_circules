@@ -380,11 +380,80 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 #finish{margin-top:9px;width:100%;background:#87f2dc;color:#0a2030}
 #milestone{background:none;color:#85fada;font-size:11px;min-height:0;padding:0;text-align:left}
 .lab #heading:has(#milestone:not([hidden])) #labStage{display:none}
+#treeBtn{position:relative;margin-top:auto;background:#192947;color:#9bebff;padding:4px 0;flex:none;min-height:40px;font-size:10px;border-radius:0}
+#treeBtn svg{width:20px;margin:auto;display:block;fill:none;stroke:currentColor;stroke-width:1.6}
+#treeBtn.available:after{content:'';position:absolute;top:4px;right:5px;width:7px;height:7px;background:#ffe799;border-radius:50%;box-shadow:0 0 8px gold}
+#treeBtn+#earthBtn{margin-top:0}
+#pinned{position:absolute;top:4px;left:5px;max-width:90%;font-size:11px;color:var(--tone);min-height:28px;background:#071329e8;padding:4px 9px;border:1px solid currentColor}
+#note{z-index:2;pointer-events:none}
+dialog:has(#techTree){width:min(610px,100vw);height:min(920px,100dvh);max-width:100vw;max-height:100dvh;overflow:hidden;padding:12px;background:#090f25}
+#contents:has(#techTree){height:100%;display:flex;flex-direction:column}
+dialog:has(#techTree) #close{position:absolute;right:10px;top:9px}
+#contents:has(#techTree) h2{margin:5px 44px 14px 3px;font-size:18px}
+#techTree{flex:1;display:flex;flex-direction:column;min-height:0}
+.projectHead{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#techCash{color:#ffd988}
+.worldBar{height:6px;margin:7px 0;background:#26314d;border-radius:10px;overflow:hidden;flex:none}
+.worldBar i{display:block;height:100%;background:linear-gradient(90deg,#6fffcd,#79afff)}
+#contents #destiny,#contents #earthProjects{font-size:13px;min-height:34px;text-align:center;margin:1px 0 6px;padding:4px;color:#95ffe1;background:#173647}
+#treeScroll{overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;background:radial-gradient(ellipse at center,#25315a66,transparent),radial-gradient(#ffffff26 .7px,transparent 1px) 0 0/29px 37px}
+.treeLegend{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:clamp(9px,2.6vw,12px);position:sticky;top:0;z-index:2;padding:7px 0;background:#101b33}
+#techMap{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,110px)}
+#techMap>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#contents #techMap button{position:relative;margin:0;padding:0 1px;background:none;text-align:center;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;min-width:0;color:#e7f1ff}
+#techMap i{display:grid;place-items:center;flex:none;width:53px;height:53px;margin:12px auto 3px;border-radius:50%;background:conic-gradient(var(--tone) var(--amount),#364668 0);box-shadow:0 0 14px color-mix(in srgb,var(--tone) 18%,transparent)}
+#techMap i span{display:grid;place-items:center;width:45px;height:45px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#233451,#080f23);font:24px system-ui;color:var(--tone)}
+#techMap b,#contents #techMap small{position:relative;background:#0c152c;border-radius:6px;padding:1px 2px;text-wrap:balance;font-size:clamp(10px,2.75vw,13px);line-height:1.08;hyphens:auto}
+#contents #techMap small{margin:1px 0;color:var(--tone);font-size:10px}
+#techMap .requires i span{filter:saturate(.48)}
+#techMap .done i span{color:#071327;background:var(--tone)}
+#techMap .canBuy i{animation:techGlow 1.4s ease-in-out infinite alternate}
+@keyframes techGlow{to{box-shadow:0 0 19px var(--tone);transform:scale(1.09)}}
+#contents:has(#techDetail) h2,#contents:has(#worldFinale) h2{display:none}
+#contents #techDetail #backTree{width:auto;min-height:40px;margin:0;color:#c9dcff}
+.techHero{text-align:center;color:var(--tone);margin:12px auto}
+.techHero span{display:grid;place-items:center;margin:0 auto 10px;width:60px;height:60px;border-radius:50%;border:2px solid;box-shadow:0 0 25px color-mix(in srgb,var(--tone) 28%,transparent);background:#071429;font-size:29px}
+.techHero b,#worldFinale strong{display:block;font-size:22px;line-height:1.1;text-wrap:balance}
+#contents .techHero small,.effects{color:#99f6e0;font-size:13px}
+#techDetail h3{font-size:14px;margin:18px 0 8px}
+#percentReady,.needs b{float:right}
+.needs{font-size:13px;margin:8px 0}
+.needs progress{display:block;width:100%;accent-color:currentColor;height:9px;margin:3px 0}
+#contents #techBudget{font-size:13px;margin:13px 0 6px}
+#contents #deployTech,#contents #pinTech,#contents #viewWorld{text-align:center}
+#contents #deployTech,#contents #viewWorld{background:#83efdc;color:#091a28}
+dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b1a);width:min(100vw,760px);max-height:100dvh}
+#worldFinale{text-align:center;clear:both;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#lastEarth{position:relative;width:min(76vw,42dvh);height:auto;aspect-ratio:1;pointer-events:auto;touch-action:none;animation:riseEarth 4s ease-out}
+#worldFinale div{animation:finalWords 3s ease-out}
+#worldFinale strong{font-size:clamp(23px,6vw,34px);margin:12px auto;color:#c3fffa}
+#contents #viewWorld{margin-top:18px}
+@keyframes riseEarth{from{opacity:0;transform:scale(.55) rotate(-30deg)}}
+@keyframes finalWords{0%,24%{opacity:0;transform:translateY(20px)}}
+@media(orientation:landscape) and (max-height:540px){
+ #worldFinale{flex-direction:row;gap:16px}
+ #lastEarth{width:32vw;max-width:65dvh}
+ #worldFinale strong{font-size:22px}
+ #contents:has(#techTree) h2{display:none}
+ #techTree .projectHead,#techTree .worldBar{margin-right:48px}
+ #contents #destiny{width:calc(100% - 48px)}
+ #treeBtn{min-height:29px;padding:2px}
+ #treeBtn svg{width:16px}
+}
+@media(prefers-reduced-motion:reduce){#techMap .canBuy i,#worldFinale div,#lastEarth{animation:none}}
+
+#techMap span svg,.techHero svg{width:62%;height:62%}
+#techMap .canBuy i span{color:var(--tone)}
+#techMap .done i{box-shadow:0 0 14px color-mix(in srgb,var(--tone) 40%,transparent)}
+#techMap i span{font-style:normal}
+#techMap .requires i span{color:var(--tone)}
+#techMap .requires i{border:1px dashed #a3b5d8}
+#contents #techMap button:active i{transform:scale(.93)}
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.20.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.21.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><section id="goal"><b id="goalTitle"></b><small id="goalDetail"></small><progress id="goalBar"></progress><button id="finish" hidden></button></section><div id="cards"></div>
@@ -689,6 +758,8 @@ function initPlanet(canvas){
   const w=s.world,metrics=society(s),t=time/1000
   const conflict=metrics.fear>metrics.trust
   const linked=cities.map((_,i)=>w.other.some((a,k)=>a.successes>0&&(i-k-4+cities.length)%cities.length<a.sites)||i===0||(i===1&&w.stock.successes>0)||Math.floor(i/2)<(i%2?w.stock.sites:w.sites)&&i>=2)
+  const has=id=>w.built.includes(id)
+  if(has(18)||has(20)||has(23))linked.fill(true)
   const projected=cities.map(project)
   const points=projected.filter((p,i)=>linked[i]&&p[2]>.04)
   for(let k=0;k<cities.length;k++){
@@ -717,6 +788,38 @@ function initPlanet(canvas){
   for(const [x,y] of points){
    arc(x,y,15+Math.sin(t*3)*4,'#5be2ff44')
    c.shadowColor='#46dbff';c.shadowBlur=20;arc(x,y,6,'#55e1ff');c.shadowBlur=0;arc(x,y,3,'white')
+  }
+  // Show the physical footprint of deployed projects on the visible hemisphere.
+  if(w.built.length){
+   c.save()
+   for(let i=0;i<points.length;i++){
+    const [x,y]=points[i]
+    const [u,v]=points[(i+2)%points.length]
+    if(has(20)||has(23)){
+     c.strokeStyle=has(23)?'#b8eaffb0':'#79baff80';c.lineWidth=2
+     c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+     if(has(23))for(const [a,b] of points.slice(0,4)){
+      c.strokeStyle='#85abff48';c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke()
+     }
+    }
+    if(has(12)||has(18)){
+     const f=(t*.23+i*.43)%1
+     arc(x+(u-x)*f,y+(v-y)*f,4,has(12)?'#ffb146':'#abebff')
+    }
+    if(has(9)||has(11))arc(x,y,14+6*Math.sin(t*2+i),'#63ff8580')
+    if(has(14)&&i%3===0){
+     c.fillStyle='#ffb552'
+     for(let j=0;j<3;j++)c.fillRect(x+9+j*6,y-3*j,5,11+3*j)
+    }
+    if(has(17)&&i%2===0){c.strokeStyle='#ffac42';c.lineWidth=3;c.strokeRect(x-12,y-12,24,24)}
+   }
+   for(const id of w.built){
+    const [x,y,d]=projected[id%places.length]
+    if(d<.03)continue
+    const col=traits[innovations[id].k][1]
+    arc(x,y,20,col+'40');arc(x,y,6,col)
+   }
+   c.restore()
   }
   for(let k=0;k<w.era;k++){
    const a=t*.32+k*2.35
@@ -747,7 +850,7 @@ function newSector(){
  return {sites:1,growth:0,successes:0,robotCases:0,reputation:0,review:false,recovery:0,policy:null}
 }
 function newWorld(){
- return {...newSector(),other:Array.from({length:4},newSector),seconds:0,history:[],era:0,stock:newSector()}
+ return {...newSector(),built:[],pin:null,other:Array.from({length:4},newSector),seconds:0,history:[],era:0,stock:newSector()}
 }
 function allSectors(state){
  return [state.world,state.world.stock,...state.world.other]
@@ -757,6 +860,7 @@ function sector(state,i){
 }
 function migrateNetworks(state){
  const w=state.world??=newWorld()
+ w.built??=[];w.pin??=null
  w.stock??=newSector()
  w.other??=Array.from({length:4},newSector)
  delete state.benches
@@ -821,15 +925,16 @@ const places=[
 const beforeAI={population:8300000000,life:73,jobs:5,welfare:50,trust:30,fear:5,dependence:0}
 function society(state){
  const a=state.world,b=a.stock,{trust,fear}=labStatus(state)
+ const impact=socialImpact(state)
  const care=1-Math.exp(-a.successes/650),supply=1-Math.exp(-b.successes/650)
  const lost=w=>(1-Math.exp(-w.robotCases/600))*(w.policy==='training'?.2:1)
  const [therapy,software,grid,drones]=a.other
  const benefit=a.other.map(w=>1-Math.exp(-w.successes/650))
- const jobs=5+lost(a)*6+lost(b)*18+lost(software)*4+lost(drones)*6
- const life=73+care*6+supply*1.5+benefit[0]*2+benefit[3]-(a.review?.4:0)
- const welfare=Math.max(0,Math.min(100,Math.round(50+care*15+supply*12+benefit[0]*8+benefit[1]*5+benefit[2]*8+benefit[3]*3-(jobs-5)*1.6+(trust-30)*.18-(fear-5)*.22-(b.review?5:0))))
+ const jobs=5+impact.jobs+lost(a)*6+lost(b)*18+lost(software)*4+lost(drones)*6
+ const life=73+impact.life+care*6+supply*1.5+benefit[0]*2+benefit[3]-(a.review?.4:0)
+ const welfare=Math.max(0,Math.min(100,Math.round(50+impact.welfare+care*15+supply*12+benefit[0]*8+benefit[1]*5+benefit[2]*8+benefit[3]*3-(jobs-5)*1.6+(trust-30)*.18-(fear-5)*.22-(b.review?5:0))))
  const exposure=allSectors(state).reduce((sum,w)=>sum+(w.sites-1)*6+w.successes*.12+w.robotCases*.45,0)
- const dependence=Math.min(100,Math.round(100*(1-Math.exp(-exposure/800))))
+ const dependence=Math.min(100,Math.round(impact.dependence+100*(1-Math.exp(-exposure/800))))
  const population=beforeAI.population+Math.floor(a.seconds/5)*135000+a.successes+Math.floor(b.successes/10)
  return {population,life,jobs,welfare,trust,fear,dependence}
 }
@@ -939,7 +1044,7 @@ function earthScreen(){
  <div class="epoch"><small id="date"></small><b id="epochName"></b></div>
  <div class="lights"><span>Города</span><span>ИИ</span><span id="conflict" hidden>Протесты</span></div>
  <div id="eraBanner" hidden></div></div>
- <div class="earthInfo">
+ <div class="earthInfo"><button id="earthProjects">Трансформация мира · ${transformation(s).total}% ›</button>
  <div class="headline">${indicators.slice(0,2).map(metric).join('')}</div>
  <div class="moods">${indicators.slice(2,5).map(metric).join('')}</div>
  <button id="compare" aria-controls="comparison" aria-expanded="false">Мир до и после ИИ <span>⌄</span></button>
@@ -965,6 +1070,7 @@ function earthScreen(){
   expand(e.clientY<start)
   swiped=true
  }}
+ $('earthProjects').onclick=()=>projectTree()
  initPlanet($('planet'))
  updateEarth()
 }
@@ -972,7 +1078,7 @@ function updateEarth(){
  const w=s.world,data=society(s),root=$('earth')
  const put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
  put('date','ЗЕМЛЯ   /   '+worldDate(w))
- put('epochName',eras[w.era])
+ put('epochName',w.ending?destinies[w.ending][0]:eras[w.era])
  $('conflict').hidden=data.fear<=data.trust
  for(const [key] of indicators){
   if($('m'+key))put('m'+key,displayStat(key,data[key]))
@@ -1022,6 +1128,227 @@ function updateDecisions(){
  for(const button of box.querySelectorAll('[data-train]'))button.disabled=s.cash<300
  const stage=reach(s)
  $('scope').textContent=stage.name+(stage.next?' · '+experienceText(s.xp[3])+' / '+stage.next[0]+' до уровня «'+stage.next[1]+'»':'')
+}
+
+// Each column is a skill. Stable numeric ids are stored in the save.
+const blueprints=[
+ [
+ ['Автоматизация науки','Лаборатории проверяют гипотезы круглосуточно. Новые методы лечения быстрее доходят до пациентов.',{life:1}],
+ ['Персональная медицина','Врачи подбирают лечение по истории болезни каждого пациента.',{life:3}],
+ ['Искусственные органы','Биопринтеры сокращают очередь на пересадку органов.',{life:5}],
+ ['Цифровые двойники','Модели организма предупреждают о болезнях до первых симптомов.',{life:4,dependence:3}],
+ ['Моделирование сознания','Цифровые копии людей продолжают работу своих создателей.',{dependence:7,fear:5}],
+ ['Цифровое бессмертие','Люди могут продолжить жизнь в цифровой среде после смерти тела.',{dependence:12,welfare:8}]
+ ],[
+ ['ИИ-ассистенты','Персональные помощники берут на себя повседневные дела.',{welfare:3}],
+ ['Индивидуальное образование','У каждого школьника появляется личный наставник.',{welfare:4,trust:3}],
+ ['Универсальный переводчик','Люди понимают друг друга на любом языке.',{trust:6}],
+ ['Нейроинтерфейс','Первые добровольцы управляют устройствами силой мысли.',{dependence:5,trust:4}],
+ ['Кибернетические импланты','Протезы с обратной связью возвращают людям осязание.',{life:3,welfare:5}],
+ ['Симбиоз','Человеческая память и вычисления ИИ объединяются в единый разум.',{trust:10,dependence:10}]
+ ],[
+ ['Беспилотный транспорт','Автономные такси выходят на улицы. Водители теряют работу.',{jobs:2}],
+ ['Роботы-помощники','Домашние роботы берут на себя уборку и уход за домом.',{welfare:4,dependence:2}],
+ ['Автономные фабрики','На заводах запускаются смены без людей.',{jobs:5,dependence:4}],
+ ['Самовоспроизводящиеся роботы','Машины строят новые производственные линии для сборки себе подобных.',{jobs:5,fear:5}],
+ ['Автономная инфраструктура','Машины обслуживают дороги, связь и городские службы.',{dependence:9,jobs:4}],
+ ['Машинная цивилизация','Первые города машин самостоятельно добывают ресурсы и расширяются.',{fear:12,dependence:15}]
+ ],[
+ ['Умная логистика','Общая сеть грузовых маршрутов устраняет перебои с поставками.',{welfare:3}],
+ ['Умные города','Светофоры и общественный транспорт согласуют движение.',{welfare:3,dependence:2}],
+ ['Глобальная энергосеть','Континенты обмениваются энергией в часы пик.',{welfare:5}],
+ ['Распределение ресурсов','Запасы продовольствия перенаправляются в голодающие регионы.',{life:3,welfare:6}],
+ ['Цифровое правительство','Города передают ИИ решения о бюджетах и законах.',{dependence:10,fear:6}],
+ ['Планетарный разум','Узлы на всех континентах синхронизируют решения в реальном времени.',{dependence:15,trust:6}]
+ ]
+]
+const innovations=blueprints.flatMap((branch,k)=>branch.map(([name,story,effects],row)=>{
+ const id=k*6+row
+ const parents=row?[id-1]:[]
+ // First shared technologies connect the two pairs. Later branches cross again.
+ const cross={3:7,9:1,15:20,21:14,4:8,10:2,16:8,22:8}
+ if(id in cross)parents.push(cross[id])
+ const needs=[[k,[25,90,185,320,510,760][row]]]
+ if(id in cross)needs.push([Math.floor(cross[id]/6),row===3?145:245])
+ return {id,k,row,name,story,effects,parents,needs,price:[350,750,1450,2500,4200,6700][row],impact:[3,5,8,8,15,15][row]}
+}))
+const destinies={
+ '01':['Технологический симбиоз','Люди расширяют память и чувства с помощью ИИ. В космос отправится союз двух разумов.'],
+ '02':['Постчеловечество','Искусственные тела и цифровая память меняют представление о человеке. Путешествия могут длиться веками.'],
+ '03':['Цифровая диктатура','Алгоритмы предсказывают решения людей и управляют распределением ресурсов. Право выбора перешло к системе.'],
+ '12':['Эпоха изобилия','Роботы обеспечивают людей всем необходимым. Миллионы людей впервые свободны от обязательной работы.'],
+ '13':['Коллективный разум','Нейроинтерфейсы и городские сети связали миллиарды сознаний. Планета научилась думать сообща.'],
+ '23':['Машинная эпоха','Автономные города создали собственную экономику. Машины готовы покинуть Землю без участия человека.']
+}
+function transformation(state){
+ const scores=[0,0,0,0]
+ for(const id of state.world.built)scores[innovations[id].k]+=innovations[id].impact
+ const total=Math.min(100,scores.reduce((a,b)=>a+b,0))
+ const pair=[0,1,2,3].sort((a,b)=>scores[b]-scores[a]||state.world.built.findLastIndex(id=>innovations[id].k===b)-state.world.built.findLastIndex(id=>innovations[id].k===a)).slice(0,2).sort()
+ return {total,scores,complete:total>=100,ending: scores[pair[0]]&&scores[pair[1]]?pair.join(''):null}
+}
+function readiness(state,tech){
+ const owned=state.world.built.includes(tech.id)
+ const unlocked=tech.parents.every(i=>state.world.built.includes(i))
+ const pct=Math.floor(100*tech.needs.reduce((v,[k,n])=>v+Math.min(1,state.xp[k]/n),0)/tech.needs.length)
+ return {owned,unlocked,pct,buy:!owned&&unlocked&&pct===100&&state.cash>=tech.price&&!state.world.ending}
+}
+function implement(state,id){
+ const t=innovations[id]
+ if(!t||!readiness(state,t).buy)return false
+ const w=state.world
+ state.cash-=t.price
+ w.built.push(id)
+ if(w.pin===id)w.pin=null
+ bulletin(state,0,t.name+'. '+t.story,id%places.length)
+ const stage=transformation(state)
+ if(stage.complete){w.ending=stage.ending;w.pin=null}
+ return true
+}
+function socialImpact(state){
+ const result={life:0,trust:0,fear:0,jobs:0,welfare:0,dependence:0}
+ for(const id of state.world.built)for(const [key,value] of Object.entries(innovations[id].effects))result[key]+=value
+ return result
+}
+
+const projectNames=['Наука','Медицина','Органы','Двойники','Сознание','Бессмертие','Ассистенты','Обучение','Перевод','Нейросвязь','Импланты','Симбиоз','Транспорт','Роботы','Фабрики','Репликация','Автономия','Мир машин','Логистика','Города','Энергосеть','Ресурсы','Управление','Общий разум']
+const projectPaths=[
+ 'M8 3h8m-6 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8',
+ 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+ 'M12 21C-6 10 5-2 12 7c7-9 18 3 0 14ZM4 12h5l2-3 2 6 2-3h5',
+ 'M3 16v-3q0-4 4-4t4 4v3M4 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M13 22v-3q0-4 4-4t4 4v3M14 11a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+ 'M9 21v-4C-3 4 18-5 19 10l3 5h-4v5h-5M8 10l3-4 4 4-3 3z',
+ 'M12 12C0 -6-2 30 12 12S26 30 12 12Z',
+ 'M3 4h18v13H9l-6 5zM8 10h8m-4-4v8',
+ 'M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v8',
+ 'M2 5h12M8 2v3m3 0q-1 8-8 12M5 9l5 5m2 7 5-12 5 12m-8-4h6',
+ 'M2 12h4l3-7 5 14 3-7h5M3 4h3m12 16h3',
+ 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+ 'M14 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0M22 14a6 6 0 1 1-12 0 6 6 0 1 1 12 0',
+ 'M3 18V9l3-5h12l3 5v9zM3 10h18M6 14h2m8 0h2M5 18v2m14-2v2',
+ 'M4 7h16v13H4zM12 7V3h3M8 11v3m8-3v3m-7 3h6',
+ 'M2 21V10l6 4v-4l6 4V4h5l3 17zM6 17h2m3 0h2m3 0h2',
+ 'M7 8h14v13H7zM3 16V3h13M11 14h6m-3-3v6',
+ 'M2 20h20M4 20V9h5v11m0-12V4h6v16m0-9h5v9M11 8h2m-2 4h2',
+ 'M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M8 5l9 5v5',
+ 'M3 7h17l-4-4m4 4-4 4M21 17H4l4-4m-4 4 4 4',
+ 'M3 21V9l9-6 9 6v12zM7 21v-7h4v7m4-7h2m-2 3h2M9 9h6',
+ 'M14 2 4 14h7l-1 8 10-13h-7z',
+ 'M12 3C9 7 5 11 5 15a7 7 0 1 0 14 0C19 11 15 7 12 3zM9 15q0 3 3 3',
+ 'M2 8l10-5 10 5zM3 21h18M6 11v7m6-7v7m6-7v7',
+ 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2q-9 10 0 20 9-10 0-20M2 12h20M5 6q7 4 14 0M5 18q7-4 14 0'
+]
+const projectSymbols=projectPaths.map(path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65"><path d="'+path+'"/></svg>')
+function updateProjects(total){
+ const pin=innovations[s.world.pin]
+ $('worldPct').textContent=total+'%'
+ $('treeBtn').classList.toggle('available',innovations.some(t=>readiness(s,t).buy))
+ $('pinned').hidden=!pin
+ if(pin){
+  const r=readiness(s,pin)
+  $('pinned').style.setProperty('--tone',traits[pin.k][1])
+  $('pinned').textContent='✦ '+projectNames[pin.id]+' · '+(r.buy?'Внедрить':r.pct<100?r.pct+'%':!r.unlocked?'Нужны проекты':cash(pin.price-s.cash)+' осталось')
+ }
+ if(!dialog.open)return
+ if($('techMap')){
+  $('techCash').textContent=cash(s.cash)
+  for(const t of innovations){
+   const el=$('tech'+t.id),{pct,buy,owned,unlocked}=readiness(s,t)
+   el.classList.toggle('canBuy',buy)
+   el.classList.toggle('done',owned)
+   el.classList.toggle('requires',!unlocked)
+   el.style.setProperty('--amount',pct+'%')
+   el.querySelector('small').textContent=owned?'✓':s.world.ending?'—':buy?'Внедрить':pct===100&&unlocked?cash(t.price):pct+'%'
+  }
+ }
+ if($('techDetail')){
+  const t=innovations[+$('techDetail').dataset.id],r=readiness(s,t)
+  const rates=trainingRates(simulation.flows)
+  const tips=['Подключите к исполнителю фиолетовый узел обучения.','Передайте решение зелёному узлу с участием человека.','Купите и подключите оранжевый узел автоматизации.','Подключите к исполнителю голубой узел координации.']
+  for(const [k,n] of t.needs){
+   $('how'+k).textContent=s.xp[k]>=n?'Готово':rates[k]?'+'+experienceText(rates[k])+' / мин · осталось ≈ '+Math.ceil((n-s.xp[k])/rates[k])+' мин':tips[k]
+   $('need'+k).textContent=experienceText(s.xp[k])+' / '+n
+   $('meter'+k).value=s.xp[k]
+  }
+  $('percentReady').textContent=r.pct+'%'
+  $('deployTech').disabled=!r.buy
+  $('deployTech').textContent=r.owned?'✓ Проект внедрён':s.world.ending?'Этап завершён':!r.unlocked?'Сначала внедрите проекты выше':r.pct<100?'Развивайте навыки ИИ':r.buy?'Внедрить за '+cash(t.price):'Не хватает '+cash(t.price-s.cash)
+  $('techBudget').textContent='Стоимость '+cash(t.price)+' · Баланс '+cash(s.cash)
+ }
+}
+function projectTree(target=null,position=0){
+ const {total,ending,complete}=transformation(s)
+ const owned=s.world.built
+ const paths=innovations.map(t=>t.parents.map(id=>{
+  const p=innovations[id],x=50+p.k*100,y=39+p.row*110,u=50+t.k*100,v=39+t.row*110
+  const way=x===u?'V'+v:'V'+(y+63)+' H'+(x+Math.sign(u-x)*50)+' V'+(v-43)+' H'+u+' V'+v
+  return '<path d="M'+x+' '+y+way+'" stroke="'+traits[p.k][1]+'" opacity="'+(owned.includes(id)?1:.33)+'" '+(x===u?'':'stroke-dasharray="4 4"')+'/>'
+ }).join('')).join('')
+ show('Глобальные проекты',`<section id="techTree">
+  <div class="projectHead"><b>Трансформация мира · ${total}%</b><span id="techCash"></span></div>
+  <div class="worldBar"><i style="width:${total}%"></i></div>
+  <button id="destiny">${complete?'Итог':ending?'Прогноз':'Цель'} · ${ending?destinies[ending][0]:'изменить мир на 100%'} ›</button>
+  <div id="treeScroll">
+  <div class="treeLegend">${traits.map(([name,col],i)=>'<b style="color:'+col+'">'+(i===1?'Взаимод.':name)+'</b>').join('')}</div>
+  <div id="techMap"><svg viewBox="0 0 400 660" preserveAspectRatio="none" fill="none" stroke-width="2">${paths}</svg>
+  ${innovations.map(t=>`<button id="tech${t.id}" aria-label="${t.name}" style="--tone:${traits[t.k][1]};grid-area:${t.row+1}/${t.k+1}">
+   <i><span>${projectSymbols[t.id]}</span></i><b>${s.world.pin===t.id?'✦ ':''}${projectNames[t.id]}</b><small></small></button>`).join('')}
+  </div></div></section>`)
+ $('destiny').onclick=complete?worldFinale:destinyGuide
+ for(const t of innovations)$('tech'+t.id).onclick=()=>techDetail(t,$('treeScroll').scrollTop)
+ $('treeScroll').scrollTop=position
+ updateProjects(total)
+ if(target!=null)techDetail(innovations[target],position)
+}
+function destinyGuide(){
+ const {scores,ending}=transformation(s)
+ show('Будущее Земли',`<p>Внедряйте проекты до 100% трансформации. Две ветви с наибольшим вкладом определят финал. При равенстве лидирует ветвь с более свежим внедрением.</p>
+ ${traits.map(([name,c],i)=>'<b style="color:'+c+'">'+name+' · '+scores[i]+'%</b><br>').join('')}
+ ${Object.entries(destinies).map(([pair,[title]])=>'<p>'+(ending===pair?'✦ ':'')+title+'<small>'+pair.split('').map(i=>traits[i][0]).join(' + ')+'</small></p>').join('')}
+ <button id="backTree">← К проектам</button>`)
+ $('backTree').onclick=()=>projectTree()
+}
+function techDetail(t,position){
+ const w=s.world,own=w.built.includes(t.id),color=traits[t.k][1]
+ const changes=Object.entries(t.effects).map(([key,v])=>indicators.find(([id])=>id===key)[1]+' +'+v+(key==='life'?' г.':' п. п.')).join(' · ')
+ show('Проект',`<section id="techDetail" data-id="${t.id}" style="--tone:${color}">
+ <button id="backTree">‹ Все проекты</button>
+ <div class="techHero"><span>${projectSymbols[t.id]}</span><b>${t.name}</b><small>Трансформация мира +${t.impact}%</small></div>
+ <p>${t.story}</p><div class="effects">${changes}</div>
+ <h3>Готовность ИИ <span id="percentReady"></span></h3>
+ ${t.needs.map(([k,n])=>`<div class="needs" style="color:${traits[k][1]}">${traits[k][0]}<b id="need${k}"></b><progress id="meter${k}" max="${n}"></progress><small id="how${k}"></small></div>`).join('')}
+ ${t.parents.length?'<h3>Предыдущие проекты</h3>':''}
+ ${t.parents.map(id=>'<button data-prev="'+id+'">'+(w.built.includes(id)?'✓ ':'◇ ')+innovations[id].name+' ›</button>').join('')}
+ <small id="techBudget"></small>
+ ${!own&&!w.ending&&transformation(s).total+t.impact>=100?'<p>Это внедрение завершит лабораторию. Итог — '+destinies[transformation({...s,world:{...w,built:[...w.built,t.id]}}).ending][0]+'.</p>':''}
+ <button id="deployTech"></button>
+ ${own||w.ending?'':'<button id="pinTech">'+(w.pin===t.id?'Открепить':'✦ Закрепить на поле')+'</button>'}
+ </section>`)
+ $('backTree').onclick=()=>projectTree(null,position)
+ for(const b of $('techDetail').querySelectorAll('[data-prev]'))b.onclick=()=>techDetail(innovations[b.dataset.prev],position)
+ if($('pinTech'))$('pinTech').onclick=()=>{
+  w.pin=w.pin===t.id?null:t.id
+  dialog.close();refresh();save()
+ }
+ $('deployTech').onclick=()=>{
+  if(!implement(s,t.id))return
+  save();refresh();chime()
+  if(w.ending)return worldFinale()
+  projectTree(null,position)
+  $('tech'+t.id).scrollIntoView({block:'nearest'})
+  $('tech'+t.id).animate([{filter:'brightness(3)',transform:'scale(1.12)'},{filter:'none',transform:'none'}],850)
+ }
+ updateProjects(transformation(s).total)
+}
+function worldFinale(){
+ const [title,story]=destinies[s.world.ending]
+ show('Итоги лаборатории',`<section id="worldFinale">
+ <canvas id="lastEarth" width="800" height="800"></canvas>
+ <div><small>ЛАБОРАТОРИЯ · МИР ИЗМЕНЁН НА 100%</small><strong>${title}</strong><p>${story}</p>
+ <small>${s.world.built.length} проектов · ${s.world.ending.split('').map(i=>traits[i][0]).join(' + ')}</small>
+ <button id="viewWorld">Посмотреть Землю</button></div></section>`)
+ initPlanet($('lastEarth'))
+ $('viewWorld').onclick=earthScreen
 }
 
 // Shared editor for clinics and warehouses. All nodes are visible. Optional nodes are bought once per run.
@@ -1326,8 +1653,9 @@ function researchHits(state,index,f,hits){
 function labStatus(state){
  const [mind,people,auto,control]=state.xp.map(value=>value*20/skillGoal)
  const areas=allSectors(state)
- const trust=Math.min(100,Math.max(0,Math.round(30+people*.65+mind*.18+areas.reduce((sum,w)=>sum+w.reputation+(w.policy==='training'?8:0),0))))
- const fear=Math.min(100,Math.round(5+auto*.55+control*.25+areas.filter(w=>w.policy==='automation').length*10))
+ const impact=socialImpact(state)
+ const trust=Math.min(100,Math.max(0,Math.round(30+impact.trust+people*.65+mind*.18+areas.reduce((sum,w)=>sum+w.reputation+(w.policy==='training'?8:0),0))))
+ const fear=Math.min(100,Math.round(5+impact.fear+auto*.55+control*.25+areas.filter(w=>w.policy==='automation').length*10))
  return {trust,fear,path:specialization(state.xp)}
 }
 function ranked(values){
@@ -1369,6 +1697,10 @@ function initLab(){
  document.body.classList.add('lab')
  $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · хроника мира"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
  $('earthBtn').onclick=earthScreen
+ $('earthBtn').insertAdjacentHTML('beforebegin','<button id="treeBtn" aria-label="Глобальные проекты"><svg viewBox="0 0 24 24"><path d="M5 16v-4h14v4M12 12V8M9 2h6v6H9zM2 16h6v6H2zM16 16h6v6h-6z"/></svg><span id="worldPct"></span></button>')
+ $('treeBtn').onclick=()=>projectTree()
+ $('board').insertAdjacentHTML('beforeend','<button id="pinned" hidden></button>')
+ $('pinned').onclick=()=>projectTree(s.world.pin)
  $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
  $('pcBtn').innerHTML='<span>ИИ</span>'
  $('pcBtn').setAttribute('aria-label','Развитие ИИ')
@@ -1532,9 +1864,10 @@ function tick(project,task,flow,dt,random=Math.random){
 }
 function totalHits(state){return state.projects.reduce((sum,p)=>sum+p.hits,0)}
 function unlocked(state){const total=totalHits(state);return cases.filter(c=>total>=c.need).length}
-const stageGoal=lab?2000:1450,projectGoal=lab?100:35
+const stageGoal=lab?100:1450,projectGoal=35
 function stageProgress(state){
- const results=lab?allSectors(state).map(a=>a.successes):state.projects.map(p=>p.hits)
+ if(lab)return transformation(state)
+ const results=state.projects.map(p=>p.hits)
  const total=results.reduce((sum,v)=>sum+v,0)
  const ready=results.filter(v=>v>=projectGoal).length
  return {results,total,ready,complete:total>=stageGoal&&ready===cases.length}
@@ -2411,12 +2744,11 @@ function initPanels(){
  })
  $('expand').onclick=()=>drawer(true)
  $('finish').onclick=()=>{
-  if(!stageProgress(s).complete)return
-  if(!lab)return enterLab()
-  drawer(false);profile()
+  if(lab){drawer(false);projectTree()}
+  else if(stageProgress(s).complete)enterLab()
  }
  $('heading').insertAdjacentHTML('beforeend','<button id="milestone" hidden></button>')
- $('milestone').onclick=lab?()=>drawer(true):enterLab
+ $('milestone').onclick=lab?worldFinale:enterLab
  $('fold').onclick=$('shade').onclick=()=>drawer(false)
  document.addEventListener('keydown',e=>{if(e.key==='Escape')drawer(false)})
  for(const panel of [$('rail'),$('drawer')]){
@@ -2475,13 +2807,14 @@ function updatePanels(){
  $('milestone').textContent=lab?'Этап пройден ›':'В лабораторию ›'
  if(!$('drawer').hidden){
   $('goalTitle').textContent=complete?'Этап пройден':lab?'Цель лаборатории':'До лаборатории'
-  $('goalDetail').textContent='Всего '+total+' / '+stageGoal+' · Минимум '+projectGoal+' в каждой сети ('+ready+'/'+cases.length+')'
+  $('goalDetail').textContent=lab?'Трансформация мира · '+total+'% из 100%':'Всего '+total+' / '+stageGoal+' · Минимум '+projectGoal+' в каждой сети ('+ready+'/'+cases.length+')'
   $('goalBar').max=stageGoal
   $('goalBar').value=total
-  $('finish').hidden=!complete
-  $('finish').textContent=lab?'Посмотреть развитие ИИ':'Перейти в лабораторию'
+  $('finish').hidden=!lab&&!complete
+  $('finish').textContent=lab?'Глобальные проекты ›':'Перейти в лабораторию'
  }
  if(lab){
+  updateProjects(total)
   $('pcBtn').classList.toggle('pending',[s.world,s.world.stock].some(w=>w.policy==='pending'))
   if(dialog.open&&$('earth'))updateEarth()
   $('earthBtn').classList.toggle('alert',!!s.world.unread)
@@ -2525,7 +2858,7 @@ function updatePanels(){
    const rate=f.speed.toFixed(1).replace('.',',')
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
-   if(!locked)card.querySelector('small').textContent+=' · '+(results[i]>=projectGoal?'✓':results[i]+'/'+projectGoal)
+   if(!lab&&!locked)card.querySelector('small').textContent+=' · '+(results[i]>=projectGoal?'✓':results[i]+'/'+projectGoal)
    if(lab){
     const detail=$('share'+i)
     detail.hidden=!f.running
@@ -2906,7 +3239,7 @@ function frame(now){
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
   if(lab)s.world.seconds+=dt*scale
-  const old=unlocked(s),discoveries=s.news?.length,finished=stageProgress(s).complete
+  const old=unlocked(s),discoveries=s.news?.length,finished=lab||stageProgress(s).complete
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -2936,7 +3269,7 @@ function frame(now){
    save()
    if(!finished&&stageProgress(s).complete){
     chime()
-    say(lab?'Этап пройден · откройте итоги':'Лаборатория открыта!')
+    say('Лаборатория открыта!')
    }
    if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }

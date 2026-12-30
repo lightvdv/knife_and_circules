@@ -8,7 +8,7 @@ function newSector(){
  return {sites:1,growth:0,successes:0,robotCases:0,reputation:0,review:false,recovery:0,policy:null}
 }
 function newWorld(){
- return {...newSector(),other:Array.from({length:4},newSector),seconds:0,history:[],era:0,stock:newSector()}
+ return {...newSector(),built:[],pin:null,other:Array.from({length:4},newSector),seconds:0,history:[],era:0,stock:newSector()}
 }
 function allSectors(state){
  return [state.world,state.world.stock,...state.world.other]
@@ -18,6 +18,7 @@ function sector(state,i){
 }
 function migrateNetworks(state){
  const w=state.world??=newWorld()
+ w.built??=[];w.pin??=null
  w.stock??=newSector()
  w.other??=Array.from({length:4},newSector)
  delete state.benches
@@ -82,15 +83,16 @@ const places=[
 const beforeAI={population:8300000000,life:73,jobs:5,welfare:50,trust:30,fear:5,dependence:0}
 function society(state){
  const a=state.world,b=a.stock,{trust,fear}=labStatus(state)
+ const impact=socialImpact(state)
  const care=1-Math.exp(-a.successes/650),supply=1-Math.exp(-b.successes/650)
  const lost=w=>(1-Math.exp(-w.robotCases/600))*(w.policy==='training'?.2:1)
  const [therapy,software,grid,drones]=a.other
  const benefit=a.other.map(w=>1-Math.exp(-w.successes/650))
- const jobs=5+lost(a)*6+lost(b)*18+lost(software)*4+lost(drones)*6
- const life=73+care*6+supply*1.5+benefit[0]*2+benefit[3]-(a.review?.4:0)
- const welfare=Math.max(0,Math.min(100,Math.round(50+care*15+supply*12+benefit[0]*8+benefit[1]*5+benefit[2]*8+benefit[3]*3-(jobs-5)*1.6+(trust-30)*.18-(fear-5)*.22-(b.review?5:0))))
+ const jobs=5+impact.jobs+lost(a)*6+lost(b)*18+lost(software)*4+lost(drones)*6
+ const life=73+impact.life+care*6+supply*1.5+benefit[0]*2+benefit[3]-(a.review?.4:0)
+ const welfare=Math.max(0,Math.min(100,Math.round(50+impact.welfare+care*15+supply*12+benefit[0]*8+benefit[1]*5+benefit[2]*8+benefit[3]*3-(jobs-5)*1.6+(trust-30)*.18-(fear-5)*.22-(b.review?5:0))))
  const exposure=allSectors(state).reduce((sum,w)=>sum+(w.sites-1)*6+w.successes*.12+w.robotCases*.45,0)
- const dependence=Math.min(100,Math.round(100*(1-Math.exp(-exposure/800))))
+ const dependence=Math.min(100,Math.round(impact.dependence+100*(1-Math.exp(-exposure/800))))
  const population=beforeAI.population+Math.floor(a.seconds/5)*135000+a.successes+Math.floor(b.successes/10)
  return {population,life,jobs,welfare,trust,fear,dependence}
 }
@@ -200,7 +202,7 @@ function earthScreen(){
  <div class="epoch"><small id="date"></small><b id="epochName"></b></div>
  <div class="lights"><span>Города</span><span>ИИ</span><span id="conflict" hidden>Протесты</span></div>
  <div id="eraBanner" hidden></div></div>
- <div class="earthInfo">
+ <div class="earthInfo"><button id="earthProjects">Трансформация мира · ${transformation(s).total}% ›</button>
  <div class="headline">${indicators.slice(0,2).map(metric).join('')}</div>
  <div class="moods">${indicators.slice(2,5).map(metric).join('')}</div>
  <button id="compare" aria-controls="comparison" aria-expanded="false">Мир до и после ИИ <span>⌄</span></button>
@@ -226,6 +228,7 @@ function earthScreen(){
   expand(e.clientY<start)
   swiped=true
  }}
+ $('earthProjects').onclick=()=>projectTree()
  initPlanet($('planet'))
  updateEarth()
 }
@@ -233,7 +236,7 @@ function updateEarth(){
  const w=s.world,data=society(s),root=$('earth')
  const put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
  put('date','ЗЕМЛЯ   /   '+worldDate(w))
- put('epochName',eras[w.era])
+ put('epochName',w.ending?destinies[w.ending][0]:eras[w.era])
  $('conflict').hidden=data.fear<=data.trust
  for(const [key] of indicators){
   if($('m'+key))put('m'+key,displayStat(key,data[key]))

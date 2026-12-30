@@ -83,9 +83,10 @@ function tick(project,task,flow,dt,random=Math.random){
 }
 function totalHits(state){return state.projects.reduce((sum,p)=>sum+p.hits,0)}
 function unlocked(state){const total=totalHits(state);return cases.filter(c=>total>=c.need).length}
-const stageGoal=lab?2000:1450,projectGoal=lab?100:35
+const stageGoal=lab?100:1450,projectGoal=35
 function stageProgress(state){
- const results=lab?allSectors(state).map(a=>a.successes):state.projects.map(p=>p.hits)
+ if(lab)return transformation(state)
+ const results=state.projects.map(p=>p.hits)
  const total=results.reduce((sum,v)=>sum+v,0)
  const ready=results.filter(v=>v>=projectGoal).length
  return {results,total,ready,complete:total>=stageGoal&&ready===cases.length}

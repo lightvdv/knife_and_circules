@@ -1,7 +1,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
 const bundle=read('index.html')
-for(const f of ['planet.js','world.js','surgery.js','lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
+for(const f of ['projects.js','planet.js','world.js','surgery.js','lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
 function test(){
  const state=fresh()
  assert.equal(cases.length,6)
@@ -67,7 +67,7 @@ function test(){
  assert.equal(simulate(state).flows[0].speed,all.flows[0].speed)
  assert.ok(simulate({...state,ram:1}).income>simulate(state).income)
 }
-vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+test+')()',{assert,console})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+test+')()',{assert,console})
 function testLab(){
  const state=fresh()
  assert.equal(state.stage,2)
@@ -105,7 +105,7 @@ function testLab(){
  researchHits(state,0,networkFlow(p,['01','16']),skillGoal)
  assert.ok(labStatus(state).fear>5)
 }
-vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testLabRewire(){
  const state=fresh()
  for(const [index,task] of cases.entries()){
@@ -131,7 +131,7 @@ function testLabRewire(){
   }
  }
 }
-vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLabRewire+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLabRewire+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testSurgery(){
  const state=fresh(),p=state.projects[0],flow=()=>simulate(state).flows[0]
  const wire=(a,b)=>setLabEdges(state,labWire(surgery,p.edges,a,b))
@@ -212,7 +212,7 @@ function testSurgery(){
  assert.equal(flow().accuracy,safe.accuracy)
  assert.ok(!p.edges.includes('16'))
 }
-vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testSurgery+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testSurgery+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testWorld(){
  const state=fresh(),w=state.world
  setLabEdges(state,surgery.auto)
@@ -257,7 +257,7 @@ function testWorld(){
  }
  assert.equal(fresh().world.sites,1)
 }
-vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testWorld+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testWorld+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testWarehouse(){
  const state=fresh(),stock=state.world.stock,p=state.projects[1]
  const current=()=>simulate(state).flows[1]
@@ -317,7 +317,7 @@ function testWarehouse(){
  assert.equal(old.world.stock.sites,1)
  assert.ok(simulate(old).flows.slice(0,2).every(f=>f.coordinated))
 }
-vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testWarehouse+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testWarehouse+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testCivilization(){
  const state=fresh(),w=state.world
  assert.deepEqual(society(state),beforeAI)
@@ -357,7 +357,7 @@ function testCivilization(){
  assert.equal(restored.world.history.length,w.history.length)
  assert.equal(fresh().world.history.length,0)
 }
-vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testCivilization+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testCivilization+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testTraining(){
  const state=fresh()
  state.index=1
@@ -422,10 +422,10 @@ function testTraining(){
   assert.deepEqual(networkFlow(p,edges,task).skills,[1,2,0,3])
  }
  for(const area of allSectors(state))area.successes=350
- assert.ok(stageProgress(state).complete)
+ assert.ok(!stageProgress(state).complete)
  state.index=4
  setLabEdges(state,[])
- assert.ok(stageProgress(state).complete)
+ assert.ok(!stageProgress(state).complete)
  const legacy=fresh()
  legacy.projects[5]={...blank(),edges:['01','14','43']}
  migrateNetworks(legacy)
@@ -435,4 +435,45 @@ function testTraining(){
  for(let i=0;i<3;i++)researchHits(state,1,triple,1)
  assert.deepEqual(state.xp,base.map((x,i)=>i===3?x:x+1))
 }
-vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testTraining+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testTraining+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+function testProjects(){
+ assert.equal(innovations.length,24)
+ const state=fresh()
+ state.cash=100000
+ assert.ok(!implement(state,0))
+ state.xp.fill(1000)
+ assert.ok(!implement(state,3))
+ state.cash=349
+ assert.ok(!implement(state,0))
+ state.cash++
+ state.world.pin=0
+ assert.ok(implement(state,0))
+ assert.equal(state.cash,0)
+ assert.equal(state.world.pin,null)
+ assert.equal(society(state).life,74)
+ assert.equal(stageProgress(state).total,3)
+ state.cash=9000
+ assert.ok(!implement(state,0))
+ assert.equal(state.cash,9000)
+ for(const pair of Object.keys(destinies)){
+  const s=fresh()
+  s.cash=100000
+  s.xp.fill(900)
+  function visit(id){
+   if(s.world.built.includes(id)||s.world.ending)return
+   innovations[id].parents.forEach(visit)
+   if(!s.world.ending)assert.ok(implement(s,id))
+  }
+  for(let r=0;r<6;r++)for(const k of pair)visit(+k*6+r)
+  assert.equal(s.world.ending,pair)
+  assert.equal(stageProgress(s).total,100)
+  assert.deepEqual(s.xp,[900,900,900,900])
+  assert.ok(s.world.built.length>=12&&s.world.built.length<=16)
+  assert.ok(!implement(s,innovations.find(t=>!s.world.built.includes(t.id)).id))
+  const copy=JSON.parse(JSON.stringify(s))
+  migrateNetworks(copy)
+  assert.equal(stageProgress(copy).ending,pair)
+  console.log(destinies[pair][0],copy.world.built.length,100000-copy.cash)
+ }
+}
+vm.runInNewContext(['projects.js','world.js','surgery.js','lab.js','model.js'].map(read).join('\n')+'\n('+testProjects+')()',{assert,console,location:{search:'?lab=1'},URLSearchParams})

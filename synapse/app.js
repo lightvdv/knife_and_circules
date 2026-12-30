@@ -329,7 +329,7 @@ function frame(now){
  const dt=Math.min(.2,(now-prev)/1000);prev=now
  if(!document.hidden&&simulation.count){
   if(lab)s.world.seconds+=dt*scale
-  const old=unlocked(s),discoveries=s.news?.length,finished=stageProgress(s).complete
+  const old=unlocked(s),discoveries=s.news?.length,finished=lab||stageProgress(s).complete
   let changed=false
   simulation.flows.forEach((f,i)=>{
    if(!f.running)return
@@ -359,7 +359,7 @@ function frame(now){
    save()
    if(!finished&&stageProgress(s).complete){
     chime()
-    say(lab?'Этап пройден · откройте итоги':'Лаборатория открыта!')
+    say('Лаборатория открыта!')
    }
    if(unlocked(s)>old){say('Новое задание · '+cases[old].title);chime()}
   }

@@ -80,6 +80,8 @@ function initPlanet(canvas){
   const w=s.world,metrics=society(s),t=time/1000
   const conflict=metrics.fear>metrics.trust
   const linked=cities.map((_,i)=>w.other.some((a,k)=>a.successes>0&&(i-k-4+cities.length)%cities.length<a.sites)||i===0||(i===1&&w.stock.successes>0)||Math.floor(i/2)<(i%2?w.stock.sites:w.sites)&&i>=2)
+  const has=id=>w.built.includes(id)
+  if(has(18)||has(20)||has(23))linked.fill(true)
   const projected=cities.map(project)
   const points=projected.filter((p,i)=>linked[i]&&p[2]>.04)
   for(let k=0;k<cities.length;k++){
@@ -108,6 +110,38 @@ function initPlanet(canvas){
   for(const [x,y] of points){
    arc(x,y,15+Math.sin(t*3)*4,'#5be2ff44')
    c.shadowColor='#46dbff';c.shadowBlur=20;arc(x,y,6,'#55e1ff');c.shadowBlur=0;arc(x,y,3,'white')
+  }
+  // Show the physical footprint of deployed projects on the visible hemisphere.
+  if(w.built.length){
+   c.save()
+   for(let i=0;i<points.length;i++){
+    const [x,y]=points[i]
+    const [u,v]=points[(i+2)%points.length]
+    if(has(20)||has(23)){
+     c.strokeStyle=has(23)?'#b8eaffb0':'#79baff80';c.lineWidth=2
+     c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+     if(has(23))for(const [a,b] of points.slice(0,4)){
+      c.strokeStyle='#85abff48';c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke()
+     }
+    }
+    if(has(12)||has(18)){
+     const f=(t*.23+i*.43)%1
+     arc(x+(u-x)*f,y+(v-y)*f,4,has(12)?'#ffb146':'#abebff')
+    }
+    if(has(9)||has(11))arc(x,y,14+6*Math.sin(t*2+i),'#63ff8580')
+    if(has(14)&&i%3===0){
+     c.fillStyle='#ffb552'
+     for(let j=0;j<3;j++)c.fillRect(x+9+j*6,y-3*j,5,11+3*j)
+    }
+    if(has(17)&&i%2===0){c.strokeStyle='#ffac42';c.lineWidth=3;c.strokeRect(x-12,y-12,24,24)}
+   }
+   for(const id of w.built){
+    const [x,y,d]=projected[id%places.length]
+    if(d<.03)continue
+    const col=traits[innovations[id].k][1]
+    arc(x,y,20,col+'40');arc(x,y,6,col)
+   }
+   c.restore()
   }
   for(let k=0;k<w.era;k++){
    const a=t*.32+k*2.35
