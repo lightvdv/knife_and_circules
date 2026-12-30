@@ -489,7 +489,7 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.22.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.22.1</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><section id="goal"><b id="goalTitle"></b><small id="goalDetail"></small><progress id="goalBar"></progress><button id="finish" hidden></button></section><div id="cards"></div>
@@ -1392,40 +1392,57 @@ function drawConstellation(map,selectedTech){
  })
  const pt=(x,y)=>wide?y+' '+x:x+' '+y
  const paths=[]
+ // Each junction gets its own track, including the three routes from Translation.
+ const tracks={3:-1,9:1,4:1,10:-1,15:-1,21:1,16:-1,22:1}
  for(const t of innovations){
   for(const id of t.parents){
-   const cross=innovations[id].k!==t.k,lit=selectedTech===t
-   if(cross&&!lit)continue
+   const parent=innovations[id],cross=parent.k!==t.k,lit=selectedTech===t
    const [x,y]=nodes[id],[u,v]=nodes[t.id]
-   const side=Math.sign(u-x)||1
-   // Primary arcs stay inside a single branch. A selected dependency uses the gap between branches.
+   const side=Math.sign(u-x),track=tracks[t.id]
    let d='M'+pt(x,y)
    if(!cross){
-    const other=innovations[t.parents[1]]
-    const dir=other&&lit?Math.sign(t.k-other.k):t.row%2?1:-1
-    const bend=dir*(wide?12:Math.min(38,width*.092))
+    const dir=t.k%2?1:-1
+    const bend=wide?10:(t.row===1||t.row===5? -dir:dir)*Math.min(32,width*.079)
     d+=' C'+pt(x+bend,y+(v-y)*.35)+' '+pt(u+bend,y+(v-y)*.65)+' '+pt(u,v)
    }else if(wide){
-    const exit=y+width/12,entry=v-width/12
-    d+=' C'+pt(x,exit)+' '+pt(x+side*14,exit)+' '+pt(x+side*31,exit)
-    d+=' C'+pt(x+side*56,exit)+' '+pt(x+side*56,entry)+' '+pt(x+side*79,entry)
-    d+=' C'+pt(u,entry)+' '+pt(u-side*11,entry)+' '+pt(u-side*5,v)
+    if(t.row-parent.row===1){
+     // Neighbouring branches cross once in the open space between four nodes.
+     const middle=(y+v)/2
+     d+=' C'+pt(x,middle+20)+' '+pt(u,middle-20)+' '+pt(u,v)
+    }else{
+     const gap=width/12
+     const exit=y+gap+track*8,entry=v-gap-track*8
+     const boundary=(parent.k+(side>0?1:0))*height/4
+     const offset=({3:-1.5,9:-.5,4:.5,10:1.5,16:-.5,22:.5})[t.id]
+     const lane=boundary+(selectedTech?3:7)+offset*7
+     const turn=side*14
+     d+=' C'+pt(x,exit)+' '+pt(x+turn,exit)+' '+pt(lane-turn,exit)
+     d+=' Q'+pt(lane,exit)+' '+pt(lane,exit+14)
+     d+=' L'+pt(lane,entry-14)+' Q'+pt(lane,entry)+' '+pt(lane+turn,entry)
+     d+=' C'+pt(u,entry)+' '+pt(u,entry)+' '+pt(u,v)
+    }
    }else{
     const step=width/4
-    const lane=(innovations[id].k+(side>0?1:0))*step
-    const gap=46
-    const join=v-gap
-    d+=' C'+pt(lane,y)+' '+pt(lane,y+18)+' '+pt(lane,y+34)
-    d+=' L'+pt(lane,join-15)+' Q'+pt(lane,join)+' '+pt(lane+side*15,join)
-    d+=' C'+pt(u,join)+' '+pt(u-side*32,v)+' '+pt(u,v)
+    const lane=(parent.k+(side>0?1:0))*step+track*Math.min(7,step*.065)
+    const join=v-(t.id===22?46:38)
+    const shift=side*track*16
+    d+=' C'+pt(lane,y+shift)+' '+pt(lane,y+18)+' '+pt(lane,y+36)
+    if(Math.abs(parent.k-t.k)===1){
+     d+=' L'+pt(lane,join-12)+' C'+pt(lane,v-15)+' '+pt(u-side*38,v-22)+' '+pt(u,v)
+    }else{
+     d+=' L'+pt(lane,join-14)+' Q'+pt(lane,join)+' '+pt(lane+side*14,join)
+     d+=' C'+pt(u-side*20,join)+' '+pt(u-side*30,v)+' '+pt(u,v)
+    }
    }
-   const color=traits[innovations[id].k][1],built=s.world.built.includes(id)
-   const alpha=lit ? 1 : selectedTech ? .12 : built ? .92 : .56
+   const color=traits[parent.k][1],built=s.world.built.includes(id)
+   const alpha=lit ? 1 : selectedTech ? .16 : built ? .95 : cross ? .72 : .6
    const route='<path d="'+d+'"'
-   paths.push('<g opacity="'+alpha+'" stroke="'+color+'">'+route+' stroke-width="'+(lit?7:4)+'" opacity=".12"/>'+route+' stroke-width="'+(lit?2.2:1.45)+'"/>'+(lit||built?route+' pathLength="100" class="orbitPulse" stroke="white" stroke-width="2.6" stroke-dasharray="3 97"/>':'')+'</g>')
+   // Dark underlay separates crossings. Always paint selected links last.
+   const line='<g data-edge="'+id+'-'+t.id+'" stroke="'+color+'">'+route+' stroke="#060a1c" stroke-width="4.8" opacity="'+(selectedTech&&!lit ? .3 : .85)+'"/><g opacity="'+alpha+'">'+route+' stroke-width="'+(lit?7:4)+'" opacity=".12"/>'+route+' stroke-width="'+(lit?2.3:1.45)+'"/>'+(lit||built?route+' pathLength="100" class="orbitPulse" stroke="white" stroke-width="2.6" stroke-dasharray="3 97"/>':'')+'</g></g>'
+   paths.push({line,lit})
   }
  }
- $('orbits').innerHTML=paths.join('')
+ $('orbits').innerHTML=paths.sort((a,b)=>a.lit-b.lit).map(p=>p.line).join('')
 }
 function destinyGuide(){
  const {scores,ending}=transformation(s)
