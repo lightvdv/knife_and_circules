@@ -8,14 +8,19 @@ function newSector(){
  return {sites:1,growth:0,successes:0,robotCases:0,reputation:0,review:false,recovery:0,policy:null}
 }
 function newWorld(){
- return {...newSector(),seconds:0,history:[],era:0,stock:newSector()}
+ return {...newSector(),other:Array.from({length:4},newSector),seconds:0,history:[],era:0,stock:newSector()}
+}
+function allSectors(state){
+ return [state.world,state.world.stock,...state.world.other]
 }
 function sector(state,i){
- return i===1?state.world.stock:state.world
+ return i>1?state.world.other[i-2]:i===1?state.world.stock:state.world
 }
 function migrateNetworks(state){
  const w=state.world??=newWorld()
  w.stock??=newSector()
+ w.other??=Array.from({length:4},newSector)
+ delete state.benches
  w.history??=[]
  w.era??=0
  delete w.events
@@ -63,10 +68,12 @@ function society(state){
  const a=state.world,b=a.stock,{trust,fear}=labStatus(state)
  const care=1-Math.exp(-a.successes/650),supply=1-Math.exp(-b.successes/650)
  const lost=w=>(1-Math.exp(-w.robotCases/600))*(w.policy==='training'?.2:1)
- const jobs=5+lost(a)*6+lost(b)*18
- const life=73+care*6+supply*1.5-(a.review?.4:0)
- const welfare=Math.max(0,Math.min(100,Math.round(50+care*15+supply*12-(jobs-5)*1.6+(trust-30)*.18-(fear-5)*.22-(b.review?5:0))))
- const exposure=(a.sites+b.sites-2)*6+(a.successes+b.successes)*.12+(a.robotCases+b.robotCases)*.45
+ const [therapy,software,grid,drones]=a.other
+ const benefit=a.other.map(w=>1-Math.exp(-w.successes/650))
+ const jobs=5+lost(a)*6+lost(b)*18+lost(software)*4+lost(drones)*6
+ const life=73+care*6+supply*1.5+benefit[0]*2+benefit[3]-(a.review?.4:0)
+ const welfare=Math.max(0,Math.min(100,Math.round(50+care*15+supply*12+benefit[0]*8+benefit[1]*5+benefit[2]*8+benefit[3]*3-(jobs-5)*1.6+(trust-30)*.18-(fear-5)*.22-(b.review?5:0))))
+ const exposure=allSectors(state).reduce((sum,w)=>sum+(w.sites-1)*6+w.successes*.12+w.robotCases*.45,0)
  const dependence=Math.min(100,Math.round(100*(1-Math.exp(-exposure/800))))
  const population=beforeAI.population+Math.floor(a.seconds/5)*135000+a.successes+Math.floor(b.successes/10)
  return {population,life,jobs,welfare,trust,fear,dependence}
@@ -79,7 +86,8 @@ function bulletin(state,i,message,city=i,era=null){
 }
 function advanceEra(state){
  const w=state.world,{dependence,trust,fear}=society(state)
- const ready=[true,w.sites+w.stock.sites>2||w.successes+w.stock.successes>=50,w.robotCases+w.stock.robotCases>=50,dependence>=40,dependence>=65,dependence>=90&&state.xp[0]>=skillGoal]
+ const areas=allSectors(state)
+ const ready=[true,areas.some(a=>a.sites>1)||areas.reduce((v,a)=>v+a.successes,0)>=50,areas.reduce((v,a)=>v+a.robotCases,0)>=50,dependence>=40,dependence>=65,dependence>=90&&state.xp[0]>=skillGoal]
  const next=w.era+1
  if(!ready[next])return
  w.era=next
@@ -88,42 +96,61 @@ function advanceEra(state){
 }
 function contract(state,i,coordinated){
  const base=research[i].price
- if(!coordinated)return base
+
  const area=sector(state,i),{trust,fear}=labStatus(state)
- const premium=Math.round(Math.log2(area.sites)*2)
+ const premium=Math.round(Math.log2(area.sites)*(coordinated?2:1))
  const demand=Math.min(6,Math.floor((society(state).jobs-5)/3))
  return Math.max(9,base+premium-demand+Math.trunc((trust-fear-25)/10)-(area.review?4:0))
 }
+const impactStories=[
+ ['Городская служба поддержки приняла первый звонок с помощью ИИ.','Вечером жители реже ждут свободного консультанта.'],
+ ['Инженеры впервые выпустили обновление, проверенное ИИ.','Команда разработчиков сократила время устранения сбоев.'],
+ ['Диспетчеры с помощью ИИ предотвратили перегрузку подстанции.','Жители реже остаются без света в часы пик.'],
+ ['Дрон нашёл короткий путь для доставки лекарств.','Дроны начали доставлять лекарства в удалённые посёлки.']
+]
 function worldOutcome(state,f,total,success,i=0){
  const w=sector(state,i),log=(t,city=i)=>bulletin(state,i,t,city)
  w.successes+=success
- if(f.robot&&!f.doctor)w.robotCases+=success
- if(w.successes===success&&success)log(i?'Сборщики впервые отправили покупателю посылку, которую проверил ИИ.':'Первый пациент после операции с участием ИИ вернулся домой.')
- if(!w.policy&&w.robotCases>=50){
-  w.policy='pending'
-  log(i?'Погрузчики вытесняют сотрудников. Сборщики просят о переобучении.':'Хирурги просят поддержки после внедрения роботов.')
+ if(i>=2){
+  const city=i+2
+  if(f.skills.includes(2))w.robotCases+=success/f.skills.length
+  if(success&&w.successes===success)log(impactStories[i-2][0],city)
+  if(w.successes>=100&&w.successes-success<100)log(impactStories[i-2][1],city)
+ }else{
+  if(f.robot&&!f.doctor)w.robotCases+=success
+  if(w.successes===success&&success)log(i?'Сборщики впервые отправили покупателю посылку, которую проверил ИИ.':'Первый пациент после операции с участием ИИ вернулся домой.')
+  if(!w.policy&&w.robotCases>=50){
+   w.policy='pending'
+   log(i?'Погрузчики вытесняют сотрудников. Сборщики просят о переобучении.':'Хирурги просят поддержки после внедрения роботов.')
+  }
+  if(w.successes>=100&&w.successes-success<100)log(i?'Сотый заказ доставлен. Магазины впервые сократили сроки доставки.':'Сотый пациент выписан. Врачи отмечают, что очередь на операции стала короче.')
+  if(w.successes>=1000&&w.successes-success<1000)log(i?'Магазины переходят на ежедневные поставки. На полках реже заканчиваются продукты.':'Тысяча пациентов прошла лечение с ИИ. Больницы открывают бесплатные консультации.')
  }
- if(w.successes>=100&&w.successes-success<100)log(i?'Сотый заказ доставлен. Магазины впервые сократили сроки доставки.':'Сотый пациент выписан. Врачи отмечают, что очередь на операции стала короче.')
- if(w.successes>=1000&&w.successes-success<1000)log(i?'Магазины переходят на ежедневные поставки. На полках реже заканчиваются продукты.':'Тысяча пациентов прошла лечение с ИИ. Больницы открывают бесплатные консультации.')
- if(!f.coordinated)return
  w.reputation=Math.max(-25,Math.min(25,w.reputation+.2*success-.8*(total-success)))
  if(!w.review&&w.reputation<=-6){
   w.review=true;w.recovery=0
-  log(i?'Магазины возвращают ошибочные заказы.':'Хирурги приостановили внедрение ИИ после серии ошибок.')
+  if(i>=2)log('Проект «'+research[i].title+'» приостановил расширение после жалоб жителей.',i+2)
+  else log(i?'Магазины возвращают ошибочные заказы.':'Хирурги приостановили внедрение ИИ после серии ошибок.')
  }
  if(w.review){
   w.recovery=f.accuracy>=90?w.recovery+success:0
   if(w.recovery<10)return
   w.review=false;w.reputation=0
-  log(i?'Проверка пройдена. Магазины возобновили контракты.':'Проверка пройдена. Клиники снова принимают пациентов.')
+  if(i>=2)log('Независимая проверка подтвердила надёжность проекта «'+research[i].title+'».',i+2)
+  else log(i?'Проверка пройдена. Магазины возобновили контракты.':'Проверка пройдена. Клиники снова принимают пациентов.')
  }
- const {trust,fear}=labStatus(state),{limit}=reach(state)
+ const {trust,fear}=labStatus(state)
+ const limit=Math.max(reach(state).limit,Math.min(500,3+Math.floor(w.successes/100)))
  if(w.sites>=limit||f.accuracy<80)return
- w.growth+=success*Math.max(.2,1+(trust-fear-25)/80)*(f.accuracy/100)*(i&&f.learning?2:1)
+ w.growth+=success*Math.max(.2,1+(trust-fear-25)/80)*(f.accuracy/100)*(i===1&&f.learning?2:1)*(f.coordinated?1:.5)
  const cost=6+Math.sqrt(w.sites)*2
  if(w.growth>=cost){
   w.growth-=cost
   w.sites+=Math.min(limit-w.sites,Math.ceil(w.sites/12))
+  if(i>=2){
+   if(w.sites===2||w.sites===12||w.sites===60||w.sites===500)log('Проект «'+research[i].title+'» стал доступен жителям города.',(i+2+Math.floor(Math.log2(w.sites)))%places.length)
+   return
+  }
   const milestones={
    2:['Пациентов из переполненных больниц начали направлять в свободные операционные.','Соседний склад принял часть заказов. Покупатели получили посылки на день раньше.'],
    3:['Сельские врачи получили доступ к консультациям городских хирургов.','Дежурные бригады больше не задерживаются на работе перед праздниками.'],

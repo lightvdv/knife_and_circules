@@ -180,9 +180,8 @@ function surgeryHint(){
 }
 function networkStatus(){
  const rate=Math.round(flow.speed)+(task.warehouse?' зак./мин':' оп./мин')
- if(!flow.coordinated)return flow.accuracy+'% · '+rate+' · '+names(flow.doctor?3:6)+' → '+names(8)
+ if(!flow.coordinated)return flow.accuracy+'% · '+rate+' · '+names(8)+' ускорит рост'
  const area=sector(s,s.index)
- if(area.review)return 'Проверка · '+area.recovery+'/10 успешных результатов при точности от 90%.'
  return names(8)+' · '+area.sites+' · '+flow.accuracy+'% · '+rate
 }
 function warehouseHint(){

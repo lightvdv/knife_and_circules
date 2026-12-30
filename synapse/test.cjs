@@ -81,9 +81,8 @@ function testLab(){
  const p=state.projects[0]
  p.edges=cases[0].auto
  const f=simulate(state).flows[0]
- researchHits(state,0,f,40)
+ researchHits(state,0,{running:false},40)
  assert.equal(state.xp[1],0)
- state.benches=[0,1,2]
  researchHits(state,0,f,20)
  assert.equal(state.xp[1],20)
  assert.equal(skillGoal,500)
@@ -115,7 +114,6 @@ function testLabRewire(){
    const edges=labWire(task,labWire(task,[],3,branch),branch,1)
    setLabEdges(state,edges)
    assert.ok(simulate(state).flows[index].running)
-   assert.deepEqual(state.benches,[index])
    Object.assign(p,{hits:2,done:3,progress:.91,correct:true})
    setLabEdges(state,[...edges].reverse())
    assert.equal(p.progress,.91)
@@ -126,7 +124,6 @@ function testLabRewire(){
     assert.equal(p.hits+p.done+p.progress,0)
     assert.equal(p.correct,null)
     assert.equal(p.levels[1],2)
-    assert.equal(state.benches.length,next.length?1:0)
    }
   }
  }
@@ -164,7 +161,6 @@ function testSurgery(){
  wire(1,2)
  assert.equal(flow().running,false)
  wire(2,3)
- assert.deepEqual(state.benches,[0])
  assert.equal(flow().accuracy,83)
  assert.deepEqual(flow().skills,[1])
  const initial=labStatus(state)
@@ -201,8 +197,7 @@ function testSurgery(){
  }
  setLabEdges(state,[])
  assert.equal(flow().running,false)
- assert.deepEqual(state.benches,[])
- researchHits(state,0,robot,10)
+ researchHits(state,0,flow(),10)
  assert.equal(p.experience,19)
  assert.equal(p.levels[1],2)
  wire(6,1)
@@ -233,7 +228,7 @@ function testWorld(){
  assert.equal(linked.income,498)
  assert.equal(tick(newNetwork(),surgery,linked,2,()=>0),20)
  setLabEdges(state,surgery.auto)
- assert.equal(run().reward,18)
+ assert.equal(run().reward,19)
  setLabEdges(state,[...surgery.auto,'38'])
  worldOutcome(state,run(),20,0)
  assert.ok(w.review&&run().reward<linked.reward)
@@ -272,7 +267,6 @@ function testWarehouse(){
  assert.deepEqual(current().skills,[1])
  wire(8,3)
  assert.deepEqual(current().skills,[1,3])
- assert.deepEqual(state.benches,[0,1])
  assert.equal(buyNode(state,8),false)
  assert.equal(buyNode(state,6),false)
  assert.ok(buyNode(state,4))
@@ -366,26 +360,57 @@ function testTraining(){
  state.index=1
  setLabEdges(state,[...warehouse.auto,'38'])
  const sim=simulate(state),f=sim.flows[1]
- assert.equal(trainingShare(state,1,f),.5)
- assert.deepEqual(trainingRates(state,sim.flows),[0,13.76,0,13.76])
+ assert.equal(trainingShare(f),.5)
+ assert.deepEqual(trainingRates(sim.flows),[0,13.76,0,13.76])
  researchHits(state,1,f,1)
  assert.equal(state.projects[0].experience,0)
  assert.equal(state.projects[1].experience,1)
  assert.equal(experienceText(state.xp[1]),'0,5')
- toggleTraining(state,1)
  researchHits(state,1,f,9)
- assert.deepEqual(state.xp,[0,.5,0,.5])
- assert.equal(simulate(state).income,sim.income)
- assert.deepEqual(trainingRates(state,sim.flows),[0,0,0,0])
- for(const i of [0,2,3]){
+ assert.deepEqual(state.xp,[0,5,0,5])
+ for(const i of [0,2,5]){
   state.index=i;setLabEdges(state,cases[i].auto)
  }
- toggleTraining(state,1)
- assert.deepEqual(state.benches,[0,2,3])
- toggleTraining(state,2);toggleTraining(state,1)
- assert.deepEqual(state.benches,[0,3,1])
+ const crowded=simulate(state)
+ assert.equal(crowded.load,140)
+ assert.equal(crowded.capacity,100)
+ assert.equal(crowded.efficiency,100/140)
+ assert.equal(crowded.flows[1].speed,32*100/140)
+ for(const i of [3,4]){
+  state.index=i;setLabEdges(state,cases[i].auto)
+ }
+ const full=simulate(state)
+ assert.equal(full.count,6)
+ assert.equal(full.load,220)
+ const upgraded=simulate({...state,gpu:6,cpu:3})
+ assert.equal(upgraded.efficiency,1)
+ assert.ok(upgraded.income>full.income)
+ const rates=trainingRates(full.flows)
+ assert.ok(Math.abs(rates.reduce((a,b)=>a+b,0)-full.flows.reduce((v,f)=>v+f.accuracy*f.speed/100,0))<1e-9)
+ for(const [i,flow] of full.flows.entries()){
+  const before=state.xp.reduce((a,b)=>a+b,0)
+  worldOutcome(state,flow,1,1,i)
+  researchHits(state,i,flow,1)
+  assert.equal(state.xp.reduce((a,b)=>a+b,0),before+1)
+  assert.equal(sector(state,i).successes,1)
+ }
+ assert.equal(state.world.history.length,6)
+ const independent=fresh()
+ for(const [i,flow] of full.flows.entries()){
+  worldOutcome(independent,{...flow,accuracy:99,coordinated:false},40,40,i)
+  assert.equal(sector(independent,i).sites,2)
+ }
+ assert.equal(independent.xp[3],0)
+ assert.equal(ring([0,0,0,0]),'#304260')
+ assert.ok(ring([1,1,0,0]).includes('50%'))
+ const quiet=forecast([0,0,0,0],simulate(fresh()).flows)
+ assert.equal(quiet.driver,-1)
+ const trend=forecast([0,510,0,0],[{running:true,skills:[2],speed:30,accuracy:100}])
+ assert.equal(trend.path,'Роботы-помощники')
+ assert.equal(trend.driver,0)
  const triple={running:true,skills:[0,1,2]}
+ const base=state.xp.slice()
  for(let i=0;i<3;i++)researchHits(state,1,triple,1)
- assert.deepEqual(state.xp,[1,1.5,1,.5])
+ assert.deepEqual(state.xp,base.map((x,i)=>i===3?x:x+1))
 }
 vm.runInNewContext(read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testTraining+')()',{assert,location:{search:'?lab=1'},URLSearchParams})

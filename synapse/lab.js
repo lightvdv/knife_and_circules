@@ -20,6 +20,7 @@ const otherProjects=[
  hint:'От «'+start+'» к «'+a+'» или «'+b+'».'
 }))
 const research=[surgery,warehouse,...otherProjects]
+research.forEach((task,i)=>task.power=[40,30,20,35,45,50][i])
 // The source feeds the first operation when a branch is drawn by hand.
 function labWire(task,edges,a,b){
  if(task.costs)return networkWire(edges,a,b)
@@ -31,12 +32,8 @@ function setLabEdges(state,edges){
  const index=state.index,p=state.projects[index],task=research[index]
  if(task.costs&&missingNodes(p,edges).length)return
  if(sameWires(p.edges,edges))return
- const wasRunning=labFlow(task,p,p.edges).running
- const running=labFlow(task,p,edges).running
  // Work in progress and the last result belong to this wiring only.
  Object.assign(p,blank(),{edges,levels:p.levels})
- if(!running)state.benches=state.benches.filter(i=>i!==index)
- else if(!wasRunning&&state.benches.length<3&&!state.benches.includes(index))state.benches.push(index)
 }
 function labFlow(task,project,edges){
  if(task.costs)return networkFlow(project,edges,task)
@@ -50,34 +47,29 @@ function labFlow(task,project,edges){
  const levels=[1,3,...branches].reduce((sum,i)=>sum+project.levels[i]-1,0)
  const accuracy=running?Math.max(30,(branches.length===2?99:92)-excess*6):0
  const speed=running?(30+levels*4)*(branches.length===2?.8:1)*.94**excess:0
- return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*task.price/100)}
+ return {active,valid,running,skills,coordinated:skills.includes(3),accuracy,speed,income:Math.round(speed*accuracy*task.price/100)}
 }
-function trainingShare(state,index,f){
- return f.running&&state.benches.includes(index)?1/f.skills.length:0
+function trainingShare(f){
+ return f.running?1/f.skills.length:0
 }
 function experienceText(xp){
  return (Math.round(xp*100)/100).toLocaleString('ru-RU',{maximumFractionDigits:2})
 }
-function trainingRates(state,flows){
+function trainingRates(flows){
  const rates=[0,0,0,0]
  flows.forEach((f,i)=>{
-  const share=trainingShare(state,i,f)
+  const share=trainingShare(f)
   if(share)for(const id of f.skills)rates[id]+=share*f.speed*f.accuracy/100
  })
  return rates
 }
-function toggleTraining(state,i){
- if(state.benches.includes(i))state.benches=state.benches.filter(id=>id!==i)
- else if(state.benches.length<3&&evaluate(research[i],state.projects[i]).running)state.benches.push(i)
-}
-function trainingLabel(state,index,f){
+function trainingLabel(f){
  if(!f.running)return ''
- if(!trainingShare(state,index,f))return 'Только доход · Обучение выключено'
  const amount=['','1','½','⅓','¼'][f.skills.length]
  return f.skills.map(id=>'<span style="color:'+traits[id][1]+'">'+traits[id][0]+' +'+amount+'</span>').join(' ')
 }
 function researchHits(state,index,f,hits){
- const share=trainingShare(state,index,f)
+ const share=trainingShare(f)
  if(!hits||!share)return
  if(index<2)state.projects[index].experience+=hits
  for(const id of f.skills){
@@ -88,14 +80,41 @@ function researchHits(state,index,f,hits){
 }
 function labStatus(state){
  const [mind,people,auto,control]=state.xp.map(value=>value*20/skillGoal)
- const areas=[state.world,state.world.stock]
+ const areas=allSectors(state)
  const trust=Math.min(100,Math.max(0,Math.round(30+people*.65+mind*.18+areas.reduce((sum,w)=>sum+w.reputation+(w.policy==='training'?8:0),0))))
  const fear=Math.min(100,Math.round(5+auto*.55+control*.25+areas.filter(w=>w.policy==='automation').length*10))
+ return {trust,fear,path:specialization(state.xp)}
+}
+function ranked(values){
+ return [0,1,2,3].sort((a,b)=>values[b]-values[a])
+}
+function specialization(xp){
  const paths=['Исследователь','Партнёр','Независимый ИИ','Координатор']
- const order=[0,1,2,3].sort((a,b)=>state.xp[b]-state.xp[a])
+ const order=ranked(xp)
  const pair=order.slice(0,2).sort().join('')
  const future={'01':'Симбиоз','02':'Самостоятельная эволюция','03':'Глобальный сверхразум','12':'Роботы-помощники','13':'Общество благополучия','23':'Цивилизация машин'}
- return {trust,fear,path:!state.xp[order[0]]?'Нет специализации':state.xp[order[1]]>=skillGoal?future[pair]:paths[order[0]]}
+ return !xp[order[0]]?'Нет опыта':xp[order[1]]>=skillGoal?future[pair]:paths[order[0]]
+}
+function forecast(xp,flows){
+ const rates=trainingRates(flows)
+ const projected=xp.map((v,i)=>v+30*rates[i])
+ const order=ranked(projected)
+ const leaders=order.slice(0,projected[order[1]]>=skillGoal?2:1)
+ const influence=flows.map(f=>f.running?trainingShare(f)*f.speed*f.accuracy/100*f.skills.filter(id=>leaders.includes(id)).length:0)
+ // If accumulated experience dominates, show the strongest current contributor.
+ const scores=Math.max(...influence)>0?influence:flows.map(f=>f.speed*f.accuracy/100)
+ const driver=Math.max(...scores)>0?scores.indexOf(Math.max(...scores)):-1
+ return {rates,driver,path:specialization(projected)}
+}
+function ring(values){
+ const sum=values.reduce((a,b)=>a+b,0)
+ if(!sum)return '#304260'
+ let offset=0
+ return 'conic-gradient('+values.map((v,i)=>{
+  const start=offset
+  offset+=v*100/sum
+  return traits[i][1]+' '+start+'% '+offset+'%'
+ }).join(',')+')'
 }
 function skillsText(f){
  return f.skills.map(i=>traits[i][0]).join(' + ')
@@ -106,18 +125,18 @@ function initLab(){
  $('rail').insertAdjacentHTML('beforeend','<button id="earthBtn" aria-label="Земля · хроника мира"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg></button>')
  $('earthBtn').onclick=earthScreen
  $('heading').insertAdjacentHTML('afterbegin','<small id="labStage">Лаборатория · II</small>')
- $('pcBtn').textContent='✦ ИИ'
+ $('pcBtn').innerHTML='<span>ИИ</span>'
  $('pcBtn').setAttribute('aria-label','Развитие ИИ')
  $('pcBtn').onclick=profile
  $('pcBtn').insertAdjacentHTML('beforebegin','<button id="hardware" aria-label="Улучшить лабораторию" title="Улучшить лабораторию"><svg viewBox="0 0 24 24"><path d="M8 3h8M10 3v7L4 20q-.5 1 1 1h14q1.5 0 1-1l-6-10V3M8 14h8M18 7h5m-2.5-2.5v5"/></svg></button>')
  $('hardware').onclick=()=>shop()
- $('tip').outerHTML='<div id="feedback"><div id="tip"></div><button id="gain" aria-label="Опыт за успешное выполнение. Настроить обучение"></button></div>'
+ $('tip').outerHTML='<div id="feedback"><div id="tip"></div><button id="gain" aria-label="Опыт за успешное выполнение. Посмотреть проекты"></button></div>'
  $('gain').onclick=()=>drawer(true)
  $('drawer').querySelector('strong').id='projectsLabel'
  $('auto').innerHTML='Выбрать путь<small>Собрать сеть</small>'
  $('auto').onclick=pickPath
  $('drawer').querySelector('strong').textContent='Проекты'
- $('drawer').querySelector('p').textContent='ИИ может учиться на трёх проектах одновременно. За каждый успех он получает 1 очко и делит его поровну между навыками. Все запущенные проекты приносят деньги.'
+ $('drawer').querySelector('p').textContent='Каждый успех даёт 1 очко опыта. Оно делится поровну между навыками проекта. При перегрузке все сети замедляются. Мощность можно увеличить в лаборатории.'
 }
 function sameWires(a,b){
  return a.length===b.length&&a.every(e=>b.includes(e))
@@ -126,7 +145,6 @@ function updatePathStatus(){
  const status=$('pathStatus')
  if(!dialog.open||!status)return
  if(!flow.running)status.textContent='Выберите схему для запуска проекта.'
- else if(!trainingShare(s,s.index,flow))status.textContent='Сейчас проект приносит только деньги. Обучение можно включить в списке проектов.'
  else status.textContent='Опыт за успех · '+skillsText(flow)+' · '+['','+1','по ½','по ⅓','по ¼'][flow.skills.length]
 }
 function pickPath(){
@@ -150,6 +168,8 @@ function pickPath(){
  }
 }
 function labHint(){
+ const area=sector(s,s.index)
+ if(flow.running&&area.review)return 'Проверка · '+area.recovery+'/10 успешных результатов при точности от 90%.'
  if(task.warehouse)return warehouseHint()
  if(task.costs)return surgeryHint()
  if(!project.edges.length)return task.hint
@@ -163,31 +183,34 @@ function labHint(){
 function updateProfile(){
  updateDecisions()
  const {path,trust,fear}=labStatus(s)
+ const {rates,driver,path:predicted}=forecast(s.xp,simulation.flows)
+ const total=rates.reduce((a,b)=>a+b,0)
+ const sum=s.xp.reduce((a,b)=>a+b,0)
+ $('pastRing').style.background=ring(s.xp)
+ $('rateRing').style.background=ring(rates)
  $('future').textContent=path
- const stars=$('constellation')
- const points=[[55,21],[110,8],[178,26],[250,11],[308,28],[270,45],[203,49],[138,39],[84,53],[22,42],[145,12],[226,34]]
- const signature=s.xp.map(v=>v>=skillGoal?3:v>=skillGoal/2?2:v>0?1:0).join('')
- if(stars.dataset.signature!==signature){
-  stars.dataset.signature=signature
-  stars.innerHTML=traits.map(([,color],id)=>{
-   const count=Math.min(3,Math.floor(2*s.xp[id]/skillGoal)+1)
-   const group=points.slice(id*3,id*3+count)
-   return '<polyline points="'+group.map(pt=>pt.join(',')).join(' ')+'" stroke="'+color+'" opacity=".45" fill="none"/>'+group.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="'+(s.xp[id]?2.6:1.2)+'" fill="'+color+'"/>').join('')
-  }).join('')
- }
+ $('rateTotal').textContent=total?'+'+experienceText(total):'Пауза'
+ $('prediction').textContent=driver<0?'Запустите проект для прогноза':predicted
+ $('driver').textContent=driver<0?'Нет работающих сетей.':'Главный вклад · '+research[driver].title+' · '+skillsText(simulation.flows[driver])
  $('society').textContent='Доверие '+trust+'% · Страх '+fear+'%'
- const rates=trainingRates(s,simulation.flows)
+ const pct=(x,n)=>n?Math.round(100*x/n)+'%':'—'
  traits.forEach(([name],i)=>{
-  $('paceXP'+i).textContent=rates[i]?'≈ +'+rates[i].toFixed(1).replace('.',',')+'/мин':''
   const xp=s.xp[i]
-  $('xp'+i).textContent=experienceText(xp)+(xp>=skillGoal?' · +15%':' / '+skillGoal)
+  $('xp'+i).textContent=experienceText(xp)+' · '+pct(xp,sum)
+  $('paceXP'+i).textContent='+'+experienceText(rates[i])+' · '+pct(rates[i],total)
   $('xpBar'+i).style.width=Math.min(100,100*xp/skillGoal)+'%'
  })
- $('news').textContent=s.news.length?traits[s.news[0]][2]:'За '+skillGoal+' очков направление ускорит свои сети на 15%.'
+ $('news').textContent='При '+skillGoal+' очках навык даёт +15% к скорости. Для нескольких навыков бонусы усредняются.'
 }
 function profile(){
- show('Развитие ИИ',`<section id="profile"><div id="future"></div><svg id="constellation" viewBox="0 0 330 62" aria-hidden="true"></svg><small id="society"></small><div id="staff"></div>
- ${traits.map(([name,color],i)=>`<div class="trait" style="color:${color}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${traitIcons[i]}"/></svg>${name}<em id="paceXP${i}"></em><b id="xp${i}"></b><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
+ show('Эволюция ИИ',`<section id="profile"><small id="society"></small><div id="staff"></div>
+ <div class="donuts">
+ <div>Кем я стал<div id="pastRing" class="donut"><strong id="future"></strong></div></div>
+ <div>Кем я становлюсь<div id="rateRing" class="donut"><strong><span id="rateTotal"></span><small>опыта / мин</small></strong></div></div>
+ </div>
+ <div id="outlook"><small>Через 30 игровых минут при текущем темпе</small><b id="prediction"></b><small id="driver"></small></div>
+ <div class="xpRow"><span>Навык</span><span>Опыт</span><span>За минуту</span></div>
+ ${traits.map(([name,color],i)=>`<div class="skill" style="color:${color}"><div class="xpRow"><b>${name}</b><span id="xp${i}"></span><span id="paceXP${i}"></span></div><span class="track"><i id="xpBar${i}"></i></span><small>${traitRoles[i]}</small></div>`).join('')}
  <small id="scope"></small><p id="news"></p></section>`)
  updateProfile()
 }

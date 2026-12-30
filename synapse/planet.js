@@ -79,7 +79,7 @@ function initPlanet(canvas){
   }
   const w=s.world,metrics=society(s),t=time/1000
   const conflict=metrics.fear>metrics.trust
-  const linked=cities.map((_,i)=>i===0||(i===1&&w.stock.successes>0)||Math.floor(i/2)<(i%2?w.stock.sites:w.sites)&&i>=2)
+  const linked=cities.map((_,i)=>w.other.some((a,k)=>a.successes>0&&(i-k-4+cities.length)%cities.length<a.sites)||i===0||(i===1&&w.stock.successes>0)||Math.floor(i/2)<(i%2?w.stock.sites:w.sites)&&i>=2)
   const projected=cities.map(project)
   const points=projected.filter((p,i)=>linked[i]&&p[2]>.04)
   for(let k=0;k<cities.length;k++){

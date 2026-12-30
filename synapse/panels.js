@@ -45,13 +45,7 @@ function initPanels(){
  $('shortcuts').innerHTML=cases.map((c,i)=>'<button id="job'+i+'"><span>'+glyph(i)+'</span><i id="orbit'+i+'"></i></button>').join('')
  $('cards').innerHTML=cases.map((c,i)=>`<article id="row${i}"><button id="card${i}">${glyph(i)}<div>${c.title}<small></small><span class="track"><i id="step${i}"></i></span></div></button></article>`).join('')
  cases.forEach((c,i)=>{
-  if(lab){
-   $('row'+i).insertAdjacentHTML('beforeend','<section class="training" hidden><div id="share'+i+'"></div><button id="learn'+i+'" role="switch"></button></section>')
-   $('learn'+i).onclick=()=>{
-    toggleTraining(s,i)
-    refresh();save()
-   }
-  }
+  if(lab)$('row'+i).insertAdjacentHTML('beforeend','<section class="training" id="share'+i+'" hidden></section>')
   $('job'+i).onclick=()=>i<unlocked(s)?openTask(i):drawer(true,i)
   $('card'+i).onclick=()=>openTask(i)
  })
@@ -116,11 +110,18 @@ function updatePanels(){
   const gain=$('gain')
   gain.hidden=!flow.running||selected!==null
   if(!gain.hidden){
-   const text=trainingLabel(s,s.index,flow)
-   const html=(s.benches.includes(s.index)?'<small>За успех</small> ':'')+text
-   if(gain.dataset.label!==html){gain.innerHTML=html;gain.dataset.label=html;gain.setAttribute('aria-label',gain.textContent+'. Настроить обучение')}
+   const text=trainingLabel(flow)
+   const html='<small>За успех</small> '+text
+   if(gain.dataset.label!==html){gain.innerHTML=html;gain.dataset.label=html;gain.setAttribute('aria-label',gain.textContent+'. Посмотреть проекты')}
   }
-  $('projectsLabel').textContent='Обучение ИИ · '+s.benches.length+' из 3'
+  const load=simulation.load+' / '+simulation.capacity,over=simulation.efficiency<1
+  const speed=Math.round(simulation.efficiency*100)+'%'
+  $('projectsLabel').textContent='Мощность · '+load+(over?' · скорость '+speed:'')
+  $('projectsLabel').classList.toggle('overloaded',over)
+  $('labStage').textContent=(over?'Скорость · '+speed:'Мощность · '+load)
+  $('labStage').classList.toggle('overloaded',over)
+  $('hardware').classList.toggle('busy',over)
+  $('pcBtn').style.background=ring(trainingRates(simulation.flows))
   if(task.costs)updateOffer()
   const routes=task.costs?networkPresets(project,task):[]
   $('auto').querySelector('small').textContent=task.costs?routes.filter(([,,edges])=>!missingNodes(project,edges).length).length+' из '+routes.length:'Собрать сеть'
@@ -134,7 +135,6 @@ function updatePanels(){
  simulation.flows.forEach((f,i)=>{
   const job=$('job'+i),p=s.projects[i],card=$('card'+i)
   const locked=i>=unlocked(s)
-  job.classList.toggle('studying',lab&&s.benches.includes(i))
   job.classList.toggle('locked',locked)
   job.classList.toggle('live',f.running)
   job.classList.toggle('current',s.index===i)
@@ -148,17 +148,11 @@ function updatePanels(){
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
    if(lab){
-    const toggle=$('learn'+i),active=s.benches.includes(i),full=!active&&s.benches.length>=3
-    toggle.parentElement.hidden=!f.running
-    toggle.disabled=full
-    toggle.setAttribute('aria-checked',active)
-    toggle.setAttribute('aria-label','Обучение ИИ · '+cases[i].title)
-    toggle.textContent=active?'Обучает':full?'Лимит 3':'Обучать'
-    const detail=active?'За успех · '+trainingLabel(s,i,f):full?'Для обучения отключите другой проект':'Только доход'
-    if($('share'+i).dataset.label!==detail){
-     $('share'+i).innerHTML=detail
-     $('share'+i).dataset.label=detail
-    }
+    const detail=$('share'+i)
+    detail.hidden=!f.running
+    const content='За успех · '+trainingLabel(f)
+    if(detail.dataset.label!==content){detail.innerHTML=content;detail.dataset.label=content}
+    card.querySelector('small').textContent+=' · '+cases[i].power+' ед.'
    }
   }
  })
@@ -180,6 +174,7 @@ function shop(k='gpu'){
  <div class="pcVisual">${lab?labArt(k):computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+title(id)+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
  <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+title(id)+'<b>'+spec[id]+'</b></button>').join('')}</div>
  <div class="pcNote">${description[k]}</div>
+ ${lab?'<div class="pcDelta">Мощность<b>'+simulation.load+' / '+simulation.capacity+(future?' → '+future.capacity:'')+'</b></div><div class="pcDelta">Скорость сетей<b>'+Math.round(simulation.efficiency*100)+'%'+(future?' → '+Math.round(future.efficiency*100)+'%':'')+'</b></div>':''}
  <div class="pcDelta">Обработка в минуту<b>${rate(simulation)}${future?' → '+rate(future):''}</b></div>
  <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
  <div class="pcDelta">Цена<b>${price?cash(price):'—'}</b></div>

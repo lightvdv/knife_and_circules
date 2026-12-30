@@ -32,7 +32,7 @@ const cases=lab?research:[
   ['01','12','24','23','43'],['01','14','42','23'],'Найдите падения яркости и проверьте, как часто они повторяются.']
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
-function fresh(){return {...(lab?{world:newWorld(),xp:[0,0,0,0],benches:[],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.costs?newNetwork():blank()),sound:true}}
+function fresh(){return {...(lab?{world:newWorld(),xp:[0,0,0,0],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.costs?newNetwork():blank()),sound:true}}
 function evaluate(task,project,edges=project.edges){
  if(task.paths||task.costs)return labFlow(task,project,edges)
  const active=new Set([0])
@@ -64,13 +64,16 @@ function simulate(state,edges=state.projects[state.index].edges){
  const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
  const count=flows.filter(f=>f.running).length
  const factor=1+state.ram*.12
+ const capacity=lab?100+state.gpu*15+state.cpu*10+state.ram*5:0
+ const load=lab?flows.reduce((sum,f,i)=>sum+(f.running?research[i].power:0),0):0
+ const efficiency=load>capacity?capacity/load:1
  for(const [i,f] of flows.entries()){
-  if(lab&&i<2)f.reward=contract(state,i,f.coordinated)
-  f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor
+  if(lab)f.reward=contract(state,i,f.coordinated)
+  f.speed=f.speed*(1+state.gpu*.3)*(1+state.cpu*.18)*factor*efficiency
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
  }
- return {flows,count,income:flows.reduce((sum,f)=>sum+f.income,0)}
+ return {flows,count,capacity,load,efficiency,income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
 function withWire(edges,a,b){
  if(a===b||!b)return edges

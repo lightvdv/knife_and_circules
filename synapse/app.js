@@ -13,7 +13,6 @@ if(lab&&s.projects[0].experience===undefined){
  s.projects[0]=newNetwork()
  s.projects[0].levels.splice(1,4,old.levels[1],old.levels[3],old.levels[2],old.levels[4])
  if(old.edges.includes("01")&&["2","4"].some(i=>old.edges.includes("1"+i)&&old.edges.includes(i+"3")))s.projects[0].edges=[...surgery.auto]
- else s.benches=s.benches.filter(i=>i!==0)
 }
 // Keep previously used and upgraded nodes in existing laboratory saves.
 if(lab&&!s.projects[0].purchases){
@@ -177,6 +176,7 @@ function edit(edges,remember=true){
  refresh();save()
  const gain=simulation.income-old
  say(!edges.length?'Связи сброшены':!flow.running?(lab?'Связь создана':'Продолжите цепочку до «'+names(3)+'»'):delta(gain)+' · '+flow.accuracy+'%',gain<0)
+ if(lab&&flow.running&&simulation.efficiency<1)say(delta(gain)+' · Перегрузка · скорость '+Math.round(simulation.efficiency*100)+'%',true)
  if(playing)tone(gain<0?52:74,ac.currentTime,.32,.05)
 }
 function connect(a,b){
@@ -333,7 +333,7 @@ function frame(now){
    s.cash+=tick(p,cases[i],f,dt*scale)
    if(done!==p.done){
     changed=true
-    if(lab&&i<2)worldOutcome(s,f,p.done-done,p.hits-hits,i)
+    if(lab)worldOutcome(s,f,p.done-done,p.hits-hits,i)
     if(p.hits===hits){
      flashError(i)
      if(task.costs&&i===s.index&&!dialog.open&&!drag&&now>nextWarning){
