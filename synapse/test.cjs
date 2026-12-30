@@ -172,7 +172,25 @@ function testSurgery(){
  assert.equal(labStatus(state).trust,initial.trust)
  const [doctor,guarded,robot,safe,learn]=surgeryPresets(p).map(([,,e])=>surgeryFlow(p,e))
  assert.ok(doctor.accuracy>83&&guarded.accuracy>doctor.accuracy)
- assert.ok(robot.speed>doctor.speed&&safe.speed<robot.speed&&safe.accuracy>robot.accuracy)
+ assert.ok(robot.speed>doctor.speed&&safe.speed===robot.speed&&safe.accuracy>robot.accuracy)
+ assert.equal(guarded.speed,doctor.speed)
+ assert.equal(doctor.income,502)
+ assert.equal(guarded.income,535)
+ // Compare forecasts and actual payouts over 100 attempts at the same speed.
+ for(const id of [3,6]){
+  for(const input of [1,2,4]){
+   const route=['01',...(input>=2?['12']:[]),...(input===4?['24']:[]),''+input+id]
+   const base=simulate(state,route).flows[0]
+   const monitored=simulate(state,surgeryWire(route,5,id)).flows[0]
+   assert.equal(monitored.speed,base.speed)
+   assert.ok(monitored.income>base.income)
+   const payout=f=>{
+    let n=0
+    return tick(newSurgery(),surgery,f,6000/f.speed,()=> (n++ + .5)/100)
+   }
+   assert.equal(payout(monitored)-payout(base),6*surgery.price)
+  }
+ }
  assert.ok(learn.speed>safe.speed)
  assert.deepEqual(learn.skills,[2,0])
  p.levels[1]=2

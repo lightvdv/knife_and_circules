@@ -222,7 +222,7 @@ dialog{color:inherit;background:#121e37;padding:18px;border:1px solid #3c5379;bo
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.13.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.13.1</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><div id="cards"></div>
@@ -418,7 +418,7 @@ const surgery={
  'Показывает, что удалить. Следующий шаг — «План операции».',
  'Врач принимает решение. «Разбор исхода» научит ИИ на его опыте.',
  'Кому передать план? Врач повышает доверие, робот работает быстрее.',
- 'Подключите пульс к врачу или роботу. Точность вырастет, скорость снизится.',
+ 'Подключите пульс к врачу или роботу. Точность вырастет без потери скорости.',
  'Робот быстрее, но повышает страх. Передайте результат в «Разбор исхода».',
  'Подключите врача или робота. ИИ учится на результатах и работает быстрее.']
 }
@@ -448,7 +448,7 @@ function updateOffer(){
 function offerNode(i){
  const details={
   4:'Уточняет ход операции и даёт до +10 п. п. точности. Соедините контур с планом, а план — с врачом или роботом.',
-  5:'Даёт до +6 п. п. точности, замедляет работу на 16%. Подключите пульс к врачу или роботу.',
+  5:'Прибавка к точности — до 6 процентных пунктов. Скорость сохраняется. Подключите пульс к врачу или роботу.',
   6:'Может оперировать вместо врача. Работает быстрее, развивает автономность и повышает страх. Передайте роботу контур или план.',
   7:'Ускоряет сеть на 25% и развивает интеллект. Проведите связь от врача или робота к этому нейрону.'
  }
@@ -494,7 +494,7 @@ function surgeryFlow(p,edges){
  const extra=edges.length-valid.length-operators.filter(o=>o.input===1).length
  const accuracy=running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
  const levels=[...active].reduce((v,i)=>v+(i?p.levels[i]-1:0),0)
- const speed=running?((robot&&!doctor?46:30)+4*levels)*(watched?.84:1)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
+ const speed=running?((robot&&!doctor?46:30)+4*levels)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
  const reason=!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
  return {active,valid,running,skills,accuracy,speed,income:Math.round(speed*accuracy*surgery.price/100),
   scan,diagnosed,plan,monitor,doctor,robot,learning,precise,planned,watched,reason}
@@ -504,9 +504,9 @@ function surgeryPresets(p){
  const route=(id,watch=false)=>[...path,path[path.length-1][1]+id,...(watch?['05','5'+id]:[])]
  return [
   ['Помощь врачу','Взаимодействие · доверие ↑',route(3)],
-  ['Врач и пульс','Выше точность, ниже скорость',route(3,true)],
+  ['Врач и пульс','Выше точность при той же скорости',route(3,true)],
   ['Робот-хирург','Автономность · страх ↑',route(6)],
-  ['Робот и пульс','Контроль пульса снижает риск',route(6,true)],
+  ['Робот и пульс','Выше точность при той же скорости',route(6,true)],
   ['Обучение робота','Автономность + интеллект',[...route(6,true),'67']]
  ]
 }
