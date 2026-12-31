@@ -24,7 +24,7 @@ if(lab&&!s.projects[0].purchases){
  const p=s.projects[0]
  p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
 }
-if(lab){migrateNetworks(s);migrateHardware(s)}
+if(lab){migrateNetworks(s);migrateHardware(s);advanceProjects(s)}
 else{
  if(s.projects.length>cases.length){
   try{localStorage.setItem(key+'.beforeSix',JSON.stringify(s))}catch{}
@@ -147,8 +147,14 @@ function refresh(){
   b.classList.toggle('unpaid',!!unpaid)
   const trait=lab&&traits[nodeSkill(task,i)]
   b.setAttribute('aria-label',names(i)+(trait?' · '+trait[0]:'')+(unpaid?' · Купить за '+cash(task.costs[i]):''))
+  const result=project.results?.[i]
+  if(result){
+   b.dataset.quality=result.grade
+   b.style.setProperty('--q',spectra[result.grade])
+   b.setAttribute('aria-label',b.getAttribute('aria-label')+' · '+grades[result.grade])
+  }else delete b.dataset.quality
   b.dataset.level=project.levels[i]
-  b.querySelector('.rank').textContent=unpaid?cash(task.costs[i]):project.levels[i]>1?'★'.repeat(project.levels[i]):''
+  b.querySelector('.rank').textContent=unpaid?cash(task.costs[i]):result?'✦'.repeat(result.grade+1):project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
  $('undo').disabled=!historyLog[s.index].length;$('clear').disabled=!project.edges.length
  drawLines();stats();hint()
@@ -167,13 +173,13 @@ function hint(){
    return
   }
   if(!selected){el.textContent='Теперь коснитесь нужной операции.';return}
-  el.textContent=names(selected)+' · '+(project.levels[selected]===3?'максимум':'ур. '+project.levels[selected])+' · Выберите следующий узел.'
+  el.textContent=names(selected)+' · '+(project.results?.[selected]?grades[project.results[selected].grade]:'✦ Эксперимент')+' · Выберите следующий узел.'
   return
  }
  if(lab){el.textContent=labHint();return}
  const missing=task.good.find(e=>!project.edges.includes(e)&&flow.active.has(+e[0]))
  const extra=project.edges.find(e=>!task.good.includes(e))
- el.textContent=!project.edges.length?task.hint:!flow.running?'Доведите сигнал до «'+names(3)+'».':missing?'Подсказка · '+names(+missing[0])+' → '+names(+missing[1]):extra?'Проверьте лишнюю связь «'+names(+extra[0])+' → '+names(+extra[1])+'».':'Схема готова. Коснитесь нейрона, чтобы ускорить его.'
+ el.textContent=!project.edges.length?task.hint:!flow.running?'Доведите сигнал до «'+names(3)+'».':missing?'Подсказка · '+names(+missing[0])+' → '+names(+missing[1]):extra?'Проверьте лишнюю связь «'+names(+extra[0])+' → '+names(+extra[1])+'».':'Схема готова. Коснитесь нейрона, затем ✦ для эксперимента.'
 }
 function edit(edges,remember=true){
  if(remember&&sameWires(project.edges,edges)){selected=null;refresh();return say('Такая схема уже собрана')}
@@ -363,6 +369,7 @@ function frame(now){
    $('orbit'+i).style.transform='rotate('+p.progress+'turn)'
   })
   if(changed){
+   const discoveriesNow=lab?advanceProjects(s):[]
    if(lab)advanceEra(s)
    if(lab&&s.news.length>discoveries){
     refresh();say(traits[s.news[0]][0]+' · скорость +15%');chime()
@@ -371,6 +378,15 @@ function frame(now){
     stats()
    }
    save()
+   if(discoveriesNow.length){
+    $('techMap')?.onDiscovery?.()
+    say('✦ '+discoveriesNow.map(t=>t.name).join(' · '))
+    chime()
+    if(s.world.ending){
+     if(dialog.open)dialog.addEventListener('close',()=>{if(s.world.ending&&!dialog.open)worldFinale()},{once:true})
+     else worldFinale()
+    }
+   }
    if(!finished&&stageProgress(s).complete){
     chime()
     say('Лаборатория открыта!')

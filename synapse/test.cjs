@@ -38,16 +38,6 @@ function test(){
   assert.deepEqual(withWire(['12'],2,1),['21'])
   console.log(c.title,auto.accuracy,best.accuracy)
  }
- const network=state.projects[0],flow=evaluate(cases[0],network)
- assert.equal(upgradePlan(network,flow,14).cost,0)
- assert.equal(upgradePlan(network,flow,90).targets.length,2)
- assert.equal(upgradePlan(network,flow,460).cost,180)
- const mixed={...network,levels:[0,2,3,1,2]}
- assert.deepEqual(upgradePlan(mixed,flow,100).targets,[3])
- assert.equal(upgradePlan(mixed,flow,665).cost,665)
- assert.equal(upgradePlan(mixed,evaluate(cases[0],mixed,['03']),215).cost,45)
- assert.equal(upgradePlan(mixed,evaluate(cases[0],mixed,[]),215).cost,0)
- assert.equal(upgradePlan({...network,levels:[0,3,3,3,3]},flow,500).cost,0)
  assert.ok(!stageProgress(state).complete)
  for(const p of state.projects)p.hits=300
  assert.ok(stageProgress(state).complete)
@@ -443,9 +433,7 @@ function testProjects(){
  assert.ok(!implement(state,0))
  state.xp.fill(1000)
  assert.ok(!implement(state,3))
- state.cash=349
- assert.ok(!implement(state,0))
- state.cash++
+ state.cash=0
  state.world.pin=0
  assert.ok(implement(state,0))
  assert.equal(state.cash,0)
@@ -482,9 +470,10 @@ function testRacks(){
  assert.deepEqual(equipment(state),{capacity:100,bonus:0})
  assert.equal(startingProject(state).id,6)
  state.xp[1]=25
- assert.equal(projectChoices(state).length,0)
+ assert.equal(advanceProjects(state)[0].id,6)
+ assert.equal(state.cash,200)
+ assert.equal(advanceProjects(state).length,0)
  state.cash=350
- assert.equal(projectChoices(state)[0].id,6)
  for(const [i,c] of cases.entries()){
   state.world.successes=c.need
   assert.equal(unlocked(state),i+1)
@@ -517,3 +506,39 @@ function testRacks(){
  }
 }
 vm.runInNewContext(['projects.js','world.js','surgery.js','lab.js','model.js'].map(read).join('\n')+'\n('+testRacks+')()',{assert,console,location:{search:'?lab=1'},URLSearchParams})
+function testTrials(){
+ const s=fresh(),p=s.projects[0]
+ p.edges=[...cases[0].auto]
+ const early=simulate(s)
+ s.cash=0
+ assert.ok(!startTrial(s,1))
+ s.cash=100000
+ for(let n=1;n<=8;n++){
+  const price=trialPrice(p,1),before=s.cash
+  assert.ok(startTrial(s,1,()=>.1))
+  assert.ok(!startTrial(s,1))
+  assert.equal(s.cash,before-price)
+  assert.equal(s.pendingTrial.choices.length,3)
+  assert.equal(s.pendingTrial.choices[0].grade,n===8?3:0)
+  assert.ok(finishTrial(s,n===1?0:-1))
+  assert.equal(p.results[1].grade,0)
+ }
+ assert.equal(s.breakMeter,0)
+ assert.ok(simulate(s).income>early.income)
+ assert.ok(startTrial(s,1,()=>.99))
+ const copy=JSON.parse(JSON.stringify(s))
+ assert.ok(finishTrial(copy,2))
+ assert.equal(simulate(copy).flows[0].reward,early.flows[0].reward+8)
+ if(lab){
+  assert.ok(finishTrial(s,1))
+  assert.equal(simulate(s).load,32)
+  assert.ok(!startTrial(s,6))
+  s.xp.fill(1000)
+  const before=s.cash
+  advanceProjects(s)
+  assert.ok(s.world.ending)
+  assert.equal(s.cash,before)
+  assert.equal(advanceProjects(s).length,0)
+ }
+}
+for(const search of ['','?lab=1'])vm.runInNewContext(['projects.js','world.js','surgery.js','lab.js','model.js'].map(read).join('\n')+'\n('+testTrials+')()',{assert,location:{search},URLSearchParams})

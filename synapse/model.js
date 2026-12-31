@@ -106,10 +106,14 @@ function simulate(state,edges=state.projects[state.index].edges){
  const count=flows.filter(f=>f.running).length
  const {bonus,capacity}=equipment(state)
  const factor=(lab ? .36 : .55)*(1+bonus/100)
- const load=lab?flows.reduce((sum,f,i)=>sum+(f.running?research[i].power:0),0):0
+ for(const [i,f] of flows.entries()){
+  f.load=lab&&f.running?research[i].power:0
+  f.reward=lab?contract(state,i,f.coordinated):cases[i].price
+  applyTrials(f,state.projects[i])
+ }
+ const load=flows.reduce((sum,f)=>sum+f.load,0)
  const efficiency=load>capacity?capacity/load:1
  for(const [i,f] of flows.entries()){
-  if(lab)f.reward=contract(state,i,f.coordinated)
   f.speed=f.speed*factor*efficiency
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
@@ -150,19 +154,63 @@ function sampleText(i,n){
  return cases[i].sample
 }
 
-const neuronPrice=level=>(lab?[0,180,950]:[0,45,310])[level]
-function upgradePlan(project,flow,budget){
- const targets=[],levels=project.levels
- let cost=0,next=0
- if(flow.running){
-  const active=[...flow.active].filter(i=>i&&levels[i]<3)
-  active.sort((a,b)=>levels[a]-levels[b]||a-b)
-  for(const i of active){
-   const price=neuronPrice(levels[i])
-   if(cost+price>budget){next=price;break}
-   targets.push(i)
-   cost+=price
-  }
+// One installed result per neuron. Previously purchased levels remain in base speed.
+const grades=['Обычный','Улучшенный','Редкий','Эпический','Легендарный']
+const spectra=['#d4deef','#70f7ae','#64caff','#dd92ff','#ffda69']
+const breakthrough=8
+function trialPrice(p,i){
+ const n=(p.trials?.[i]||0)+p.levels[i]-1
+ return (lab?[180,390,650,950]:[45,95,180,310])[Math.min(n,3)]
+}
+function trialBonus(result){
+ const {kind,grade:g}=result
+ const speed=[3,7,12,20,35][g]
+ return {speed:kind===0?speed:Math.ceil(speed/3),accuracy:kind===1?[2,4,7,11,16][g]:0,
+  reward:kind===2?[1,2,3,5,8][g]:0,trait:lab&&g>=2?kind:-1}
+}
+function applyTrials(f,p){
+ if(!f.running)return
+ let speed=0,saving=0,reward=0,accuracy=0
+ for(const i of f.active){
+  const result=p.results?.[i]
+  if(!result)continue
+  const b=trialBonus(result)
+  speed+=b.speed
+  accuracy+=b.accuracy
+  reward+=b.reward
+  if(b.trait===0)speed+=5*f.valid.filter(e=>e.includes(String(i))&&!e.startsWith('0')).length
+  if(b.trait===1)saving+=20
+  if(b.trait===2)speed+=Math.min(20,Math.floor((p.experience-result.since)/10))
  }
- return {targets,cost,next}
+ f.speed*=1+speed/100
+ f.accuracy=Math.min(100,f.accuracy+accuracy)
+ f.reward+=reward
+ if(lab)f.load=Math.ceil(f.load*Math.max(.2,1-saving/100))
+}
+function startTrial(state,i,random=Math.random){
+ const p=state.projects[state.index],price=trialPrice(p,i)
+ if(!i||!p.levels[i]||!price||state.pendingTrial||state.cash<price||lab&&locked(p,i))return false
+ const count=(state.breakMeter||0)+1
+ const choices=[0,1,2].map(kind=>{
+  const roll=random()
+  return {kind,grade:roll<.4?0:roll<.7?1:roll<.9?2:roll<.98?3:4}
+ })
+ if(count===breakthrough&&!choices.some(c=>c.grade>=3))choices[Math.floor(random()*3)].grade=3
+ state.breakMeter=count%breakthrough
+ state.cash-=price
+ p.trials??={}
+ p.trials[i]=(p.trials[i]||0)+1
+ state.pendingTrial={index:state.index,i,choices}
+ return true
+}
+function finishTrial(state,choice){
+ const pending=state.pendingTrial
+ if(!pending||choice!==-1&&!pending.choices[choice])return false
+ const p=state.projects[pending.index]
+ if(choice!==-1){
+  p.results??={}
+  p.results[pending.i]={...pending.choices[choice],since:p.experience||0}
+ }
+ delete state.pendingTrial
+ return true
 }

@@ -358,8 +358,6 @@ dialog:has(#techTree) #close{position:absolute;right:10px;top:9px}
 #contents #techMap small{margin:0;color:var(--tone);font-size:10px}
 #techMap .requires i:after{display:none}
 #techMap .done i span{color:#061129;background:radial-gradient(circle at 35% 30%,white,var(--tone) 65%)}
-#techMap .canBuy i{animation:techGlow 1.4s ease-in-out infinite alternate}
-@keyframes techGlow{to{box-shadow:0 0 21px var(--tone)}}
 #techMap.focused button:not(.chosen,.needed){opacity:.38}
 #techMap .chosen i{outline:2px solid white;outline-offset:4px;box-shadow:0 0 22px var(--tone)}
 #techMap .needed i{outline:1px solid var(--tone);outline-offset:3px}
@@ -391,8 +389,8 @@ dialog:has(#techTree) #close{position:absolute;right:10px;top:9px}
 .needs{font-size:13px;margin:8px 0}
 .needs progress{display:block;width:100%;accent-color:currentColor;height:9px;margin:3px 0}
 #contents #techBudget{font-size:13px;margin:13px 0 6px}
-#contents #deployTech,#contents #pinTech,#contents #viewWorld{text-align:center}
-#contents #deployTech,#contents #viewWorld{background:#83efdc;color:#091a28}
+#contents #pinTech,#contents #viewWorld{text-align:center}
+#contents #viewWorld{background:#83efdc;color:#091a28}
 dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b1a);width:min(100vw,760px);max-height:100dvh}
 #worldFinale{text-align:center;clear:both;display:flex;align-items:center;justify-content:center;flex-direction:column}
 #lastEarth{position:relative;width:min(76vw,42dvh);height:auto;aspect-ratio:1;pointer-events:auto;touch-action:none;animation:riseEarth 4s ease-out}
@@ -411,7 +409,7 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
  #treeBtn{min-height:29px;padding:2px}
  #treeBtn svg{width:16px}
 }
-@media(prefers-reduced-motion:reduce){#techMap .canBuy i,#worldFinale div,#lastEarth{animation:none}}
+@media(prefers-reduced-motion:reduce){#worldFinale div,#lastEarth{animation:none}}
 
 #techMap span svg,.techHero svg{width:62%;height:62%}
 @media(prefers-reduced-motion:reduce){.orbitPulse,#techMap i:before,#techMap i:after{animation:none}}
@@ -429,9 +427,8 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
 #treeLinks{display:flex;align-items:stretch;gap:6px}
 #contents #treeLinks button{flex:1;width:auto;font-size:12px;padding:6px 4px;margin:1px 0 6px;text-align:center}
 #contents #jumpTech{background:#ffe49b;color:#32260c}
-#techMap:not(.focused) .canBuy i,#techMap:not(.focused) .startHere i{outline:2px solid #ffe395;outline-offset:4px;box-shadow:0 0 25px var(--tone)}
-#techMap:not(.focused) .canBuy i:before,#techMap:not(.focused) .startHere i:before{inset:-10px;border:1.5px solid #ffecb7;border-inline-color:transparent}
-#contents #techMap .canBuy small{background:#ffdf86;color:#291b0b;text-shadow:none;font-weight:800}
+#techMap:not(.focused) .startHere i{outline:2px solid #ffe395;outline-offset:4px;box-shadow:0 0 25px var(--tone)}
+#techMap:not(.focused) .startHere i:before{inset:-10px;border:1.5px solid #ffecb7;border-inline-color:transparent}
 #techMap:not(.focused) .requires{opacity:.67}
 #contents:has(#pc) h2{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
 .pcCash{font-size:15px;color:#ffe09b}
@@ -448,3 +445,40 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
 #contents #racks [aria-pressed=true]{outline:2px solid #7affef;box-shadow:0 0 12px #50fee785;background:#1b4254}
 #slotTitle{font-size:14px;padding-bottom:10px;color:#95fff0;font-weight:700}
 @media(max-height:390px){#racks .rack,#contents #racks .newRack{height:176px}#racks{padding-block:18px}}
+
+/* Experimental quality surrounds the skill colour. */
+#nodes [data-quality] .core:before{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--q);border-left-color:transparent;box-shadow:0 0 9px var(--q);animation:orbit 7s linear infinite}
+#nodes [data-quality] .rank{color:var(--q);letter-spacing:1px;font-size:9px;white-space:nowrap}
+#nodes :is([data-quality="3"],[data-quality="4"]) .core:after{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px dashed var(--q);animation:orbit 14s linear infinite reverse}
+dialog:has(#trial){background:radial-gradient(ellipse at 12% 0,#273962,transparent 58%),#0c142d}
+#trial{clear:both;font-size:13px}
+.specimen{display:flex;align-items:center;gap:16px;padding:6px}
+.specimen strong{font-size:16px}
+.specimen i{display:grid;place-items:center;flex:none;border:1px solid;border-radius:50%;width:42px;height:42px;font:24px system-ui;color:var(--q);box-shadow:inset 0 0 16px,0 0 14px;animation:breathe 2s infinite}
+.installed{margin:10px 0;padding:10px;border-radius:10px;background:#070e21;color:#c7d8f5}
+#trial small{white-space:normal;line-height:1.35;font-size:12px}
+#trial .odds{display:flex;gap:5px 12px;flex-wrap:wrap;font-size:12px;margin-bottom:10px}
+#trial [data-pick]{border:1px solid color-mix(in srgb,var(--q) 60%,transparent);background:linear-gradient(105deg,color-mix(in srgb,var(--q) 17%,#0c132c),#111e38);font-size:13px;animation:revealTrial .42s var(--delay) backwards}
+#trial [data-pick] b{color:var(--q);font-size:15px}
+#trial em{float:right;color:#fff;font:600 12px system-ui}
+#trial span{display:block;margin-top:4px}
+#trial #runTrial,#trial #keepTrial{text-align:center}
+#trial #runTrial{background:linear-gradient(110deg,#8fffe0,#83d6ff);color:#091632}
+#trial #runTrial:disabled{opacity:.65}
+.breakBar{margin-top:10px;color:#ffdc82}
+.breakBar progress{display:block;width:100%;height:8px;margin:5px 0;accent-color:#ffd462}
+@keyframes revealTrial{from{transform:translateY(10px);filter:brightness(2);opacity:0}}
+.choosing .specimen i:after{content:'';position:absolute;width:54px;height:54px;border:2px dashed var(--q);border-radius:50%;animation:trialSpin .75s both}
+@keyframes trialSpin{from{transform:scale(.2)}to{transform:scale(1.5) rotate(160deg);opacity:0}}
+@media(orientation:landscape) and (max-height:540px){
+ dialog:has(#trial){width:min(94vw,760px);padding:12px}
+ dialog:has(#trial) h2{margin:3px 0 8px}
+ #trial{display:grid;grid-template-columns:36% 1fr;gap:4px 14px;align-items:start}
+ #trial .options{grid-column:2;grid-row:1/6}
+ #trial .specimen{gap:10px}
+ #trial .specimen strong{font-size:14px}
+ #trial .specimen i{width:32px;height:32px}
+ #trial .installed,#trial .breakBar{margin:0}
+ #trial [data-pick],#trial #keepTrial{padding:6px 10px;margin:2px 0}
+}
+@media(prefers-reduced-motion:reduce){#trial *,#trial i:after,#nodes [data-quality] .core:before,#nodes [data-quality] .core:after{animation:none}}

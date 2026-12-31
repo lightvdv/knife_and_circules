@@ -38,7 +38,7 @@ const innovations=blueprints.flatMap((branch,k)=>branch.map(([name,story,effects
  if(id in cross)parents.push(cross[id])
  const needs=[[k,[25,90,185,320,510,760][row]]]
  if(id in cross)needs.push([Math.floor(cross[id]/6),row===3?145:245])
- return {id,k,row,name,story,effects,parents,needs,price:[350,750,1450,2500,4200,6700][row],impact:[3,5,8,8,15,15][row]}
+ return {id,k,row,name,story,effects,parents,needs,impact:[3,5,8,8,15,15][row]}
 }))
 const destinies={
  '01':['Технологический симбиоз','Люди расширяют память и чувства с помощью ИИ. В космос отправится союз двух разумов.'],
@@ -59,13 +59,12 @@ function readiness(state,tech){
  const owned=state.world.built.includes(tech.id)
  const unlocked=tech.parents.every(i=>state.world.built.includes(i))
  const pct=Math.floor(100*tech.needs.reduce((v,[k,n])=>v+Math.min(1,state.xp[k]/n),0)/tech.needs.length)
- return {owned,unlocked,pct,buy:!owned&&unlocked&&pct===100&&state.cash>=tech.price&&!state.world.ending}
+ return {owned,unlocked,pct,ready:!owned&&unlocked&&pct===100&&!state.world.ending}
 }
 function implement(state,id){
  const t=innovations[id]
- if(!t||!readiness(state,t).buy)return false
+ if(!t||!readiness(state,t).ready)return false
  const w=state.world
- state.cash-=t.price
  w.built.push(id)
  if(w.pin===id)w.pin=null
  bulletin(state,0,t.name+'. '+t.story,id%places.length)
@@ -107,9 +106,13 @@ const projectPaths=[
  'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2q-9 10 0 20 9-10 0-20M2 12h20M5 6q7 4 14 0M5 18q7-4 14 0'
 ]
 const projectSymbols=projectPaths.map(path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65"><path d="'+path+'"/></svg>')
-function projectChoices(state){
- if(state.world.ending)return []
- return innovations.filter(t=>readiness(state,t).buy)
+function advanceProjects(state){
+ const added=[]
+ // Resolve prerequisites before descendants, including on older saves.
+ for(let row=0;row<6&&!state.world.ending;row++){
+  for(const t of innovations)if(t.row===row&&implement(state,t.id))added.push(t)
+ }
+ return added
 }
 function startingProject(state){
  if(state.world.ending)return null
@@ -123,31 +126,30 @@ function startingProject(state){
 function updateProjects(total){
  const pin=innovations[s.world.pin]
  $('worldPct').textContent=total+'%'
- $('treeBtn').classList.toggle('available',innovations.some(t=>readiness(s,t).buy))
  $('pinned').hidden=!pin
  if(pin){
   const r=readiness(s,pin)
   $('pinned').style.setProperty('--tone',traits[pin.k][1])
-  $('pinned').textContent='✦ '+projectNames[pin.id]+' · '+(r.buy?'Внедрить':r.pct<100?r.pct+'%':!r.unlocked?'Нужны проекты':cash(pin.price-s.cash)+' осталось')
+  $('pinned').textContent='✦ '+projectNames[pin.id]+' · '+(r.pct<100?r.pct+'%':'Нужны проекты')
  }
  if(!dialog.open)return
  if($('techMap')){
-  $('techCash').textContent=cash(s.cash)
-  const choices=projectChoices(s)
-  const start=choices.length?null:startingProject(s)
-  const jump=$('jumpTech')
-  jump.hidden=!choices.length&&!start
-  jump.textContent=choices.length?'✦ Доступно · '+choices.length+' ›':start?(s.world.built.length?'Далее · ':'Начать · ')+projectNames[start.id]+' ›':''
-
+  $('techCash').textContent=s.world.built.length+' / '+innovations.length
+  const stage=transformation(s)
+  $('techTree').querySelector('.projectHead b').textContent='Трансформация мира · '+total+'%'
+  $('techTree').querySelector('.worldBar i').style.width=total+'%'
+  $('destiny').textContent=(stage.complete?'Итог':stage.ending?'Прогноз':'Цель')+' · '+(stage.ending?destinies[stage.ending][0]:'100%')+' ›'
+  const start=startingProject(s),jump=$('jumpTech')
+  jump.hidden=!start
+  if(start)jump.textContent=(s.world.built.length?'Далее · ':'Начать · ')+projectNames[start.id]+' ›'
   for(const t of innovations){
-   const el=$('tech'+t.id),{pct,buy,owned,unlocked}=readiness(s,t)
-   el.classList.toggle('canBuy',buy)
+   const el=$('tech'+t.id),{pct,owned,unlocked}=readiness(s,t)
    el.classList.toggle('startHere',t===start)
-   el.setAttribute('aria-label',t.name+(buy?' · доступно для внедрения':t===start?' · ближайшая цель':''))
+   el.setAttribute('aria-label',t.name+(t===start?' · ближайшая цель':''))
    el.classList.toggle('done',owned)
    el.classList.toggle('requires',!unlocked)
    el.style.setProperty('--amount',pct+'%')
-   el.querySelector('small').textContent=owned?'✓':s.world.ending?'—':buy?'Внедрить':t===start&&pct<100?'Цель · '+pct+'%':pct===100&&unlocked?cash(t.price):pct+'%'
+   el.querySelector('small').textContent=owned?'✓':s.world.ending?'—':t===start&&pct<100?'Цель · '+pct+'%':pct+'%'
   }
  }
  if($('techDetail')){
@@ -160,9 +162,12 @@ function updateProjects(total){
    $('meter'+k).value=s.xp[k]
   }
   $('percentReady').textContent=r.pct+'%'
-  $('deployTech').disabled=!r.buy
-  $('deployTech').textContent=r.owned?'✓ Проект внедрён':s.world.ending?'Этап завершён':!r.unlocked?'Сначала внедрите проекты выше':r.pct<100?'Развивайте навыки ИИ':r.buy?'Внедрить за '+cash(t.price):'Не хватает '+cash(t.price-s.cash)
-  $('techBudget').textContent='Стоимость '+cash(t.price)+' · Баланс '+cash(s.cash)
+  $('techBudget').textContent=r.owned?'✓ Проект внедрён':s.world.ending?'Этап завершён':'Внедрится автоматически, когда будут готовы навыки и предыдущие проекты.'
+  if($('pinTech'))$('pinTech').hidden=r.owned||!!s.world.ending
+  for(const b of $('techDetail').querySelectorAll('[data-prev]')){
+   const id=+b.dataset.prev
+   b.textContent=(s.world.built.includes(id)?'✓ ':'◇ ')+innovations[id].name+' ›'
+  }
  }
 }
 // Points in the same 360 x 1280 sky. Translation joins the two constellations.
@@ -192,7 +197,7 @@ function projectTree(target=null,position=null,focus=null){
   </div></div>
   <div id="techFocus" hidden><button id="clearTech" aria-label="Снять выделение">‹</button><button id="openTech"></button></div>
   </section>`)
- $('destiny').onclick=complete?worldFinale:destinyGuide
+ $('destiny').onclick=()=>s.world.ending?worldFinale():destinyGuide
  const map=$('techMap'),scroll=$('treeScroll'),panel=$('techFocus')
  let selectedTech=null
  function select(id){
@@ -222,16 +227,17 @@ function projectTree(target=null,position=null,focus=null){
   }
   drawConstellation(map,selectedTech)
  }
+ map.onDiscovery=()=>{
+  drawConstellation(map,selectedTech)
+  if(selectedTech)select(selectedTech.id)
+ }
  $('openTech').onclick=()=>techDetail(selectedTech,[scroll.scrollLeft,scroll.scrollTop])
  $('clearTech').onclick=()=>select(null)
  for(const t of innovations)$('tech'+t.id).onclick=()=>selectedTech===t?$('openTech').click():select(t.id)
  map.onclick=e=>{if(e.target===map)select(null)}
- let lastJump=null
  function jump(){
-  const choices=projectChoices(s)
-  const t=choices.length?choices[(choices.findIndex(t=>t.id===lastJump)+1)%choices.length]:startingProject(s)
+  const t=startingProject(s)
   if(!t)return
-  lastJump=t.id
   if(selectedTech)select(null)
   $('tech'+t.id).scrollIntoView({block:'center',inline:'center'})
   $('tech'+t.id).querySelector('span').animate([{filter:'brightness(2.4)'},{filter:'none'}],650)
@@ -297,7 +303,7 @@ function drawConstellation(map,selectedTech){
 }
 function destinyGuide(){
  const {scores,ending}=transformation(s)
- show('Будущее Земли',`<p>Внедряйте проекты до 100% трансформации. Две ветви с наибольшим вкладом определят финал. При равенстве лидирует ветвь с более свежим внедрением.</p>
+ show('Будущее Земли',`<p>Проекты внедряются автоматически и бесплатно по мере развития навыков. Цель — 100% трансформации. Две ветви с наибольшим вкладом определят финал. При равенстве лидирует ветвь с более свежим внедрением.</p>
  ${traits.map(([name,c],i)=>'<b style="color:'+c+'">'+name+' · '+scores[i]+'%</b><br>').join('')}
  ${Object.entries(destinies).map(([pair,[title]])=>'<p>'+(ending===pair?'✦ ':'')+title+'<small>'+pair.split('').map(i=>traits[i][0]).join(' + ')+'</small></p>').join('')}
  <button id="backTree">← К проектам</button>`)
@@ -316,7 +322,7 @@ function techDetail(t,position){
  ${t.parents.map(id=>'<button data-prev="'+id+'">'+(w.built.includes(id)?'✓ ':'◇ ')+innovations[id].name+' ›</button>').join('')}
  <small id="techBudget"></small>
  ${!own&&!w.ending&&transformation(s).total+t.impact>=100?'<p>Это внедрение завершит лабораторию. Итог — '+destinies[transformation({...s,world:{...w,built:[...w.built,t.id]}}).ending][0]+'.</p>':''}
- <button id="deployTech"></button>
+
  ${own||w.ending?'':'<button id="pinTech">'+(w.pin===t.id?'Открепить':'✦ Закрепить на поле')+'</button>'}
  </section>`)
  $('backTree').onclick=()=>projectTree(null,position,t.id)
@@ -324,14 +330,6 @@ function techDetail(t,position){
  if($('pinTech'))$('pinTech').onclick=()=>{
   w.pin=w.pin===t.id?null:t.id
   dialog.close();refresh();save()
- }
- $('deployTech').onclick=()=>{
-  if(!implement(s,t.id))return
-  save();refresh();chime()
-  if(w.ending)return worldFinale()
-  projectTree(null,position)
-  $('tech'+t.id).scrollIntoView({block:'nearest',inline:'nearest'})
-  $('tech'+t.id).animate([{filter:'brightness(3)'},{filter:'none'}],850)
  }
  updateProjects(transformation(s).total)
 }

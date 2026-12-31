@@ -412,8 +412,6 @@ dialog:has(#techTree) #close{position:absolute;right:10px;top:9px}
 #contents #techMap small{margin:0;color:var(--tone);font-size:10px}
 #techMap .requires i:after{display:none}
 #techMap .done i span{color:#061129;background:radial-gradient(circle at 35% 30%,white,var(--tone) 65%)}
-#techMap .canBuy i{animation:techGlow 1.4s ease-in-out infinite alternate}
-@keyframes techGlow{to{box-shadow:0 0 21px var(--tone)}}
 #techMap.focused button:not(.chosen,.needed){opacity:.38}
 #techMap .chosen i{outline:2px solid white;outline-offset:4px;box-shadow:0 0 22px var(--tone)}
 #techMap .needed i{outline:1px solid var(--tone);outline-offset:3px}
@@ -445,8 +443,8 @@ dialog:has(#techTree) #close{position:absolute;right:10px;top:9px}
 .needs{font-size:13px;margin:8px 0}
 .needs progress{display:block;width:100%;accent-color:currentColor;height:9px;margin:3px 0}
 #contents #techBudget{font-size:13px;margin:13px 0 6px}
-#contents #deployTech,#contents #pinTech,#contents #viewWorld{text-align:center}
-#contents #deployTech,#contents #viewWorld{background:#83efdc;color:#091a28}
+#contents #pinTech,#contents #viewWorld{text-align:center}
+#contents #viewWorld{background:#83efdc;color:#091a28}
 dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b1a);width:min(100vw,760px);max-height:100dvh}
 #worldFinale{text-align:center;clear:both;display:flex;align-items:center;justify-content:center;flex-direction:column}
 #lastEarth{position:relative;width:min(76vw,42dvh);height:auto;aspect-ratio:1;pointer-events:auto;touch-action:none;animation:riseEarth 4s ease-out}
@@ -465,7 +463,7 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
  #treeBtn{min-height:29px;padding:2px}
  #treeBtn svg{width:16px}
 }
-@media(prefers-reduced-motion:reduce){#techMap .canBuy i,#worldFinale div,#lastEarth{animation:none}}
+@media(prefers-reduced-motion:reduce){#worldFinale div,#lastEarth{animation:none}}
 
 #techMap span svg,.techHero svg{width:62%;height:62%}
 @media(prefers-reduced-motion:reduce){.orbitPulse,#techMap i:before,#techMap i:after{animation:none}}
@@ -483,9 +481,8 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
 #treeLinks{display:flex;align-items:stretch;gap:6px}
 #contents #treeLinks button{flex:1;width:auto;font-size:12px;padding:6px 4px;margin:1px 0 6px;text-align:center}
 #contents #jumpTech{background:#ffe49b;color:#32260c}
-#techMap:not(.focused) .canBuy i,#techMap:not(.focused) .startHere i{outline:2px solid #ffe395;outline-offset:4px;box-shadow:0 0 25px var(--tone)}
-#techMap:not(.focused) .canBuy i:before,#techMap:not(.focused) .startHere i:before{inset:-10px;border:1.5px solid #ffecb7;border-inline-color:transparent}
-#contents #techMap .canBuy small{background:#ffdf86;color:#291b0b;text-shadow:none;font-weight:800}
+#techMap:not(.focused) .startHere i{outline:2px solid #ffe395;outline-offset:4px;box-shadow:0 0 25px var(--tone)}
+#techMap:not(.focused) .startHere i:before{inset:-10px;border:1.5px solid #ffecb7;border-inline-color:transparent}
 #techMap:not(.focused) .requires{opacity:.67}
 #contents:has(#pc) h2{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
 .pcCash{font-size:15px;color:#ffe09b}
@@ -502,16 +499,53 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
 #contents #racks [aria-pressed=true]{outline:2px solid #7affef;box-shadow:0 0 12px #50fee785;background:#1b4254}
 #slotTitle{font-size:14px;padding-bottom:10px;color:#95fff0;font-weight:700}
 @media(max-height:390px){#racks .rack,#contents #racks .newRack{height:176px}#racks{padding-block:18px}}
+
+/* Experimental quality surrounds the skill colour. */
+#nodes [data-quality] .core:before{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--q);border-left-color:transparent;box-shadow:0 0 9px var(--q);animation:orbit 7s linear infinite}
+#nodes [data-quality] .rank{color:var(--q);letter-spacing:1px;font-size:9px;white-space:nowrap}
+#nodes :is([data-quality="3"],[data-quality="4"]) .core:after{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px dashed var(--q);animation:orbit 14s linear infinite reverse}
+dialog:has(#trial){background:radial-gradient(ellipse at 12% 0,#273962,transparent 58%),#0c142d}
+#trial{clear:both;font-size:13px}
+.specimen{display:flex;align-items:center;gap:16px;padding:6px}
+.specimen strong{font-size:16px}
+.specimen i{display:grid;place-items:center;flex:none;border:1px solid;border-radius:50%;width:42px;height:42px;font:24px system-ui;color:var(--q);box-shadow:inset 0 0 16px,0 0 14px;animation:breathe 2s infinite}
+.installed{margin:10px 0;padding:10px;border-radius:10px;background:#070e21;color:#c7d8f5}
+#trial small{white-space:normal;line-height:1.35;font-size:12px}
+#trial .odds{display:flex;gap:5px 12px;flex-wrap:wrap;font-size:12px;margin-bottom:10px}
+#trial [data-pick]{border:1px solid color-mix(in srgb,var(--q) 60%,transparent);background:linear-gradient(105deg,color-mix(in srgb,var(--q) 17%,#0c132c),#111e38);font-size:13px;animation:revealTrial .42s var(--delay) backwards}
+#trial [data-pick] b{color:var(--q);font-size:15px}
+#trial em{float:right;color:#fff;font:600 12px system-ui}
+#trial span{display:block;margin-top:4px}
+#trial #runTrial,#trial #keepTrial{text-align:center}
+#trial #runTrial{background:linear-gradient(110deg,#8fffe0,#83d6ff);color:#091632}
+#trial #runTrial:disabled{opacity:.65}
+.breakBar{margin-top:10px;color:#ffdc82}
+.breakBar progress{display:block;width:100%;height:8px;margin:5px 0;accent-color:#ffd462}
+@keyframes revealTrial{from{transform:translateY(10px);filter:brightness(2);opacity:0}}
+.choosing .specimen i:after{content:'';position:absolute;width:54px;height:54px;border:2px dashed var(--q);border-radius:50%;animation:trialSpin .75s both}
+@keyframes trialSpin{from{transform:scale(.2)}to{transform:scale(1.5) rotate(160deg);opacity:0}}
+@media(orientation:landscape) and (max-height:540px){
+ dialog:has(#trial){width:min(94vw,760px);padding:12px}
+ dialog:has(#trial) h2{margin:3px 0 8px}
+ #trial{display:grid;grid-template-columns:36% 1fr;gap:4px 14px;align-items:start}
+ #trial .options{grid-column:2;grid-row:1/6}
+ #trial .specimen{gap:10px}
+ #trial .specimen strong{font-size:14px}
+ #trial .specimen i{width:32px;height:32px}
+ #trial .installed,#trial .breakBar{margin:0}
+ #trial [data-pick],#trial #keepTrial{padding:6px 10px;margin:2px 0}
+}
+@media(prefers-reduced-motion:reduce){#trial *,#trial i:after,#nodes [data-quality] .core:before,#nodes [data-quality] .core:after{animation:none}}
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.25.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.26.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><section id="goal"><b id="goalTitle"></b><small id="goalDetail"></small><progress id="goalBar"></progress><button id="finish" hidden></button></section><div id="cards"></div>
 <p>Выберите задание, чтобы открыть его сеть. Остальные сети продолжат работать.</p></aside>
-<footer><div id="tip"></div><div id="actions"><button id="undo" aria-label="Отменить изменение">↶</button><button id="clear" aria-label="Очистить связи">Сброс</button><button id="auto">Сделать автоматом<small>Быстро, но не оптимально</small></button><button id="boost" aria-label="Автоулучшение нейронов текущей сети" aria-describedby="boostCost">↑ Нейроны<small id="boostCost"></small></button></div></footer>
+<footer><div id="tip"></div><div id="actions"><button id="undo" aria-label="Отменить изменение">↶</button><button id="clear" aria-label="Очистить связи">Сброс</button><button id="auto">Сделать автоматом<small>Быстро, но не оптимально</small></button><button id="boost" aria-label="Эксперименты с нейронами" aria-describedby="boostCost">✦ Опыты<small id="boostCost"></small></button></div></footer>
 </main><dialog><button id="close" aria-label="Закрыть">×</button><div id="contents"></div></dialog>
 <script>// Layered value noise creates a stationary band of interstellar dust.
 function galaxy(c){
@@ -1209,7 +1243,7 @@ const innovations=blueprints.flatMap((branch,k)=>branch.map(([name,story,effects
  if(id in cross)parents.push(cross[id])
  const needs=[[k,[25,90,185,320,510,760][row]]]
  if(id in cross)needs.push([Math.floor(cross[id]/6),row===3?145:245])
- return {id,k,row,name,story,effects,parents,needs,price:[350,750,1450,2500,4200,6700][row],impact:[3,5,8,8,15,15][row]}
+ return {id,k,row,name,story,effects,parents,needs,impact:[3,5,8,8,15,15][row]}
 }))
 const destinies={
  '01':['Технологический симбиоз','Люди расширяют память и чувства с помощью ИИ. В космос отправится союз двух разумов.'],
@@ -1230,13 +1264,12 @@ function readiness(state,tech){
  const owned=state.world.built.includes(tech.id)
  const unlocked=tech.parents.every(i=>state.world.built.includes(i))
  const pct=Math.floor(100*tech.needs.reduce((v,[k,n])=>v+Math.min(1,state.xp[k]/n),0)/tech.needs.length)
- return {owned,unlocked,pct,buy:!owned&&unlocked&&pct===100&&state.cash>=tech.price&&!state.world.ending}
+ return {owned,unlocked,pct,ready:!owned&&unlocked&&pct===100&&!state.world.ending}
 }
 function implement(state,id){
  const t=innovations[id]
- if(!t||!readiness(state,t).buy)return false
+ if(!t||!readiness(state,t).ready)return false
  const w=state.world
- state.cash-=t.price
  w.built.push(id)
  if(w.pin===id)w.pin=null
  bulletin(state,0,t.name+'. '+t.story,id%places.length)
@@ -1278,9 +1311,13 @@ const projectPaths=[
  'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2q-9 10 0 20 9-10 0-20M2 12h20M5 6q7 4 14 0M5 18q7-4 14 0'
 ]
 const projectSymbols=projectPaths.map(path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65"><path d="'+path+'"/></svg>')
-function projectChoices(state){
- if(state.world.ending)return []
- return innovations.filter(t=>readiness(state,t).buy)
+function advanceProjects(state){
+ const added=[]
+ // Resolve prerequisites before descendants, including on older saves.
+ for(let row=0;row<6&&!state.world.ending;row++){
+  for(const t of innovations)if(t.row===row&&implement(state,t.id))added.push(t)
+ }
+ return added
 }
 function startingProject(state){
  if(state.world.ending)return null
@@ -1294,31 +1331,30 @@ function startingProject(state){
 function updateProjects(total){
  const pin=innovations[s.world.pin]
  $('worldPct').textContent=total+'%'
- $('treeBtn').classList.toggle('available',innovations.some(t=>readiness(s,t).buy))
  $('pinned').hidden=!pin
  if(pin){
   const r=readiness(s,pin)
   $('pinned').style.setProperty('--tone',traits[pin.k][1])
-  $('pinned').textContent='✦ '+projectNames[pin.id]+' · '+(r.buy?'Внедрить':r.pct<100?r.pct+'%':!r.unlocked?'Нужны проекты':cash(pin.price-s.cash)+' осталось')
+  $('pinned').textContent='✦ '+projectNames[pin.id]+' · '+(r.pct<100?r.pct+'%':'Нужны проекты')
  }
  if(!dialog.open)return
  if($('techMap')){
-  $('techCash').textContent=cash(s.cash)
-  const choices=projectChoices(s)
-  const start=choices.length?null:startingProject(s)
-  const jump=$('jumpTech')
-  jump.hidden=!choices.length&&!start
-  jump.textContent=choices.length?'✦ Доступно · '+choices.length+' ›':start?(s.world.built.length?'Далее · ':'Начать · ')+projectNames[start.id]+' ›':''
-
+  $('techCash').textContent=s.world.built.length+' / '+innovations.length
+  const stage=transformation(s)
+  $('techTree').querySelector('.projectHead b').textContent='Трансформация мира · '+total+'%'
+  $('techTree').querySelector('.worldBar i').style.width=total+'%'
+  $('destiny').textContent=(stage.complete?'Итог':stage.ending?'Прогноз':'Цель')+' · '+(stage.ending?destinies[stage.ending][0]:'100%')+' ›'
+  const start=startingProject(s),jump=$('jumpTech')
+  jump.hidden=!start
+  if(start)jump.textContent=(s.world.built.length?'Далее · ':'Начать · ')+projectNames[start.id]+' ›'
   for(const t of innovations){
-   const el=$('tech'+t.id),{pct,buy,owned,unlocked}=readiness(s,t)
-   el.classList.toggle('canBuy',buy)
+   const el=$('tech'+t.id),{pct,owned,unlocked}=readiness(s,t)
    el.classList.toggle('startHere',t===start)
-   el.setAttribute('aria-label',t.name+(buy?' · доступно для внедрения':t===start?' · ближайшая цель':''))
+   el.setAttribute('aria-label',t.name+(t===start?' · ближайшая цель':''))
    el.classList.toggle('done',owned)
    el.classList.toggle('requires',!unlocked)
    el.style.setProperty('--amount',pct+'%')
-   el.querySelector('small').textContent=owned?'✓':s.world.ending?'—':buy?'Внедрить':t===start&&pct<100?'Цель · '+pct+'%':pct===100&&unlocked?cash(t.price):pct+'%'
+   el.querySelector('small').textContent=owned?'✓':s.world.ending?'—':t===start&&pct<100?'Цель · '+pct+'%':pct+'%'
   }
  }
  if($('techDetail')){
@@ -1331,9 +1367,12 @@ function updateProjects(total){
    $('meter'+k).value=s.xp[k]
   }
   $('percentReady').textContent=r.pct+'%'
-  $('deployTech').disabled=!r.buy
-  $('deployTech').textContent=r.owned?'✓ Проект внедрён':s.world.ending?'Этап завершён':!r.unlocked?'Сначала внедрите проекты выше':r.pct<100?'Развивайте навыки ИИ':r.buy?'Внедрить за '+cash(t.price):'Не хватает '+cash(t.price-s.cash)
-  $('techBudget').textContent='Стоимость '+cash(t.price)+' · Баланс '+cash(s.cash)
+  $('techBudget').textContent=r.owned?'✓ Проект внедрён':s.world.ending?'Этап завершён':'Внедрится автоматически, когда будут готовы навыки и предыдущие проекты.'
+  if($('pinTech'))$('pinTech').hidden=r.owned||!!s.world.ending
+  for(const b of $('techDetail').querySelectorAll('[data-prev]')){
+   const id=+b.dataset.prev
+   b.textContent=(s.world.built.includes(id)?'✓ ':'◇ ')+innovations[id].name+' ›'
+  }
  }
 }
 // Points in the same 360 x 1280 sky. Translation joins the two constellations.
@@ -1363,7 +1402,7 @@ function projectTree(target=null,position=null,focus=null){
   </div></div>
   <div id="techFocus" hidden><button id="clearTech" aria-label="Снять выделение">‹</button><button id="openTech"></button></div>
   </section>`)
- $('destiny').onclick=complete?worldFinale:destinyGuide
+ $('destiny').onclick=()=>s.world.ending?worldFinale():destinyGuide
  const map=$('techMap'),scroll=$('treeScroll'),panel=$('techFocus')
  let selectedTech=null
  function select(id){
@@ -1393,16 +1432,17 @@ function projectTree(target=null,position=null,focus=null){
   }
   drawConstellation(map,selectedTech)
  }
+ map.onDiscovery=()=>{
+  drawConstellation(map,selectedTech)
+  if(selectedTech)select(selectedTech.id)
+ }
  $('openTech').onclick=()=>techDetail(selectedTech,[scroll.scrollLeft,scroll.scrollTop])
  $('clearTech').onclick=()=>select(null)
  for(const t of innovations)$('tech'+t.id).onclick=()=>selectedTech===t?$('openTech').click():select(t.id)
  map.onclick=e=>{if(e.target===map)select(null)}
- let lastJump=null
  function jump(){
-  const choices=projectChoices(s)
-  const t=choices.length?choices[(choices.findIndex(t=>t.id===lastJump)+1)%choices.length]:startingProject(s)
+  const t=startingProject(s)
   if(!t)return
-  lastJump=t.id
   if(selectedTech)select(null)
   $('tech'+t.id).scrollIntoView({block:'center',inline:'center'})
   $('tech'+t.id).querySelector('span').animate([{filter:'brightness(2.4)'},{filter:'none'}],650)
@@ -1468,7 +1508,7 @@ function drawConstellation(map,selectedTech){
 }
 function destinyGuide(){
  const {scores,ending}=transformation(s)
- show('Будущее Земли',`<p>Внедряйте проекты до 100% трансформации. Две ветви с наибольшим вкладом определят финал. При равенстве лидирует ветвь с более свежим внедрением.</p>
+ show('Будущее Земли',`<p>Проекты внедряются автоматически и бесплатно по мере развития навыков. Цель — 100% трансформации. Две ветви с наибольшим вкладом определят финал. При равенстве лидирует ветвь с более свежим внедрением.</p>
  ${traits.map(([name,c],i)=>'<b style="color:'+c+'">'+name+' · '+scores[i]+'%</b><br>').join('')}
  ${Object.entries(destinies).map(([pair,[title]])=>'<p>'+(ending===pair?'✦ ':'')+title+'<small>'+pair.split('').map(i=>traits[i][0]).join(' + ')+'</small></p>').join('')}
  <button id="backTree">← К проектам</button>`)
@@ -1487,7 +1527,7 @@ function techDetail(t,position){
  ${t.parents.map(id=>'<button data-prev="'+id+'">'+(w.built.includes(id)?'✓ ':'◇ ')+innovations[id].name+' ›</button>').join('')}
  <small id="techBudget"></small>
  ${!own&&!w.ending&&transformation(s).total+t.impact>=100?'<p>Это внедрение завершит лабораторию. Итог — '+destinies[transformation({...s,world:{...w,built:[...w.built,t.id]}}).ending][0]+'.</p>':''}
- <button id="deployTech"></button>
+
  ${own||w.ending?'':'<button id="pinTech">'+(w.pin===t.id?'Открепить':'✦ Закрепить на поле')+'</button>'}
  </section>`)
  $('backTree').onclick=()=>projectTree(null,position,t.id)
@@ -1495,14 +1535,6 @@ function techDetail(t,position){
  if($('pinTech'))$('pinTech').onclick=()=>{
   w.pin=w.pin===t.id?null:t.id
   dialog.close();refresh();save()
- }
- $('deployTech').onclick=()=>{
-  if(!implement(s,t.id))return
-  save();refresh();chime()
-  if(w.ending)return worldFinale()
-  projectTree(null,position)
-  $('tech'+t.id).scrollIntoView({block:'nearest',inline:'nearest'})
-  $('tech'+t.id).animate([{filter:'brightness(3)'},{filter:'none'}],850)
  }
  updateProjects(transformation(s).total)
 }
@@ -2061,10 +2093,14 @@ function simulate(state,edges=state.projects[state.index].edges){
  const count=flows.filter(f=>f.running).length
  const {bonus,capacity}=equipment(state)
  const factor=(lab ? .36 : .55)*(1+bonus/100)
- const load=lab?flows.reduce((sum,f,i)=>sum+(f.running?research[i].power:0),0):0
+ for(const [i,f] of flows.entries()){
+  f.load=lab&&f.running?research[i].power:0
+  f.reward=lab?contract(state,i,f.coordinated):cases[i].price
+  applyTrials(f,state.projects[i])
+ }
+ const load=flows.reduce((sum,f)=>sum+f.load,0)
  const efficiency=load>capacity?capacity/load:1
  for(const [i,f] of flows.entries()){
-  if(lab)f.reward=contract(state,i,f.coordinated)
   f.speed=f.speed*factor*efficiency
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
@@ -2105,21 +2141,65 @@ function sampleText(i,n){
  return cases[i].sample
 }
 
-const neuronPrice=level=>(lab?[0,180,950]:[0,45,310])[level]
-function upgradePlan(project,flow,budget){
- const targets=[],levels=project.levels
- let cost=0,next=0
- if(flow.running){
-  const active=[...flow.active].filter(i=>i&&levels[i]<3)
-  active.sort((a,b)=>levels[a]-levels[b]||a-b)
-  for(const i of active){
-   const price=neuronPrice(levels[i])
-   if(cost+price>budget){next=price;break}
-   targets.push(i)
-   cost+=price
-  }
+// One installed result per neuron. Previously purchased levels remain in base speed.
+const grades=['Обычный','Улучшенный','Редкий','Эпический','Легендарный']
+const spectra=['#d4deef','#70f7ae','#64caff','#dd92ff','#ffda69']
+const breakthrough=8
+function trialPrice(p,i){
+ const n=(p.trials?.[i]||0)+p.levels[i]-1
+ return (lab?[180,390,650,950]:[45,95,180,310])[Math.min(n,3)]
+}
+function trialBonus(result){
+ const {kind,grade:g}=result
+ const speed=[3,7,12,20,35][g]
+ return {speed:kind===0?speed:Math.ceil(speed/3),accuracy:kind===1?[2,4,7,11,16][g]:0,
+  reward:kind===2?[1,2,3,5,8][g]:0,trait:lab&&g>=2?kind:-1}
+}
+function applyTrials(f,p){
+ if(!f.running)return
+ let speed=0,saving=0,reward=0,accuracy=0
+ for(const i of f.active){
+  const result=p.results?.[i]
+  if(!result)continue
+  const b=trialBonus(result)
+  speed+=b.speed
+  accuracy+=b.accuracy
+  reward+=b.reward
+  if(b.trait===0)speed+=5*f.valid.filter(e=>e.includes(String(i))&&!e.startsWith('0')).length
+  if(b.trait===1)saving+=20
+  if(b.trait===2)speed+=Math.min(20,Math.floor((p.experience-result.since)/10))
  }
- return {targets,cost,next}
+ f.speed*=1+speed/100
+ f.accuracy=Math.min(100,f.accuracy+accuracy)
+ f.reward+=reward
+ if(lab)f.load=Math.ceil(f.load*Math.max(.2,1-saving/100))
+}
+function startTrial(state,i,random=Math.random){
+ const p=state.projects[state.index],price=trialPrice(p,i)
+ if(!i||!p.levels[i]||!price||state.pendingTrial||state.cash<price||lab&&locked(p,i))return false
+ const count=(state.breakMeter||0)+1
+ const choices=[0,1,2].map(kind=>{
+  const roll=random()
+  return {kind,grade:roll<.4?0:roll<.7?1:roll<.9?2:roll<.98?3:4}
+ })
+ if(count===breakthrough&&!choices.some(c=>c.grade>=3))choices[Math.floor(random()*3)].grade=3
+ state.breakMeter=count%breakthrough
+ state.cash-=price
+ p.trials??={}
+ p.trials[i]=(p.trials[i]||0)+1
+ state.pendingTrial={index:state.index,i,choices}
+ return true
+}
+function finishTrial(state,choice){
+ const pending=state.pendingTrial
+ if(!pending||choice!==-1&&!pending.choices[choice])return false
+ const p=state.projects[pending.index]
+ if(choice!==-1){
+  p.results??={}
+  p.results[pending.i]={...pending.choices[choice],since:p.experience||0}
+ }
+ delete state.pendingTrial
+ return true
 }
 
 // p is the continuous camera phase, n changes only between subjects.
@@ -3034,33 +3114,20 @@ function initPanels(){
   },{passive:false})
  }
  $('pcBtn').onclick=()=>shop()
- $('boost').onclick=()=>{
-  const {targets,cost}=upgradePlan(project,flow,s.cash)
-  if(!targets.length)return
-  const old=simulation.income
-  s.cash-=cost
-  for(const i of targets)project.levels[i]++
-  selected=null;refresh();save()
-  say('Улучшено · '+targets.length+' · '+delta(simulation.income-old))
- }
+ $('boost').onclick=()=>trialPanel(s.pendingTrial?.i||selected||suggestTrial())
  let pressed=null
  $('raise').onpointerdown=()=>pressed=selected
  $('raise').onclick=e=>{
   const target=pressed;pressed=null
   if(!selected||(e.detail&&selected!==target))return
-  const i=selected,level=project.levels[i],price=neuronPrice(level)
-  if(level>=3)return
-  if(s.cash<price)return say('Не хватает '+cash(price-s.cash),true)
-  const old=simulation.income
-  s.cash-=price;project.levels[i]++;selected=null;refresh();save()
-  say(names(i)+' · '+delta(simulation.income-old))
+  trialPanel(selected)
  }
 }
 function placeRaise(){
  const el=$('raise')
- el.hidden=!selected||project.levels[selected]>=3
+ el.hidden=!selected||task.costs&&locked(project,selected)
  if(el.hidden)return
- const {x,y}=coords[selected],price=neuronPrice(project.levels[selected])
+ const {x,y}=coords[selected],price=trialPrice(project,selected)
  const r=$('n1').offsetWidth/2+24
  const options=[-.8,-2.34,0,Math.PI,.65,2.49].map(a=>{
   const left=Math.max(24,Math.min(W-24,x+r*Math.cos(a))),top=Math.max(band+24,Math.min(H-24,y+r*Math.sin(a)))
@@ -3069,8 +3136,8 @@ function placeRaise(){
  })
  const best=options.sort((a,b)=>b.score-a.score)[0]
  el.style.left=best.left+'px';el.style.top=best.top+'px'
- el.innerHTML='↑<small>'+cash(price)+'</small>'
- el.setAttribute('aria-label','Усилить нейрон за '+cash(price))
+ el.innerHTML='✦<small>'+(s.pendingTrial?'Выбор':cash(price))+'</small>'
+ el.setAttribute('aria-label','Эксперимент · '+names(selected))
 }
 function flashError(i){
  $('job'+i).animate([{color:'#ff556c'},{color:'#ff556c',offset:.4},{color:'#53e7a9'}],320)
@@ -3114,9 +3181,8 @@ function updatePanels(){
   if(selected===null)$('tip').textContent=labHint()
   if(dialog.open&&$('profile'))updateProfile()
  }
- const {targets,cost,next}=upgradePlan(project,flow,s.cash)
- $('boost').disabled=!targets.length
- $('boostCost').textContent=cost?'×'+targets.length+' · '+cash(cost):!flow.running?'Нет сети':next?'От '+cash(next):'Максимум'
+ $('boostCost').textContent=s.pendingTrial?'Выбор':(s.breakMeter||0)+' / '+breakthrough
+ if(dialog.open&&$('runTrial'))updateTrialPrice()
  simulation.flows.forEach((f,i)=>{
   const job=$('job'+i),p=s.projects[i],card=$('card'+i)
   const locked=i>=unlocked(s)
@@ -3138,7 +3204,7 @@ function updatePanels(){
     detail.hidden=!f.running
     const content='За успех · '+trainingLabel(f)
     if(detail.dataset.label!==content){detail.innerHTML=content;detail.dataset.label=content}
-    card.querySelector('small').textContent+=' · '+cases[i].power+' ед.'
+    card.querySelector('small').textContent+=' · '+(f.running?f.load:cases[i].power)+' ед.'
    }
   }
  })
@@ -3198,6 +3264,66 @@ const warehouseIcons=[null,
  'M3 17v-6h4V5h6v12H3m14-14v15h5M4 19a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0m7 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
  'M3 20h18M6 16v-3m5 3v-5m5 5V9M4 10l5-5 4 2 6-5']
 
+function suggestTrial(){
+ const active=[...flow.active].filter(i=>i)
+ return active.sort((a,b)=>trialPrice(project,a)-trialPrice(project,b))[0]||1
+}
+function trialText(r){
+ const b=trialBonus(r)
+ const extra=['Резонанс · +5% скорости за каждую полезную связь с другим нейроном','Экономия · −20% нагрузки сети (до −80%)','Самообучение · +1% скорости за 10 успехов (до +20%)']
+ return '+'+b.speed+'% скорости'+(b.accuracy?' · +'+b.accuracy+' п. п. точности':'')+(b.reward?' · +'+cash(b.reward)+' за успех':'')+(b.trait>=0?'<small>✦ '+extra[b.trait]+'</small>':'')
+}
+function updateTrialPrice(){
+ const btn=$('runTrial'),price=trialPrice(project,+btn.dataset.node)
+ btn.disabled=s.cash<price
+ btn.textContent=btn.disabled?'Не хватает '+cash(price-s.cash):'Начать эксперимент · '+cash(price)
+}
+function trialPanel(i){
+ const pending=s.pendingTrial
+ if(pending){
+  if(pending.index!==s.index)openTask(pending.index)
+  i=pending.i
+ }
+ const current=project.results?.[i],meter=s.breakMeter||0
+ const summary=current?'<b style="color:'+spectra[current.grade]+'">'+grades[current.grade]+'</b> · '+trialText(current):'Базовая версия'
+ const choices=pending?pending.choices.map((r,n)=>{
+  const copy=structuredClone(s)
+  finishTrial(copy,n)
+  const after=simulate(copy)
+  return '<button data-pick="'+n+'" style="--q:'+spectra[r.grade]+';--delay:'+n*.13+'s"><b>'+grades[r.grade]+'</b><em>'+(flow.running&&flow.active.has(i)?delta(after.income-simulation.income):'Вне сети')+'</em><span>'+trialText(r)+'</span></button>'
+ }).join(''):''
+ const guaranteed=pending&&!meter
+ show(pending?guaranteed?'Научный прорыв':'Выберите результат':'Эксперимент',`<section id="trial" class="${pending?'choosing':''}">
+ <div class="specimen" style="--q:${current?spectra[current.grade]:'#87eefa'}"><i>✦</i><div><strong>${names(i)}</strong><small>${task.title}</small></div></div>
+ <div class="installed">Сейчас · ${summary}</div><div class="options">
+ ${pending?choices+'<button id="keepTrial">Оставить как есть</button>':`<p>Выберите один из трёх результатов или оставьте текущий. Оплата за эксперимент не возвращается.</p>
+ <div class="odds">${grades.map((g,k)=>'<span style="color:'+spectra[k]+'">'+g+' '+[40,30,20,8,2][k]+'%</span>').join('')}</div>
+ <button id="runTrial" data-node="${i}"></button>`}
+ </div><div class="breakBar">Прорыв · ${guaranteed?breakthrough:meter} / ${breakthrough}<progress value="${guaranteed?breakthrough:meter}" max="${breakthrough}"></progress></div>
+ <small>Каждый восьмой эксперимент даёт минимум один эпический или легендарный вариант.</small></section>`)
+ if(!pending){
+  updateTrialPrice()
+  $('runTrial').onclick=()=>{
+   if(!startTrial(s,i))return
+   save();refresh();trialPanel(i);chime()
+   const options=$('trial').querySelector('.options')
+   options.inert=true
+   setTimeout(()=>options.inert=false,550)
+  }
+  return
+ }
+ function pick(n){
+  if(s.pendingTrial!==pending||!finishTrial(s,n))return
+  const old=simulation.income
+  dialog.close();selected=null;refresh();save()
+  if(n<0)return say('Нейрон сохранён без изменений')
+  $('n'+i).animate([{filter:'brightness(3)'},{filter:'none'}],850)
+  say(grades[project.results[i].grade]+' · '+delta(simulation.income-old))
+ }
+ $('keepTrial').onclick=()=>pick(-1)
+ for(const btn of $('trial').querySelectorAll('[data-pick]'))btn.onclick=()=>pick(+btn.dataset.pick)
+}
+
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
 const key=devLab?'synapse.lab.1':lab?campaignKey:pcKey
@@ -3224,7 +3350,7 @@ if(lab&&!s.projects[0].purchases){
  const p=s.projects[0]
  p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
 }
-if(lab){migrateNetworks(s);migrateHardware(s)}
+if(lab){migrateNetworks(s);migrateHardware(s);advanceProjects(s)}
 else{
  if(s.projects.length>cases.length){
   try{localStorage.setItem(key+'.beforeSix',JSON.stringify(s))}catch{}
@@ -3347,8 +3473,14 @@ function refresh(){
   b.classList.toggle('unpaid',!!unpaid)
   const trait=lab&&traits[nodeSkill(task,i)]
   b.setAttribute('aria-label',names(i)+(trait?' · '+trait[0]:'')+(unpaid?' · Купить за '+cash(task.costs[i]):''))
+  const result=project.results?.[i]
+  if(result){
+   b.dataset.quality=result.grade
+   b.style.setProperty('--q',spectra[result.grade])
+   b.setAttribute('aria-label',b.getAttribute('aria-label')+' · '+grades[result.grade])
+  }else delete b.dataset.quality
   b.dataset.level=project.levels[i]
-  b.querySelector('.rank').textContent=unpaid?cash(task.costs[i]):project.levels[i]>1?'★'.repeat(project.levels[i]):''
+  b.querySelector('.rank').textContent=unpaid?cash(task.costs[i]):result?'✦'.repeat(result.grade+1):project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
  $('undo').disabled=!historyLog[s.index].length;$('clear').disabled=!project.edges.length
  drawLines();stats();hint()
@@ -3367,13 +3499,13 @@ function hint(){
    return
   }
   if(!selected){el.textContent='Теперь коснитесь нужной операции.';return}
-  el.textContent=names(selected)+' · '+(project.levels[selected]===3?'максимум':'ур. '+project.levels[selected])+' · Выберите следующий узел.'
+  el.textContent=names(selected)+' · '+(project.results?.[selected]?grades[project.results[selected].grade]:'✦ Эксперимент')+' · Выберите следующий узел.'
   return
  }
  if(lab){el.textContent=labHint();return}
  const missing=task.good.find(e=>!project.edges.includes(e)&&flow.active.has(+e[0]))
  const extra=project.edges.find(e=>!task.good.includes(e))
- el.textContent=!project.edges.length?task.hint:!flow.running?'Доведите сигнал до «'+names(3)+'».':missing?'Подсказка · '+names(+missing[0])+' → '+names(+missing[1]):extra?'Проверьте лишнюю связь «'+names(+extra[0])+' → '+names(+extra[1])+'».':'Схема готова. Коснитесь нейрона, чтобы ускорить его.'
+ el.textContent=!project.edges.length?task.hint:!flow.running?'Доведите сигнал до «'+names(3)+'».':missing?'Подсказка · '+names(+missing[0])+' → '+names(+missing[1]):extra?'Проверьте лишнюю связь «'+names(+extra[0])+' → '+names(+extra[1])+'».':'Схема готова. Коснитесь нейрона, затем ✦ для эксперимента.'
 }
 function edit(edges,remember=true){
  if(remember&&sameWires(project.edges,edges)){selected=null;refresh();return say('Такая схема уже собрана')}
@@ -3563,6 +3695,7 @@ function frame(now){
    $('orbit'+i).style.transform='rotate('+p.progress+'turn)'
   })
   if(changed){
+   const discoveriesNow=lab?advanceProjects(s):[]
    if(lab)advanceEra(s)
    if(lab&&s.news.length>discoveries){
     refresh();say(traits[s.news[0]][0]+' · скорость +15%');chime()
@@ -3571,6 +3704,15 @@ function frame(now){
     stats()
    }
    save()
+   if(discoveriesNow.length){
+    $('techMap')?.onDiscovery?.()
+    say('✦ '+discoveriesNow.map(t=>t.name).join(' · '))
+    chime()
+    if(s.world.ending){
+     if(dialog.open)dialog.addEventListener('close',()=>{if(s.world.ending&&!dialog.open)worldFinale()},{once:true})
+     else worldFinale()
+    }
+   }
    if(!finished&&stageProgress(s).complete){
     chime()
     say('Лаборатория открыта!')
