@@ -20,7 +20,7 @@ const cases=lab?research:[
   ['01','02','14','24','43','13'],['01','12','24','43'],'Сверьте индекс по коду и адресу перед отправкой.'],
 ].map(([title,source,sample,need,price,ops,good,auto,hint])=>({title,source,sample,need,price,ops,good,auto,hint}))
 const blank=()=>({edges:[],levels:[0,1,1,1,1],done:0,hits:0,progress:0,correct:null})
-function fresh(){return {...(lab?{world:newWorld(),xp:[0,0,0,0],news:[]}:{}),stage:lab?2:1,gpu:0,cpu:0,ram:0,index:0,cash:lab?200:0,projects:cases.map(t=>t.costs?newNetwork():blank()),sound:true}}
+function fresh(){return {...(lab?{world:newWorld(),xp:[0,0,0,0],news:[],racks:[[1]]}:{gpu:0,cpu:0,ram:0}),stage:lab?2:1,index:0,cash:lab?200:0,projects:cases.map(t=>t.costs?newNetwork():blank()),sound:true}}
 function evaluate(task,project,edges=project.edges){
  if(task.costs)return labFlow(task,project,edges)
  const active=new Set([0])
@@ -44,15 +44,68 @@ function evaluate(task,project,edges=project.edges){
  return {active,valid,running,accuracy,speed,income}
 }
 const parts={
- gpu:{title:'Видеокарта',color:'#62edff',cost:lab?[850,1800,3600,6500,11000,18000]:[130,420,1200,2600,5200,9000]},
- cpu:{title:'Процессор',color:'#c49cff',cost:lab?[550,1300,2800,5600,10000]:[95,320,950,2100,4500]},
- ram:{title:'ОЗУ',color:'#74ffd1',cost:lab?[350,950,2300,5000]:[65,230,750,1800]}
+ gpu:{title:'Видеокарта',color:'#62edff',cost:[130,420,1200,2600,5200,9000]},
+ cpu:{title:'Процессор',color:'#c49cff',cost:[95,320,950,2100,4500]},
+ ram:{title:'ОЗУ',color:'#74ffd1',cost:[65,230,750,1800]}
+}
+const rackLimit=3,unitLimit=4
+function equipment(state){
+ if(!lab)return {capacity:0,bonus:state.gpu*12+state.cpu*8+state.ram*6}
+ const units=state.racks.flat()
+ const upgrades=units.reduce((n,level)=>n+level-1,0)
+ return {capacity:100+15*(units.length-1)+15*(state.racks.length-1),
+  bonus:4*(units.length-1)+5*upgrades}
+}
+// A selection identifies one physical slot. Preview and payment use the same quote.
+function rackOffer(state,r,u){
+ const racks=state.racks.map(row=>row.slice())
+ if(!Number.isInteger(r)||r<0||r>=rackLimit||r>racks.length)return
+ let price,title
+ if(r===racks.length){
+  if(u!==0)return
+  price=[0,1600,4500][r];title='Стойка '+(r+1)+' с первым юнитом'
+  racks.push([1])
+ }else{
+  const row=racks[r]
+  if(!Number.isInteger(u)||u<0||u>row.length||u>=unitLimit)return
+  if(u===row.length){
+   price=[0,350,850,1700][u];title='Добавить юнит в стойку '+(r+1)
+   row.push(1)
+  }else{
+   const level=row[u]
+   price=[0,550,1700][level]
+   title='Стойка '+(r+1)+' · Юнит '+(u+1)+' · Ур. '+level+(price?' → '+(level+1):'')
+   if(price)row[u]++
+  }
+ }
+ return {price,title,racks}
+}
+function installHardware(state,r,u){
+ const offer=rackOffer(state,r,u)
+ if(!offer?.price||state.cash<offer.price)return false
+ state.cash-=offer.price
+ state.racks=offer.racks
+ return true
+}
+function migrateHardware(state){
+ if(state.racks)return
+ // Convert existing bonuses into whole units and levels, rounded up.
+ const {gpu=0,cpu=0,ram=0}=state
+ const count=1+Math.ceil((15*gpu+10*cpu+5*ram)/15)
+ const upgrades=Math.ceil((12*gpu+8*cpu+6*ram-4*(count-1))/5)
+ state.racks=[]
+ for(let i=0;i<count;i++){
+  if(i%unitLimit===0)state.racks.push([])
+  state.racks.at(-1).push(1+Math.floor(upgrades/count)+(i<upgrades%count?1:0))
+ }
+ delete state.gpu;delete state.cpu;delete state.ram
+ state.keepOpen=Math.max(1,state.index+1,state.projects.findLastIndex(p=>p.edges.length||p.purchases.length||p.experience||p.levels.some(v=>v>1))+1)
 }
 function simulate(state,edges=state.projects[state.index].edges){
  const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
  const count=flows.filter(f=>f.running).length
- const factor=(lab ? .36 : .55)*(1+state.gpu*.12+state.cpu*.08+state.ram*.06)
- const capacity=lab?100+state.gpu*15+state.cpu*10+state.ram*5:0
+ const {bonus,capacity}=equipment(state)
+ const factor=(lab ? .36 : .55)*(1+bonus/100)
  const load=lab?flows.reduce((sum,f,i)=>sum+(f.running?research[i].power:0),0):0
  const efficiency=load>capacity?capacity/load:1
  for(const [i,f] of flows.entries()){
@@ -61,7 +114,7 @@ function simulate(state,edges=state.projects[state.index].edges){
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
  }
- return {flows,count,capacity,load,efficiency,income:flows.reduce((sum,f)=>sum+f.income,0)}
+ return {flows,count,capacity,load,efficiency,bonus,income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
 function withWire(edges,a,b){
  if(a===b||!b)return edges
@@ -81,8 +134,8 @@ function tick(project,task,flow,dt,random=Math.random){
  }
  return pay
 }
-function totalHits(state){return state.projects.reduce((sum,p)=>sum+p.hits,0)}
-function unlocked(state){const total=totalHits(state);return cases.filter(c=>total>=c.need).length}
+function totalHits(state){return lab?allSectors(state).reduce((n,w)=>n+w.successes,0):state.projects.reduce((sum,p)=>sum+p.hits,0)}
+function unlocked(state){const total=totalHits(state);return Math.max(state.keepOpen||0,cases.filter(c=>total>=c.need).length)}
 const stageGoal=lab?100:1450,projectGoal=35
 function stageProgress(state){
  if(lab)return transformation(state)

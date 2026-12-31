@@ -133,10 +133,10 @@ function updatePanels(){
    if(gain.dataset.label!==html){gain.innerHTML=html;gain.dataset.label=html;gain.setAttribute('aria-label',gain.textContent+'. Посмотреть проекты')}
   }
   const load=simulation.load+' / '+simulation.capacity,over=simulation.efficiency<1
-  const speed=Math.round(simulation.efficiency*100)+'%'
+  const speed=Math.round((100+simulation.bonus)*simulation.efficiency)+'%'
   $('projectsLabel').textContent='Мощность · '+load+(over?' · скорость '+speed:'')
   $('projectsLabel').classList.toggle('overloaded',over)
-  $('labStage').textContent=(over?'Скорость · '+speed:'Мощность · '+load)
+  $('labStage').textContent=(over?'Нагрузка · '+load:'Мощность · '+load)
   $('labStage').classList.toggle('overloaded',over)
   $('hardware').classList.toggle('busy',over)
   $('pcBtn').style.background=ring(trainingRates(simulation.flows))
@@ -166,7 +166,7 @@ function updatePanels(){
    const remaining=cases[i].need-totalHits(s)
    card.querySelector('small').textContent=locked?'До открытия ещё '+remaining+' верных ответов':f.running?f.accuracy+'% · '+rate+' шт/мин · '+cash(f.income)+'/мин':'Сеть не настроена · '+cash(cases[i].price)+' за ответ'
    if(!lab&&!locked)card.querySelector('small').textContent+=' · '+(results[i]>=projectGoal?'✓':results[i]+'/'+projectGoal)
-   if(lab){
+   if(lab&&!locked){
     const detail=$('share'+i)
     detail.hidden=!f.running
     const content='За успех · '+trainingLabel(f)
@@ -178,31 +178,47 @@ function updatePanels(){
  if(dialog.open&&$('pc'))updateShop()
 }
 function updateShop(){
- const k=$('pc').dataset.part,price=parts[k].cost[s[k]]
+ const pc=$('pc'),price=Number(pc.dataset.price)
  $('pcCash').textContent=cash(s.cash)
  $('buyPart').disabled=!price||s.cash<price
- $('buyPart').textContent=!price?'Максимальный уровень':s.cash<price?'Не хватает '+cash(price-s.cash):'Улучшить за '+cash(price)
+ $('buyPart').textContent=!price?'Максимальный уровень':(s.cash<price?'Нужно ':pc.dataset.action+' · ')+cash(price)
 }
 function shop(k='gpu'){
- const rate=sim=>sim.flows.reduce((n,f)=>n+f.speed,0).toFixed(1).replace('.',',')
+ if(lab){
+  const r=s.racks.findIndex(row=>row.length<unitLimit)
+  return r>=0?rackShop(r,s.racks[r].length):s.racks.length<rackLimit?rackShop(s.racks.length,0):rackShop(0,0)
+ }
  const price=parts[k].cost[s[k]],future=price&&simulate({...s,[k]:s[k]+1})
- const title=id=>lab?labParts[id]:parts[id].title
- const spec=lab?{gpu:'× '+(s.gpu+1),cpu:'× '+(s.cpu+1),ram:64*(s.ram+1)+' ГБ'}:{gpu:'GPU · '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
- const description=lab?{gpu:'Каждый блок ускорителей добавляет 12% к базовой скорости обработки во всех проектах.',cpu:'Каждый сервер добавляет 8% к базовой скорости вычислений во всех проектах.',ram:'Каждый блок памяти на 64 ГБ добавляет 6% к базовой скорости всех сетей.'}:{gpu:'Каждый уровень добавляет 12% к базовой скорости обработки данных.',cpu:'Каждый уровень процессора даёт ещё 8% к базовой скорости вычислений.',ram:'Каждые 8 ГБ дополнительной памяти дают +6% к базовой скорости всех сетей.'}
- show((lab?'Лаборатория':'Мой ПК')+' <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" style="--part:${parts[k].color}">
- <div class="pcVisual">${lab?labArt(k):computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+title(id)+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
- <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+title(id)+'<b>'+spec[id]+'</b></button>').join('')}</div>
- <div class="pcNote">${description[k]}</div>
- ${lab?'<div class="pcDelta">Мощность<b>'+simulation.load+' / '+simulation.capacity+(future?' → '+future.capacity:'')+'</b></div><div class="pcDelta">Скорость сетей<b>'+Math.round(simulation.efficiency*100)+'%'+(future?' → '+Math.round(future.efficiency*100)+'%':'')+'</b></div>':''}
- <div class="pcDelta">Обработка в минуту<b>${rate(simulation)}${future?' → '+rate(future):''}</b></div>
+ const spec={gpu:'Ур. '+(s.gpu+1),cpu:2*(s.cpu+1)+' яд.',ram:8*(s.ram+1)+' ГБ'}
+ show('Мой ПК <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-part="${k}" data-price="${price||0}" data-action="Улучшить" style="--part:${parts[k].color}">
+ <div class="pcVisual">${computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+parts[id].title+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
+ <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+parts[id].title+'<b>'+spec[id]+'</b></button>').join('')}</div>
+ <div class="pcDelta">Скорость сетей<b>${100+simulation.bonus}%${future?' → '+(100+future.bonus)+'%':''}</b></div>
  <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
- <div class="pcDelta">Цена<b>${price?cash(price):'—'}</b></div>
- <button id="buyPart"></button>
- <div class="pcNote">${lab?'Улучшения действуют на все проекты':'Бонус ОЗУ · +'+s.ram*6+'%'}</div></div></section>`)
+ <button id="buyPart"></button></div></section>`)
  $('pc').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>shop(el.dataset.id))
  $('buyPart').onclick=()=>{
   if(!price||s.cash<price)return
   s.cash-=price;s[k]++;refresh();save();shop(k);$('pc').classList.add('installed')
+ }
+ updateShop()
+}
+function rackShop(r,u){
+ const {price,title,racks}=rackOffer(s,r,u),next=price&&simulate({...s,racks})
+ const speed=sim=>Math.round((100+sim.bonus)*sim.efficiency)+'%'
+ const action=r===s.racks.length?'Купить стойку':u===s.racks[r].length?'Установить':'Улучшить'
+ show('Лаборатория <span class="pcCash" id="pcCash"></span>',`<section id="pc" data-price="${price||0}" data-action="${action}" style="--part:#84f6e2">
+ ${rackArt(r,u)}
+ <div class="pcOptions"><div id="slotTitle">${title}</div>
+ <div class="pcDelta">Мощность<b>${simulation.capacity}${next&&next.capacity!==simulation.capacity?' → '+next.capacity:''}</b></div>
+ <div class="pcDelta">Скорость сетей<b>${speed(simulation)}${next?' → '+speed(next):''}</b></div>
+ <button id="buyPart"></button>
+ <small>Коснитесь юнита для улучшения или «＋» для установки.</small></div></section>`)
+ $('racks').querySelectorAll('button').forEach(b=>b.onclick=()=>rackShop(+b.dataset.r,+b.dataset.u))
+ $('buyPart').onclick=()=>{
+  if(!installHardware(s,r,u))return
+  refresh();save();rackShop(r,u);chime()
+  $('racks').querySelector('[aria-pressed=true]').animate([{filter:'brightness(2)'},{filter:'none'}],600)
  }
  updateShop()
 }

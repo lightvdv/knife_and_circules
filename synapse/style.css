@@ -253,11 +253,6 @@ dialog:has(#earth) #close{position:fixed;top:10px;right:max(12px,calc(50vw - 485
 #profile .trait b{font-size:12px;margin-top:2px;color:#f1f5fc}
 #profile #scope{line-height:1.45}
 #profile #news{padding-top:9px;border-top:1px solid #2d4462}
-.lab #contents #pc .partSelect{width:28%;height:79%;top:9%;border-radius:5px}
-.lab #contents #pc .partSelect.gpu{left:5%}
-.lab #contents #pc .partSelect.cpu{left:36%}
-.lab #contents #pc .partSelect.ram{left:67%}
-.lab #contents #pc .partTabs button{font-size:12px}
 .turbine{animation:spinFan 2.5s linear infinite}
 .led{animation:ledFlicker 1.7s steps(2) infinite}
 .rackData{animation:transmit 1.6s linear infinite}
@@ -411,8 +406,8 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
  #lastEarth{width:32vw;max-width:65dvh}
  #worldFinale strong{font-size:22px}
  #contents:has(#techTree) h2{display:none}
- #techTree .projectHead,#techTree .worldBar{margin-right:48px}
- #contents #destiny{width:calc(100% - 48px)}
+ #techTree .projectHead,#techTree .worldBar,#treeLinks{margin-right:48px}
+
  #treeBtn{min-height:29px;padding:2px}
  #treeBtn svg{width:16px}
 }
@@ -428,6 +423,28 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
  #techMap i:after{left:18px;transform-origin:2px 23px}
  #techMap b{font-size:10px}
  #contents #techMap small{font-size:9px}
- #techTree:has(.focused) :is(.projectHead,.worldBar,#destiny){display:none}
+ #techTree:has(.focused) :is(.projectHead,.worldBar,#treeLinks){display:none}
  #techTree #techFocus{order:-1;margin:0 48px 6px 0}
 }
+#treeLinks{display:flex;align-items:stretch;gap:6px}
+#contents #treeLinks button{flex:1;width:auto;font-size:12px;padding:6px 4px;margin:1px 0 6px;text-align:center}
+#contents #jumpTech{background:#ffe49b;color:#32260c}
+#techMap:not(.focused) .canBuy i,#techMap:not(.focused) .startHere i{outline:2px solid #ffe395;outline-offset:4px;box-shadow:0 0 25px var(--tone)}
+#techMap:not(.focused) .canBuy i:before,#techMap:not(.focused) .startHere i:before{inset:-10px;border:1.5px solid #ffecb7;border-inline-color:transparent}
+#contents #techMap .canBuy small{background:#ffdf86;color:#291b0b;text-shadow:none;font-weight:800}
+#techMap:not(.focused) .requires{opacity:.67}
+#contents:has(#pc) h2{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.pcCash{font-size:15px;color:#ffe09b}
+#racks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;padding:24px 5% 27px;align-self:center;background:linear-gradient(transparent 82%,#28455d66),repeating-linear-gradient(90deg,#46649b28 0 1px,transparent 1px 10%),radial-gradient(ellipse at top,#244775,#071021 75%);border-radius:15px;position:relative}
+#racks:before{content:'';position:absolute;inset:10px 6% auto;height:2px;box-shadow:0 0 10px #68e3ff;background:linear-gradient(90deg,#305283,#a4f7ff,#305283)}
+#racks .rack,#contents #racks .newRack{height:clamp(190px,47vw,227px);border-radius:7px}
+#racks .rack{display:grid;grid-template-rows:22px repeat(4,1fr);gap:3px;min-width:0;padding:3px 4px 6px;background:linear-gradient(100deg,#384e6c,#101b31 35%,#243f59);border:1px solid #779bb9;box-shadow:4px -4px #293d57,5px -5px #57728b,0 7px 12px #030817,inset 0 -2px #66e5f8}
+#racks strong{text-align:center;align-self:center;font-size:clamp(9px,2.5vw,11px);color:#cafaff}
+#contents #racks button,#racks .blankUnit{display:grid;place-items:center;padding:0;margin:0;border-radius:4px;min-width:0;min-height:0;background:#08182b;border:1px solid #304c68;font-size:11px;line-height:1.2}
+#racks .blankUnit{background:repeating-linear-gradient(90deg,#071426 0 3px,#122238 3px 5px)}
+#racks svg{width:100%;display:block}
+#contents #racks .newRack{display:flex;flex-direction:column;justify-content:center;gap:5px;background:#08142880;color:#95cfe7;border:1px dashed #6b91b8}
+#racks .newRack b{font-size:22px}
+#contents #racks [aria-pressed=true]{outline:2px solid #7affef;box-shadow:0 0 12px #50fee785;background:#1b4254}
+#slotTitle{font-size:14px;padding-bottom:10px;color:#95fff0;font-weight:700}
+@media(max-height:390px){#racks .rack,#contents #racks .newRack{height:176px}#racks{padding-block:18px}}

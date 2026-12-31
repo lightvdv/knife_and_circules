@@ -107,6 +107,19 @@ const projectPaths=[
  'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2q-9 10 0 20 9-10 0-20M2 12h20M5 6q7 4 14 0M5 18q7-4 14 0'
 ]
 const projectSymbols=projectPaths.map(path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65"><path d="'+path+'"/></svg>')
+function projectChoices(state){
+ if(state.world.ending)return []
+ return innovations.filter(t=>readiness(state,t).buy)
+}
+function startingProject(state){
+ if(state.world.ending)return null
+ const options=innovations.filter(t=>{
+  const r=readiness(state,t)
+  return !r.owned&&r.unlocked
+ })
+ const score=t=>readiness(state,t).pct*100+(t.id===6?2:0)-t.row
+ return options.sort((a,b)=>score(b)-score(a))[0]
+}
 function updateProjects(total){
  const pin=innovations[s.world.pin]
  $('worldPct').textContent=total+'%'
@@ -120,13 +133,21 @@ function updateProjects(total){
  if(!dialog.open)return
  if($('techMap')){
   $('techCash').textContent=cash(s.cash)
+  const choices=projectChoices(s)
+  const start=choices.length?null:startingProject(s)
+  const jump=$('jumpTech')
+  jump.hidden=!choices.length&&!start
+  jump.textContent=choices.length?'✦ Доступно · '+choices.length+' ›':start?(s.world.built.length?'Далее · ':'Начать · ')+projectNames[start.id]+' ›':''
+
   for(const t of innovations){
    const el=$('tech'+t.id),{pct,buy,owned,unlocked}=readiness(s,t)
    el.classList.toggle('canBuy',buy)
+   el.classList.toggle('startHere',t===start)
+   el.setAttribute('aria-label',t.name+(buy?' · доступно для внедрения':t===start?' · ближайшая цель':''))
    el.classList.toggle('done',owned)
    el.classList.toggle('requires',!unlocked)
    el.style.setProperty('--amount',pct+'%')
-   el.querySelector('small').textContent=owned?'✓':s.world.ending?'—':buy?'Внедрить':pct===100&&unlocked?cash(t.price):pct+'%'
+   el.querySelector('small').textContent=owned?'✓':s.world.ending?'—':buy?'Внедрить':t===start&&pct<100?'Цель · '+pct+'%':pct===100&&unlocked?cash(t.price):pct+'%'
   }
  }
  if($('techDetail')){
@@ -162,7 +183,7 @@ function projectTree(target=null,position=null,focus=null){
  show('Глобальные проекты',`<section id="techTree">
   <div class="projectHead"><b>Трансформация мира · ${total}%</b><span id="techCash"></span></div>
   <div class="worldBar"><i style="width:${total}%"></i></div>
-  <button id="destiny">${complete?'Итог':ending?'Прогноз':'Цель'} · ${ending?destinies[ending][0]:'изменить мир на 100%'} ›</button>
+  <div id="treeLinks"><button id="destiny">${complete?'Итог':ending?'Прогноз':'Цель'} · ${ending?destinies[ending][0]:'100%'} ›</button><button id="jumpTech"></button></div>
   <div class="treeLegend">${traits.map(([name,col],i)=>'<b style="color:'+col+'">'+(i===1?'Взаимод.':name)+'</b>').join('')}</div>
   <div id="treeScroll"><div id="techMap">
   <canvas id="starCloud" aria-hidden="true"></canvas><svg id="orbits" aria-hidden="true" fill="none"></svg>
@@ -205,8 +226,20 @@ function projectTree(target=null,position=null,focus=null){
  $('clearTech').onclick=()=>select(null)
  for(const t of innovations)$('tech'+t.id).onclick=()=>selectedTech===t?$('openTech').click():select(t.id)
  map.onclick=e=>{if(e.target===map)select(null)}
+ let lastJump=null
+ function jump(){
+  const choices=projectChoices(s)
+  const t=choices.length?choices[(choices.findIndex(t=>t.id===lastJump)+1)%choices.length]:startingProject(s)
+  if(!t)return
+  lastJump=t.id
+  if(selectedTech)select(null)
+  $('tech'+t.id).scrollIntoView({block:'center',inline:'center'})
+  $('tech'+t.id).querySelector('span').animate([{filter:'brightness(2.4)'},{filter:'none'}],650)
+ }
+ $('jumpTech').onclick=jump
  updateProjects(total)
  select(focus)
+ if(position==null&&focus==null)jump()
  if(position&&focus==null)scroll.scrollTo(...position)
  const resizeMap=new ResizeObserver(()=>{
   if(!map.isConnected||!dialog.open){resizeMap.disconnect();return}

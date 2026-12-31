@@ -80,40 +80,26 @@ function computerArt(){
  </svg>`
 }
 
-// Laboratory racks share the existing equipment levels and prices.
-const labParts={gpu:'Ускорители',cpu:'Серверы',ram:'Память'}
-function labArt(selected){
- const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
- function rack(id,i){
-  const color=parts[id].color,units=s[id]+1,max=parts[id].cost.length+1
-  const module=(slot)=>{
-   const y=154-(slot+1)*17
-   if(slot>=units)return `<g transform="translate(6 ${y})"><rect width="80" height="15" fill="#081225"/><path stroke="#223555" stroke-dasharray="2 2" d="M4 5h71M4 9h71"/></g>`
-   const detail=id==='gpu'?repeat(3,k=>`<g transform="translate(${14+k*20} 7.5)"><circle r="6" fill="#040a17" stroke="${color}" stroke-width=".75"/><g class="turbine">${repeat(6,j=>`<path d="M0 0Q0-5 4-3L0 0" fill="${color}" transform="rotate(${j*60})"/>`)}</g></g>`):
-    id==='cpu'?repeat(5,k=>`<rect x="${4+k*12}" y="3" width="10" height="9" rx="1.4" fill="#0a1125" stroke="#637089"/><rect x="${6+k*12}" y="5" width="6" height="2" fill="${color}"/>`):
-    repeat(10,k=>`<path stroke="${color}" stroke-width="3" d="M${5+k*6} 3v9"/>`)
-   return `<g transform="translate(6 ${y})"><rect width="80" height="15" rx="2" fill="url(#steel)"/>${detail}<path stroke="#121f35" stroke-width="2" d="M65 3v9"/><circle class="led" style="animation-delay:-${slot*.31+i}s" cx="72" cy="5" r="2" fill="${color}"/><path stroke="#55ffd4" d="M70 10h4"/></g>`
-  }
-  return `<g transform="translate(${21+i*119},32)">
-   <path d="M0 0l14-10h92L92 0Z" fill="#516581"/><path d="M92 0l14-10v159l-14 11Z" fill="#172945" stroke="#355070"/>
-   <rect width="92" height="160" rx="4" fill="url(#frame)" stroke="${selected===id?color:'#385478'}" stroke-width="1.5"/>
-   <rect x="6" y="5" width="80" height="19" rx="3" fill="#071123"/>
-   <text x="46" y="18" fill="${color}" font-size="11">${['GPU','CPU','RAM'][i]} · 0${units}</text>
-   <path d="M4 27h84M4 155h84" stroke="${color}" stroke-width="2"/>
-   ${repeat(max,module)}
-   <path d="M4 162h83l15 19H-11Z" fill="${color}" opacity=".12"/>
-   <path d="M6 163h78" stroke="${color}" stroke-width="3" filter="url(#rackGlow)"/>
-  </g>`
- }
- return `<svg class="computer" viewBox="0 0 386 222" aria-hidden="true">
- <defs>
- <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#788ca2"/><stop offset=".35" stop-color="#33455f"/><stop offset="1" stop-color="#23334d"/></linearGradient>
- <linearGradient id="frame" x2="1" y2=".6"><stop stop-color="#425570"/><stop offset=".42" stop-color="#0f213b"/><stop offset="1" stop-color="#25324d"/></linearGradient>
- <radialGradient id="room"><stop stop-color="#223960"/><stop offset="1" stop-color="#060d20"/></radialGradient>
- <filter id="rackGlow"><feGaussianBlur stdDeviation="3"/></filter>
- </defs>
- <rect width="386" height="222" fill="url(#room)" rx="12"/>
- <g stroke="#2e4866" fill="none">${repeat(13,i=>`<path d="M${i*32} 0v176l${(i-6)*12} 46"/>`)}<path d="M0 176h386M0 196h386M0 213h386"/></g>
- <path d="M8 12H378M8 15H378" stroke="#7493ba"/><path class="rackData" stroke="#adfaff" stroke-width="2" stroke-dasharray="16 31" d="M12 12H374"/>
- ${Object.keys(parts).map(rack).join('')}</svg>`
+// The rack slots are real buttons so touch targets follow the equipment artwork.
+function rackArt(r,u){
+ const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
+ const unit=(level,slot)=>`<svg viewBox="0 0 86 32" aria-hidden="true">
+  <rect x="2" y="2" width="82" height="28" rx="3" fill="#071326" stroke="#69809f"/>
+  <path d="M6 5h74M6 27h74" stroke="#293c59"/>
+  ${repeat(2,k=>`<g transform="translate(${15+k*21} 16)">
+  <circle r="9" fill="#142238" stroke="currentColor"/>
+  <g class="turbine" style="animation-duration:${3/level}s">${repeat(6,j=>`<path d="M0 0Q-3-6 3-7L0 0" fill="currentColor" transform="rotate(${j*60})"/>`)}</g>
+  </g>`)}
+  ${repeat(3,j=>`<rect x="${50+j*6}" y="10" width="4" height="12" rx="1" fill="${j<level?'currentColor':'#2a3c51'}"/>`)}
+  <circle cx="75" cy="12" r="2.2" fill="currentColor" class="led" style="animation-delay:-${slot*.4}s"/>
+  <circle cx="75" cy="20" r="1.6" fill="#73ffc6"/></svg>`
+ return '<div id="racks">'+repeat(rackLimit,i=>{
+  const row=s.racks[i]
+  if(!row)return `<button class="newRack" data-r="${i}" data-u="0" aria-pressed="${r===i}" ${i>s.racks.length?'disabled':''}><b>${i===s.racks.length?'＋':'◇'}</b>Стойка ${i+1}</button>`
+  return `<section class="rack"><strong>СТОЙКА 0${i+1}</strong>${repeat(unitLimit,j=>{
+   const slot=unitLimit-1-j,level=row[slot]
+   if(slot>row.length)return '<div class="blankUnit"></div>'
+   return `<button data-r="${i}" data-u="${slot}" aria-pressed="${r===i&&u===slot}" aria-label="Стойка ${i+1}, ${level?'юнит '+(slot+1)+', уровень '+level:'добавить юнит'}" style="color:${['','#6de5ff','#72ffb6','#ffcc70'][level]||'#a9d8ff'}">${level?unit(level,slot):'＋ Юнит'}</button>`
+  })}</section>`
+ })+'</div>'
 }

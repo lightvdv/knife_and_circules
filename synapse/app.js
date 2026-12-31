@@ -19,7 +19,7 @@ if(lab&&!s.projects[0].purchases){
  const p=s.projects[0]
  p.purchases=[4,5,6,7].filter(i=>p.levels[i]>1||p.edges.some(e=>e.includes(String(i))))
 }
-if(lab)migrateNetworks(s)
+if(lab){migrateNetworks(s);migrateHardware(s)}
 else{
  if(s.projects.length>cases.length){
   try{localStorage.setItem(key+'.beforeSix',JSON.stringify(s))}catch{}
@@ -180,7 +180,7 @@ function edit(edges,remember=true){
  refresh();save()
  const gain=simulation.income-old
  say(!edges.length?'Связи сброшены':!flow.running?(lab?'Связь создана':'Продолжите цепочку до «'+names(3)+'»'):delta(gain)+' · '+flow.accuracy+'%',gain<0)
- if(lab&&flow.running&&simulation.efficiency<1)say(delta(gain)+' · Перегрузка · скорость '+Math.round(simulation.efficiency*100)+'%',true)
+ if(lab&&flow.running&&simulation.efficiency<1)say(delta(gain)+' · Перегрузка · скорость '+Math.round(simulation.efficiency*(100+simulation.bonus))+'%',true)
  if(playing)tone(gain<0?52:74,ac.currentTime,.32,.05)
 }
 function connect(a,b){

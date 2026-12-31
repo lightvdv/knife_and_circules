@@ -71,7 +71,7 @@ vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.
 function testLab(){
  const state=fresh()
  assert.equal(state.stage,2)
- assert.equal(unlocked(state),6)
+ assert.equal(unlocked(state),1)
  for(const [i,c] of cases.entries()){
   const p=state.projects[i]
   assert.ok(sameWires([...c.auto].reverse(),c.auto))
@@ -385,7 +385,7 @@ function testTraining(){
  const full=simulate(state)
  assert.equal(full.count,6)
  assert.equal(full.load,220)
- const upgraded=simulate({...state,gpu:6,cpu:3})
+ const upgraded=simulate({...state,racks:[[1,1,1,1],[1,1,1,1]]})
  assert.equal(upgraded.efficiency,1)
  assert.ok(upgraded.income>full.income)
  const rates=trainingRates(full.flows)
@@ -477,3 +477,43 @@ function testProjects(){
  }
 }
 vm.runInNewContext(['projects.js','world.js','surgery.js','lab.js','model.js'].map(read).join('\n')+'\n('+testProjects+')()',{assert,console,location:{search:'?lab=1'},URLSearchParams})
+function testRacks(){
+ const state=fresh()
+ assert.deepEqual(equipment(state),{capacity:100,bonus:0})
+ assert.equal(startingProject(state).id,6)
+ state.xp[1]=25
+ assert.equal(projectChoices(state).length,0)
+ state.cash=350
+ assert.equal(projectChoices(state)[0].id,6)
+ for(const [i,c] of cases.entries()){
+  state.world.successes=c.need
+  assert.equal(unlocked(state),i+1)
+  setLabEdges(state,surgery.auto);setLabEdges(state,[])
+  assert.equal(unlocked(state),i+1)
+ }
+ assert.ok(!installHardware(state,1,0))
+ assert.ok(!installHardware(state,0,2))
+ assert.ok(installHardware(state,0,1))
+ assert.equal(state.cash,0)
+ assert.equal(simulate(state).capacity,115)
+ state.cash=100000
+ assert.ok(installHardware(state,1,0))
+ assert.ok(installHardware(state,2,0))
+ assert.ok(!installHardware(state,3,0))
+ const cap=simulate(state).capacity
+ for(let n=0;n<2;n++)assert.ok(installHardware(state,1,0))
+ assert.equal(simulate(state).capacity,cap)
+ assert.deepEqual(state.racks,[[1,1],[3],[1]])
+ assert.ok(!installHardware(state,1,0))
+ assert.equal(equipment(state).bonus,22)
+ for(let gpu=0;gpu<7;gpu++)for(let cpu=0;cpu<6;cpu++)for(let ram=0;ram<5;ram++){
+  const old={...fresh(),gpu,cpu,ram,index:4}
+  delete old.racks
+  migrateHardware(old)
+  assert.ok(old.racks.length<=3&&old.racks.flat().every(l=>l>=1&&l<=3))
+  assert.ok(equipment(old).capacity>=100+gpu*15+cpu*10+ram*5)
+  assert.ok(equipment(old).bonus>=gpu*12+cpu*8+ram*6)
+  assert.equal(unlocked(old),5)
+ }
+}
+vm.runInNewContext(['projects.js','world.js','surgery.js','lab.js','model.js'].map(read).join('\n')+'\n('+testRacks+')()',{assert,console,location:{search:'?lab=1'},URLSearchParams})

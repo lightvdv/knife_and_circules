@@ -46,6 +46,7 @@ const otherProjects=[
 })
 const research=[surgery,warehouse,...otherProjects]
 surgery.power=40;warehouse.power=30
+research.forEach((task,i)=>task.need=[0,12,55,135,265,450][i])
 // The source feeds the first operation when a branch is drawn by hand.
 function labWire(task,edges,a,b){return networkWire(edges,a,b)}
 function setLabEdges(state,edges){
