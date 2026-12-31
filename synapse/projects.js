@@ -144,7 +144,19 @@ function updateProjects(total){
   $('techBudget').textContent='Стоимость '+cash(t.price)+' · Баланс '+cash(s.cash)
  }
 }
-function projectTree(target=null,position=0,focus=null){
+// Points in the same 360 x 1280 sky. Translation joins the two constellations.
+// Keep positions fixed as projects fill, so a purchase never moves the next target.
+const skyPoints=[
+ [56,46],[183,124],[63,192],[58,374],[181,391],[181,499],
+ [54,665],[81,563],[298,551],[292,167],[155,270],[242,323],
+ [197,742],[164,857],[180,979],[58,1024],[84,774],[55,906],
+ [55,1154],[176,1204],[275,1102],[301,953],[279,694],[306,829]
+]
+function projectPosition(id){
+ const [x,y]=skyPoints[id]
+ return '--sx:'+x/3.6+'%;--latitude:'+(x-50)/260+';--sy:'+y/12.8+'%'
+}
+function projectTree(target=null,position=null,focus=null){
  if(target!=null)return techDetail(innovations[target],position)
  const {total,ending,complete}=transformation(s)
  show('Глобальные проекты',`<section id="techTree">
@@ -154,7 +166,7 @@ function projectTree(target=null,position=0,focus=null){
   <div class="treeLegend">${traits.map(([name,col],i)=>'<b style="color:'+col+'">'+(i===1?'Взаимод.':name)+'</b>').join('')}</div>
   <div id="treeScroll"><div id="techMap">
   <canvas id="starCloud" aria-hidden="true"></canvas><svg id="orbits" aria-hidden="true" fill="none"></svg>
-  ${innovations.map(t=>`<button id="tech${t.id}" aria-label="${t.name}" style="--tone:${traits[t.k][1]};--branch:${t.k+1};--level:${t.row+1};--arc:${[0,1,-.6,.35,-1,.15][t.row]};--delay:-${t.id*.63}s">
+  ${innovations.map(t=>`<button id="tech${t.id}" aria-label="${t.name}" style="--tone:${traits[t.k][1]};${projectPosition(t.id)};--delay:-${t.id*.63}s">
    <i><span>${projectSymbols[t.id]}</span></i><b>${s.world.pin===t.id?'✦ ':''}${projectNames[t.id]}</b><small></small></button>`).join('')}
   </div></div>
   <div id="techFocus" hidden><button id="clearTech" aria-label="Снять выделение">‹</button><button id="openTech"></button></div>
@@ -179,24 +191,27 @@ function projectTree(target=null,position=0,focus=null){
    panel.style.setProperty('--tone',traits[t.k][1])
    const ids=[id,...t.parents]
    const boxes=ids.map(i=>$('tech'+i).getBoundingClientRect())
-   const top=Math.min(...boxes.map(b=>b.top)),bottom=Math.max(...boxes.map(b=>b.bottom))
    const view=scroll.getBoundingClientRect()
-   if(bottom-top>view.height)$('tech'+id).scrollIntoView({block:'nearest'})
-   else if(top<view.top)scroll.scrollTop+=top-view.top-4
-   else if(bottom>view.bottom)scroll.scrollTop+=bottom-view.bottom+4
+   for(const [start,end,axis] of [['top','bottom','scrollTop'],['left','right','scrollLeft']]){
+    let low=Math.min(...boxes.map(b=>b[start])),high=Math.max(...boxes.map(b=>b[end]))
+    if(high-low>view[end]-view[start]){low=boxes[0][start];high=boxes[0][end]}
+    if(low<view[start])scroll[axis]+=low-view[start]-4
+    else if(high>view[end])scroll[axis]+=high-view[end]+4
+   }
   }
   drawConstellation(map,selectedTech)
  }
- $('openTech').onclick=()=>techDetail(selectedTech,scroll.scrollTop)
+ $('openTech').onclick=()=>techDetail(selectedTech,[scroll.scrollLeft,scroll.scrollTop])
  $('clearTech').onclick=()=>select(null)
  for(const t of innovations)$('tech'+t.id).onclick=()=>selectedTech===t?$('openTech').click():select(t.id)
  map.onclick=e=>{if(e.target===map)select(null)}
  updateProjects(total)
  select(focus)
- if(focus==null)scroll.scrollTop=position
+ if(position&&focus==null)scroll.scrollTo(...position)
  const resizeMap=new ResizeObserver(()=>{
   if(!map.isConnected||!dialog.open){resizeMap.disconnect();return}
   drawConstellation(map,selectedTech)
+  if(selectedTech)$('tech'+selectedTech.id).scrollIntoView({block:'nearest',inline:'nearest'})
  })
  resizeMap.observe(map)
 }
@@ -224,52 +239,23 @@ function drawConstellation(map,selectedTech){
  })
  const pt=(x,y)=>wide?y+' '+x:x+' '+y
  const paths=[]
- // Each junction gets its own track, including the three routes from Translation.
- const tracks={3:-1,9:1,4:1,10:-1,15:-1,21:1,16:-1,22:1}
+ // Arc offsets are in sky coordinates, independent of rotation and screen size.
+ const arcs={'8-9':94,'2-3':34,'7-8':38,'8-16':18,'15-16':wide?106:70,
+  '21-22':wide?-71:-92,'14-15':-23,'20-15':-45,'19-20':19,'7-3':-22}
  for(const t of innovations){
   for(const id of t.parents){
    const parent=innovations[id],cross=parent.k!==t.k,lit=selectedTech===t
    const [x,y]=nodes[id],[u,v]=nodes[t.id]
-   const side=Math.sign(u-x),track=tracks[t.id]
-   let d='M'+pt(x,y)
-   if(!cross){
-    const dir=t.k%2?1:-1
-    const bend=wide?10:(t.row===1||t.row===5? -dir:dir)*Math.min(32,width*.079)
-    d+=' C'+pt(x+bend,y+(v-y)*.35)+' '+pt(u+bend,y+(v-y)*.65)+' '+pt(u,v)
-   }else if(wide){
-    if(t.row-parent.row===1){
-     // Neighbouring branches cross once in the open space between four nodes.
-     const middle=(y+v)/2
-     d+=' C'+pt(x,middle+20)+' '+pt(u,middle-20)+' '+pt(u,v)
-    }else{
-     const gap=width/12
-     const exit=y+gap+track*8,entry=v-gap-track*8
-     const boundary=(parent.k+(side>0?1:0))*height/4
-     const offset=({3:-1.5,9:-.5,4:.5,10:1.5,16:-.5,22:.5})[t.id]
-     const lane=boundary+(selectedTech?3:7)+offset*7
-     const turn=side*14
-     d+=' C'+pt(x,exit)+' '+pt(x+turn,exit)+' '+pt(lane-turn,exit)
-     d+=' Q'+pt(lane,exit)+' '+pt(lane,exit+14)
-     d+=' L'+pt(lane,entry-14)+' Q'+pt(lane,entry)+' '+pt(lane+turn,entry)
-     d+=' C'+pt(u,entry)+' '+pt(u,entry)+' '+pt(u,v)
-    }
-   }else{
-    const step=width/4
-    const lane=(parent.k+(side>0?1:0))*step+track*Math.min(7,step*.065)
-    const join=v-(t.id===22?46:38)
-    const shift=side*track*16
-    d+=' C'+pt(lane,y+shift)+' '+pt(lane,y+18)+' '+pt(lane,y+36)
-    if(Math.abs(parent.k-t.k)===1){
-     d+=' L'+pt(lane,join-12)+' C'+pt(lane,v-15)+' '+pt(u-side*38,v-22)+' '+pt(u,v)
-    }else{
-     d+=' L'+pt(lane,join-14)+' Q'+pt(lane,join)+' '+pt(lane+side*14,join)
-     d+=' C'+pt(u-side*20,join)+' '+pt(u-side*30,v)+' '+pt(u,v)
-    }
-   }
+   const [a,b]=skyPoints[id],[c,e]=skyPoints[t.id]
+   const length=Math.hypot(c-a,e-b)
+   const bend=arcs[id+'-'+t.id]??(id%2?18:-18)
+   const mx=(x+u)/2-(e-b)*bend/length*(wide?height:width)/360
+   const my=(y+v)/2+(c-a)*bend/length*(wide?width:height)/1280
+   const d='M'+pt(x,y)+' Q'+pt(mx,my)+' '+pt(u,v)
    const color=traits[parent.k][1],built=s.world.built.includes(id)
    const alpha=lit ? 1 : selectedTech ? .16 : built ? .95 : cross ? .72 : .6
    const route='<path d="'+d+'"'
-   // Dark underlay separates crossings. Always paint selected links last.
+   // Dark underlay separates links from the star field. Always paint selected links last.
    const line='<g data-edge="'+id+'-'+t.id+'" stroke="'+color+'">'+route+' stroke="#060a1c" stroke-width="4.8" opacity="'+(selectedTech&&!lit ? .3 : .85)+'"/><g opacity="'+alpha+'">'+route+' stroke-width="'+(lit?7:4)+'" opacity=".12"/>'+route+' stroke-width="'+(lit?2.3:1.45)+'"/>'+(lit||built?route+' pathLength="100" class="orbitPulse" stroke="white" stroke-width="2.6" stroke-dasharray="3 97"/>':'')+'</g></g>'
    paths.push({line,lit})
   }
@@ -311,8 +297,8 @@ function techDetail(t,position){
   save();refresh();chime()
   if(w.ending)return worldFinale()
   projectTree(null,position)
-  $('tech'+t.id).scrollIntoView({block:'nearest'})
-  $('tech'+t.id).animate([{filter:'brightness(3)',transform:'scale(1.12)'},{filter:'none',transform:'none'}],850)
+  $('tech'+t.id).scrollIntoView({block:'nearest',inline:'nearest'})
+  $('tech'+t.id).animate([{filter:'brightness(3)'},{filter:'none'}],850)
  }
  updateProjects(transformation(s).total)
 }

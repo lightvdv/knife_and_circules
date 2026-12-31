@@ -396,16 +396,16 @@ dialog:has(#techTree) #close{position:absolute;right:10px;top:9px}
 .worldBar{height:6px;margin:7px 0;background:#26314d;border-radius:10px;overflow:hidden;flex:none}
 .worldBar i{display:block;height:100%;background:linear-gradient(90deg,#6fffcd,#79afff)}
 #contents #destiny,#contents #earthProjects{font-size:13px;min-height:34px;text-align:center;margin:1px 0 6px;padding:4px;color:#95ffe1;background:#173647}
-#treeScroll{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:none;position:relative;border-radius:14px;background:#050921;isolation:isolate}
+#treeScroll{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:none;position:relative;border-radius:14px;background:#050921;isolation:isolate}
 .treeLegend{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:clamp(10px,2.6vw,12px);padding:7px 0 10px}
-#techMap{--wide:0;position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(114px,1fr));height:max(100%,684px);padding:6px 0}
+#techMap{--wide:0;position:relative;height:1280px}
 #techMap>svg,#starCloud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #starCloud{opacity:.85}
 #techMap:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 4% 20%,#b138fc29,transparent 45%),radial-gradient(ellipse at 95% 75%,#008dff26,transparent 44%)}
 #orbits{z-index:1;stroke-linecap:round}
 .orbitPulse{animation:lightTravel 2.4s linear infinite}
 @keyframes lightTravel{to{stroke-dashoffset:-100}}
-#contents #techMap button{--drift:clamp(5px,2vw,12px);grid-area:var(--level)/var(--branch);justify-self:center;align-self:center;position:relative;left:calc(var(--arc)*var(--drift));width:100%;height:91px;z-index:2;margin:0;padding:0;background:none;text-align:center;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;min-width:0;color:#f1f6ff;transition:opacity .2s}
+#contents #techMap button{position:absolute;left:var(--sx);top:var(--sy);transform:translate(-50%,-29px);width:80px;height:91px;z-index:2;margin:0;padding:0;background:none;text-align:center;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;min-width:0;color:#f1f6ff;transition:opacity .2s}
 #techMap i{position:relative;display:grid;place-items:center;flex:none;width:54px;height:54px;margin:2px auto 6px;border-radius:50%;background:conic-gradient(white 0%,var(--tone) min(2%,var(--amount)),var(--tone) var(--amount),#132040 var(--amount));box-shadow:0 0 15px color-mix(in srgb,var(--tone) 35%,transparent);font-style:normal}
 #techMap i:before,#techMap i:after{content:"";position:absolute;pointer-events:none;border-radius:50%}
 #techMap i:before{inset:-4px;border:1px solid color-mix(in srgb,var(--tone) 32%,transparent);border-block-color:transparent;animation:driftOrbit 23s linear infinite;animation-delay:var(--delay)}
@@ -428,8 +428,8 @@ dialog:has(#techTree) #close{position:absolute;right:10px;top:9px}
 #contents #openTech small{color:#d5e6fa}
 @media(min-width:620px) and (orientation:landscape){
  dialog:has(#techTree){width:min(960px,100vw)}
- #techMap{--wide:1;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(4,minmax(111px,1fr));height:max(444px,100%);padding:0}
- #contents #techMap button{grid-area:var(--branch)/var(--level);left:auto;top:calc(var(--arc)*7px)}
+ #techMap{--wide:1;width:1640px;height:max(100%,228px)}
+ #contents #techMap button{left:var(--sy);top:calc(36px + (100% - 100px)*var(--latitude))}
  #techMap b{font-size:12px}
  .treeLegend{display:none}
 }
@@ -476,20 +476,20 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
 @media(prefers-reduced-motion:reduce){.orbitPulse,#techMap i:before,#techMap i:after{animation:none}}
 
 @media(min-width:620px) and (orientation:landscape) and (max-height:540px){
+ #contents #techMap button{height:71px;transform:translate(-50%,-22px);top:calc(30px + (100% - 85px)*var(--latitude))}
+ #techMap i{width:40px;height:40px;margin:2px auto 5px}
+ #techMap i span{width:34px;height:34px}
+ #techMap i:after{left:18px;transform-origin:2px 23px}
+ #techMap b{font-size:10px}
+ #contents #techMap small{font-size:9px}
  #techTree:has(.focused) :is(.projectHead,.worldBar,#destiny){display:none}
  #techTree #techFocus{order:-1;margin:0 48px 6px 0}
- #techMap.focused{height:max(100%,332px);grid-template-rows:repeat(4,minmax(83px,1fr))}
- #contents #techMap.focused button{height:77px;top:0}
- #techMap.focused i{width:43px;height:43px;margin:5px auto}
- #techMap.focused i span{width:36px;height:36px}
- #techMap.focused i:after{display:none}
- #contents #techMap.focused small{display:none}
 }
 </style>
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.22.1</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.23.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><section id="goal"><b id="goalTitle"></b><small id="goalDetail"></small><progress id="goalBar"></progress><button id="finish" hidden></button></section><div id="cards"></div>
@@ -1312,7 +1312,19 @@ function updateProjects(total){
   $('techBudget').textContent='Стоимость '+cash(t.price)+' · Баланс '+cash(s.cash)
  }
 }
-function projectTree(target=null,position=0,focus=null){
+// Points in the same 360 x 1280 sky. Translation joins the two constellations.
+// Keep positions fixed as projects fill, so a purchase never moves the next target.
+const skyPoints=[
+ [56,46],[183,124],[63,192],[58,374],[181,391],[181,499],
+ [54,665],[81,563],[298,551],[292,167],[155,270],[242,323],
+ [197,742],[164,857],[180,979],[58,1024],[84,774],[55,906],
+ [55,1154],[176,1204],[275,1102],[301,953],[279,694],[306,829]
+]
+function projectPosition(id){
+ const [x,y]=skyPoints[id]
+ return '--sx:'+x/3.6+'%;--latitude:'+(x-50)/260+';--sy:'+y/12.8+'%'
+}
+function projectTree(target=null,position=null,focus=null){
  if(target!=null)return techDetail(innovations[target],position)
  const {total,ending,complete}=transformation(s)
  show('Глобальные проекты',`<section id="techTree">
@@ -1322,7 +1334,7 @@ function projectTree(target=null,position=0,focus=null){
   <div class="treeLegend">${traits.map(([name,col],i)=>'<b style="color:'+col+'">'+(i===1?'Взаимод.':name)+'</b>').join('')}</div>
   <div id="treeScroll"><div id="techMap">
   <canvas id="starCloud" aria-hidden="true"></canvas><svg id="orbits" aria-hidden="true" fill="none"></svg>
-  ${innovations.map(t=>`<button id="tech${t.id}" aria-label="${t.name}" style="--tone:${traits[t.k][1]};--branch:${t.k+1};--level:${t.row+1};--arc:${[0,1,-.6,.35,-1,.15][t.row]};--delay:-${t.id*.63}s">
+  ${innovations.map(t=>`<button id="tech${t.id}" aria-label="${t.name}" style="--tone:${traits[t.k][1]};${projectPosition(t.id)};--delay:-${t.id*.63}s">
    <i><span>${projectSymbols[t.id]}</span></i><b>${s.world.pin===t.id?'✦ ':''}${projectNames[t.id]}</b><small></small></button>`).join('')}
   </div></div>
   <div id="techFocus" hidden><button id="clearTech" aria-label="Снять выделение">‹</button><button id="openTech"></button></div>
@@ -1347,24 +1359,27 @@ function projectTree(target=null,position=0,focus=null){
    panel.style.setProperty('--tone',traits[t.k][1])
    const ids=[id,...t.parents]
    const boxes=ids.map(i=>$('tech'+i).getBoundingClientRect())
-   const top=Math.min(...boxes.map(b=>b.top)),bottom=Math.max(...boxes.map(b=>b.bottom))
    const view=scroll.getBoundingClientRect()
-   if(bottom-top>view.height)$('tech'+id).scrollIntoView({block:'nearest'})
-   else if(top<view.top)scroll.scrollTop+=top-view.top-4
-   else if(bottom>view.bottom)scroll.scrollTop+=bottom-view.bottom+4
+   for(const [start,end,axis] of [['top','bottom','scrollTop'],['left','right','scrollLeft']]){
+    let low=Math.min(...boxes.map(b=>b[start])),high=Math.max(...boxes.map(b=>b[end]))
+    if(high-low>view[end]-view[start]){low=boxes[0][start];high=boxes[0][end]}
+    if(low<view[start])scroll[axis]+=low-view[start]-4
+    else if(high>view[end])scroll[axis]+=high-view[end]+4
+   }
   }
   drawConstellation(map,selectedTech)
  }
- $('openTech').onclick=()=>techDetail(selectedTech,scroll.scrollTop)
+ $('openTech').onclick=()=>techDetail(selectedTech,[scroll.scrollLeft,scroll.scrollTop])
  $('clearTech').onclick=()=>select(null)
  for(const t of innovations)$('tech'+t.id).onclick=()=>selectedTech===t?$('openTech').click():select(t.id)
  map.onclick=e=>{if(e.target===map)select(null)}
  updateProjects(total)
  select(focus)
- if(focus==null)scroll.scrollTop=position
+ if(position&&focus==null)scroll.scrollTo(...position)
  const resizeMap=new ResizeObserver(()=>{
   if(!map.isConnected||!dialog.open){resizeMap.disconnect();return}
   drawConstellation(map,selectedTech)
+  if(selectedTech)$('tech'+selectedTech.id).scrollIntoView({block:'nearest',inline:'nearest'})
  })
  resizeMap.observe(map)
 }
@@ -1392,52 +1407,23 @@ function drawConstellation(map,selectedTech){
  })
  const pt=(x,y)=>wide?y+' '+x:x+' '+y
  const paths=[]
- // Each junction gets its own track, including the three routes from Translation.
- const tracks={3:-1,9:1,4:1,10:-1,15:-1,21:1,16:-1,22:1}
+ // Arc offsets are in sky coordinates, independent of rotation and screen size.
+ const arcs={'8-9':94,'2-3':34,'7-8':38,'8-16':18,'15-16':wide?106:70,
+  '21-22':wide?-71:-92,'14-15':-23,'20-15':-45,'19-20':19,'7-3':-22}
  for(const t of innovations){
   for(const id of t.parents){
    const parent=innovations[id],cross=parent.k!==t.k,lit=selectedTech===t
    const [x,y]=nodes[id],[u,v]=nodes[t.id]
-   const side=Math.sign(u-x),track=tracks[t.id]
-   let d='M'+pt(x,y)
-   if(!cross){
-    const dir=t.k%2?1:-1
-    const bend=wide?10:(t.row===1||t.row===5? -dir:dir)*Math.min(32,width*.079)
-    d+=' C'+pt(x+bend,y+(v-y)*.35)+' '+pt(u+bend,y+(v-y)*.65)+' '+pt(u,v)
-   }else if(wide){
-    if(t.row-parent.row===1){
-     // Neighbouring branches cross once in the open space between four nodes.
-     const middle=(y+v)/2
-     d+=' C'+pt(x,middle+20)+' '+pt(u,middle-20)+' '+pt(u,v)
-    }else{
-     const gap=width/12
-     const exit=y+gap+track*8,entry=v-gap-track*8
-     const boundary=(parent.k+(side>0?1:0))*height/4
-     const offset=({3:-1.5,9:-.5,4:.5,10:1.5,16:-.5,22:.5})[t.id]
-     const lane=boundary+(selectedTech?3:7)+offset*7
-     const turn=side*14
-     d+=' C'+pt(x,exit)+' '+pt(x+turn,exit)+' '+pt(lane-turn,exit)
-     d+=' Q'+pt(lane,exit)+' '+pt(lane,exit+14)
-     d+=' L'+pt(lane,entry-14)+' Q'+pt(lane,entry)+' '+pt(lane+turn,entry)
-     d+=' C'+pt(u,entry)+' '+pt(u,entry)+' '+pt(u,v)
-    }
-   }else{
-    const step=width/4
-    const lane=(parent.k+(side>0?1:0))*step+track*Math.min(7,step*.065)
-    const join=v-(t.id===22?46:38)
-    const shift=side*track*16
-    d+=' C'+pt(lane,y+shift)+' '+pt(lane,y+18)+' '+pt(lane,y+36)
-    if(Math.abs(parent.k-t.k)===1){
-     d+=' L'+pt(lane,join-12)+' C'+pt(lane,v-15)+' '+pt(u-side*38,v-22)+' '+pt(u,v)
-    }else{
-     d+=' L'+pt(lane,join-14)+' Q'+pt(lane,join)+' '+pt(lane+side*14,join)
-     d+=' C'+pt(u-side*20,join)+' '+pt(u-side*30,v)+' '+pt(u,v)
-    }
-   }
+   const [a,b]=skyPoints[id],[c,e]=skyPoints[t.id]
+   const length=Math.hypot(c-a,e-b)
+   const bend=arcs[id+'-'+t.id]??(id%2?18:-18)
+   const mx=(x+u)/2-(e-b)*bend/length*(wide?height:width)/360
+   const my=(y+v)/2+(c-a)*bend/length*(wide?width:height)/1280
+   const d='M'+pt(x,y)+' Q'+pt(mx,my)+' '+pt(u,v)
    const color=traits[parent.k][1],built=s.world.built.includes(id)
    const alpha=lit ? 1 : selectedTech ? .16 : built ? .95 : cross ? .72 : .6
    const route='<path d="'+d+'"'
-   // Dark underlay separates crossings. Always paint selected links last.
+   // Dark underlay separates links from the star field. Always paint selected links last.
    const line='<g data-edge="'+id+'-'+t.id+'" stroke="'+color+'">'+route+' stroke="#060a1c" stroke-width="4.8" opacity="'+(selectedTech&&!lit ? .3 : .85)+'"/><g opacity="'+alpha+'">'+route+' stroke-width="'+(lit?7:4)+'" opacity=".12"/>'+route+' stroke-width="'+(lit?2.3:1.45)+'"/>'+(lit||built?route+' pathLength="100" class="orbitPulse" stroke="white" stroke-width="2.6" stroke-dasharray="3 97"/>':'')+'</g></g>'
    paths.push({line,lit})
   }
@@ -1479,8 +1465,8 @@ function techDetail(t,position){
   save();refresh();chime()
   if(w.ending)return worldFinale()
   projectTree(null,position)
-  $('tech'+t.id).scrollIntoView({block:'nearest'})
-  $('tech'+t.id).animate([{filter:'brightness(3)',transform:'scale(1.12)'},{filter:'none',transform:'none'}],850)
+  $('tech'+t.id).scrollIntoView({block:'nearest',inline:'nearest'})
+  $('tech'+t.id).animate([{filter:'brightness(3)'},{filter:'none'}],850)
  }
  updateProjects(transformation(s).total)
 }
