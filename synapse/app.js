@@ -1,8 +1,13 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key=lab?'synapse.lab.1':'synapse.v0.10.0'
+const key=devLab?'synapse.lab.1':lab?campaignKey:pcKey
 try{
- s=JSON.parse(localStorage.getItem(key))||s
+ const saved=JSON.parse(localStorage.getItem(key))
+ if(departure&&saved?.trip!==departure.id){
+  s.cash=departure.cash
+  s.trip=departure.id
+  s.arriving=true
+ }else if(saved)s=saved
  if(lab)s.news=s.news.filter(id=>s.xp[id]>=skillGoal)
  const sound=localStorage.getItem('synapse.sound')
  if(sound!==null)s.sound=sound==='true'
@@ -270,10 +275,19 @@ function show(title,body){
  dialog.scrollTop=0
 }
 function enterLab(){
- save()
+ if(lab||!stageProgress(s).complete)return
+ if(!s.departure){
+  s.departure={cash:s.cash,id:Date.now()}
+  try{localStorage.setItem(pcKey,JSON.stringify(s))}
+  catch{
+   delete s.departure
+   dialog.close();drawer(false)
+   return say('Не удалось сохранить баланс. Проверьте хранилище браузера.',true)
+  }
+ }
  const url=new URL(location.href)
- url.searchParams.set('lab','1')
- location.assign(url)
+ url.searchParams.delete('pc')
+ location.replace(url)
 }
 function menu(){
  const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
@@ -284,7 +298,7 @@ function menu(){
  $('dev').onclick=()=>{
   save()
   const url=new URL(location.href)
-  if(lab)url.searchParams.delete('lab')
+  if(lab){url.searchParams.delete('lab');url.searchParams.set('pc','1')}
   else url.searchParams.set('lab','1')
   location.replace(url)
  }
@@ -297,12 +311,12 @@ function menu(){
  $('replay').onclick=playFilm
 }
 function confirmRestart(){
- show('Начать заново?','<p>Только этот уровень. Все сети, улучшения и деньги этой партии будут потеряны.</p>'+
+ show('Начать заново?',(s.departure?'<p>Вы начнёте новую партию на ПК и потеряете доступ к лаборатории этой партии.</p>':'<p>Только этот уровень. Все сети, улучшения и деньги этой партии будут потеряны.</p>')+
   '<button id="cancelRestart">Отмена</button><button id="confirmRestart">Начать заново</button>')
  $('cancelRestart').onclick=menu
  $('cancelRestart').focus()
  $('confirmRestart').onclick=()=>{
-  s={...fresh(),sound:s.sound}
+  s={...fresh(),sound:s.sound,trip:departure?.id}
   historyLog.forEach(log=>log.length=0)
   cameraTimes.fill(0)
   scale=1;$('pace').textContent='×1'
@@ -370,6 +384,7 @@ function frame(now){
 initPanels()
 if(lab)initLab()
 openTask(s.index)
-if(!lab&&firstScreening())playFilm()
+if(departure&&s.arriving)playFilm(true)
+else if(!lab&&firstScreening())playFilm()
 new ResizeObserver(resize).observe($('board'))
 requestAnimationFrame(frame)

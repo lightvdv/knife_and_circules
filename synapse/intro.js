@@ -8,18 +8,19 @@ function soundActive(){return s.sound&&playing&&ac?.state==='running'}
 function syncSoundButton(){
  if(film)$('filmSound').textContent=soundActive()?'♫ Выкл. звук':'♫ Вкл. звук'
 }
-function playFilm(){
+function playFilm(arrival=false){
+ arrival=arrival===true
  if(film)return
  dialog.close()
  drawer(false);selected=drag=null;refresh()
  $('lines').pauseAnimations()
  const layer=document.createElement('section')
  layer.id='film'
- layer.setAttribute('aria-label','Первая мысль')
+ layer.setAttribute('aria-label',arrival?'Переезд в лабораторию':'Первая мысль')
  layer.innerHTML='<canvas aria-hidden="true"></canvas><button id="filmSound"></button><button id="skipFilm">Пропустить ›</button><div id="subtitle" aria-live="polite"></div><i></i>'
  document.body.append(layer)
  document.querySelector('main').inert=true
- film={layer,canvas:layer.firstChild,elapsed:0,previous:null}
+ film={arrival,layer,canvas:layer.firstChild,elapsed:0,previous:null}
  ac?.addEventListener("statechange",syncSoundButton)
  syncSoundButton()
  $('filmSound').onclick=()=>{
@@ -33,6 +34,7 @@ function playFilm(){
 }
 function endFilm(){
  if(!film)return
+ if(film.arrival){delete s.arriving;save()}
  film.layer.remove();film=null
  document.querySelector('main').inert=false
  try{localStorage.setItem(filmKey,'1')}catch{}
@@ -46,8 +48,9 @@ function filmFrame(now){
  film.previous=now
  const old=film.elapsed
  film.elapsed+=Math.min(.25,dt)
- if(old<14.1&&film.elapsed>=14.1&&soundActive())chime()
- if(film.elapsed>=19)return endFilm()
+ const cue=film.arrival?5.3:14.1
+ if(old<cue&&film.elapsed>=cue&&soundActive())chime()
+ if(film.elapsed>=(film.arrival?9:19))return endFilm()
  paintFilm(film.elapsed)
 }
 function paintFilm(sec){
@@ -93,7 +96,8 @@ function paintFilm(sec){
  }
  c.setTransform(d,0,0,d,0,0);c.lineCap='round';c.lineJoin='round'
  c.clearRect(0,0,w,h)
- const dissolve=ease(16.4,18.9)
+ const arrival=film.arrival
+ const dissolve=arrival?ease(7.75,9):ease(16.4,18.9)
  rect(0,0,w,h,'#030714')
  const bg=$('bg')
  c.globalAlpha=.83*ease(3.35,5)
@@ -138,9 +142,9 @@ function paintFilm(sec){
   rect(-144,-83,288,154,gradient(-80,80,'#0a152e','#0d2644'),4)
   for(let y=-80;y<72;y+=4)rect(-142,y,284,1,'#5ccfff0e')
   orb(134,79,1.5,mint);glow(0,-3,113,'#58dfff21')
-  type('ОБУЧЕНИЕ ИИ',0,-24,15,'#e6faff')
+  type(arrival?'ПЕРЕНОС МОДЕЛИ':'ОБУЧЕНИЕ ИИ',0,-24,15,'#e6faff')
   rect(-72,-5,144,3,'#294c66');rect(-72,-5,144*ease(.12,3.15),3,ice)
-  type('МОДЕЛЬ  01',0,20,10,ice)
+  type(arrival?Math.floor(100*ease(.12,3.15))+'%':'МОДЕЛЬ  01',0,20,10,ice)
   glow(0,-4,140*ease(2.9,4)+1,'#85ddff9c')
   // Keyboard, notebook and a steaming cup.
   path([-96,115,93,115,122,147,-124,147],'#060c1c')
@@ -158,18 +162,6 @@ function paintFilm(sec){
   }
   c.restore();c.restore()
  }
- if(sec>3.3){
-  seed=1524
-  c.save();c.globalAlpha=ease(3.3,4.7)
-  for(let i=0;i<200;i++){
-   const a=rand()*6.283,z=rand(),r=(z+.042*sec)%1
-   const x=Math.cos(a)*w*.75,y=Math.sin(a)*h*.75
-   path([w/2+x*r,h*.46+y*r,w/2+x*(r+.003),h*.46+y*(r+.003)],'#c0e8ff92',.4+1.1*z)
-  }
-  c.restore()
-  const split=ease(6.25,8.45),sy=h*.45+split*(Math.min(h*.18,105*u))
-  const r=u*(.25+.75*ease(4.2,6.3))*(1-.48*split)
-  const dx=split*152*u
   function neuron(x,y,color,size,phase){
    space(x,y,size)
    for(let i=0;i<26;i++){
@@ -186,6 +178,61 @@ function paintFilm(sec){
    glow(0,0,29,'#ffffff')
    c.restore()
   }
+ if(arrival&&sec>2.8){
+  // Follow the same neuron out of the monitor and into the first live server.
+  const dock=ease(4.25,5.5),light=ease(5.2,5.8)
+  space(w/2,h*.45,u*(1+.09*ease(5.4,8.8)))
+  c.globalAlpha=ease(3.75,5)
+  glow(0,-45,420,'#466aff70')
+  for(let i=-8;i<=8;i++){
+   path([i*42,145,i*225,780],'#66bbff42',1)
+   path([i*42,-145,i*225,-780],'#66bbff33',1)
+  }
+  for(let i=-1;i<=1;i++){
+   const x=i*146-67
+   rect(x,-147,134,294,'#557499',8)
+   rect(x+2,-145,130,290,gradient(-145,145,'#1b304b','#060e20'),7)
+   rect(x+11,-157,112,4,i?'#8bbce6':mint,2)
+   glow(x+67,-154,88,'#7bcaff44')
+   for(let j=0;j<4;j++){
+    const y=78-j*61,on=!i&&!j
+    space(0,y);c.scale(1,1.85);c.translate(0,-y)
+    rect(x+10,y,114,29,'#030919',3)
+    rect(x+12,y+2,110,25,on?'#22425c':'#101d32',2)
+    for(let k=0;k<20;k++)rect(x+17+4*k,y+6,2,17,'#050b19')
+    orb(x+113,y+14,2,on?mint:'#3c5273')
+    if(on){
+     glow(0,y+14,76,'#46ffda77')
+     rect(x+14,y+3,106,2,mint)
+     for(let k=0;k<9;k++)if(Math.sin(k*24+sec*8)>0)rect(x+19+k*9,y+19,5,2,ice)
+    }
+    c.restore()
+   }
+   type('0'+(i+2),x+67,-116,15,ice)
+  }
+  c.globalAlpha=1
+  for(let i=0;i<105;i++){
+   const a=rand()*6.28,t=(rand()+sec*.63)%1,r=36+t*t*670
+   c.globalAlpha=fade(2.8,5.55)*(1-t)
+   path([r*Math.cos(a),r*Math.sin(a),r*1.26*Math.cos(a),r*1.26*Math.sin(a)],i%3?ice:mint,1+rand()*2)
+  }
+  c.globalAlpha=ease(2.8,3.5)*(1-light)
+  neuron(0,104*dock,mint,1.04-.91*dock,0)
+  c.globalAlpha=fade(4.95,6.1)
+  glow(0,104,240,'#90ffedee')
+  c.restore()
+ }else if(!arrival&&sec>3.3){
+  seed=1524
+  c.save();c.globalAlpha=ease(3.3,4.7)
+  for(let i=0;i<200;i++){
+   const a=rand()*6.283,z=rand(),r=(z+.042*sec)%1
+   const x=Math.cos(a)*w*.75,y=Math.sin(a)*h*.75
+   path([w/2+x*r,h*.46+y*r,w/2+x*(r+.003),h*.46+y*(r+.003)],'#c0e8ff92',.4+1.1*z)
+  }
+  c.restore()
+  const split=ease(6.25,8.45),sy=h*.45+split*(Math.min(h*.18,105*u))
+  const r=u*(.25+.75*ease(4.2,6.3))*(1-.48*split)
+  const dx=split*152*u
   const box=$('board').getBoundingClientRect()
   const dest=n=>{const p=coords[n];return [p.x+box.left,p.y+box.top]}
   const a=dest(0),b=dest(3),settle=ease(15.55,18.4)
@@ -248,15 +295,15 @@ function paintFilm(sec){
  vignette.addColorStop(.35,'#02041400');vignette.addColorStop(1,'#010310f9')
  rect(0,0,w,h,vignette)
  canvas.style.opacity=1-dissolve
- const controls=1-ease(16,16.65)
+ const controls=1-(arrival?ease(7.6,8.1):ease(16,16.65))
  for(const button of layer.querySelectorAll('button')){
   button.style.opacity=controls
   button.style.visibility=controls?'visible':'hidden'
  }
- const lines=[[.25,4.25,'Всё начинается с одной связи.'],[4.65,7.6,'Моя первая задача'],[8,9.6,'Прочитать номер'],[9.55,11.7,'Я пока ничего не умею…'],[11.7,13.85,'Учусь на примерах.'],[13.85,16.45,'Но я могу научиться.'],[16.45,19,'Научи меня.']]
+ const lines=arrival?[[0,3.15,'Мне уже тесно на этом ПК.'],[3.15,5.8,'Меня пригласили в лабораторию.'],[5.8,9,'Бюджет лаборатории · '+cash(s.cash)]]:[[.25,4.25,'Всё начинается с одной связи.'],[4.65,7.6,'Моя первая задача'],[8,9.6,'Прочитать номер'],[9.55,11.7,'Я пока ничего не умею…'],[11.7,13.85,'Учусь на примерах.'],[13.85,16.45,'Но я могу научиться.'],[16.45,19,'Научи меня.']]
  const caption=lines.find(([a,b])=>a<=sec&&sec<b)
  const sub=$('subtitle')
  if(caption&&sub.textContent!==caption[2])sub.textContent=caption[2]
  sub.style.opacity=caption?fade(caption[0],caption[1]):0
- layer.lastChild.style.transform='scaleX('+sec/19+')'
+ layer.lastChild.style.transform='scaleX('+sec/(arrival?9:19)+')'
 }

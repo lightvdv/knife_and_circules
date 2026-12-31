@@ -506,7 +506,7 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.24.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.25.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><section id="goal"><b id="goalTitle"></b><small id="goalDetail"></small><progress id="goalBar"></progress><button id="finish" hidden></button></section><div id="cards"></div>
@@ -1730,7 +1730,14 @@ function networkLayout(wide){
 }
 
 // Stage two shares the editor but has its own portfolio and research ledger.
-const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
+const pcKey='synapse.v0.10.0',campaignKey='synapse.campaign.lab'
+const params=typeof location==='undefined'?null:new URLSearchParams(location.search)
+const devLab=params?.get('lab')==='1'
+function campaignTransfer(){
+ if(devLab||params?.get('pc')==='1')return
+ try{return JSON.parse(localStorage.getItem(pcKey))?.departure}catch{}
+}
+const departure=campaignTransfer(),lab=devLab||!!departure
 const skillGoal=500,forecastMinutes=30
 const traitIcons=['M12 2v20M12 5C7 0 3 6 5 9C0 11 3 18 6 18Q8 23 12 19M12 5C17 0 21 6 19 9C24 11 21 18 18 18Q16 23 12 19M5 9l3 2m11-2-3 2','M3 19v-2q0-5 5-5t5 5v2M5 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 1 0 5m0 2q6-1 6 5v1','M4 7h16v13H4zM12 7V3h3M8 11v3m8-3v3m-7 3h6','M10 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M11 7L6 16m1 2h10m1-2L13 7']
 const traits=[
@@ -2658,18 +2665,19 @@ function soundActive(){return s.sound&&playing&&ac?.state==='running'}
 function syncSoundButton(){
  if(film)$('filmSound').textContent=soundActive()?'♫ Выкл. звук':'♫ Вкл. звук'
 }
-function playFilm(){
+function playFilm(arrival=false){
+ arrival=arrival===true
  if(film)return
  dialog.close()
  drawer(false);selected=drag=null;refresh()
  $('lines').pauseAnimations()
  const layer=document.createElement('section')
  layer.id='film'
- layer.setAttribute('aria-label','Первая мысль')
+ layer.setAttribute('aria-label',arrival?'Переезд в лабораторию':'Первая мысль')
  layer.innerHTML='<canvas aria-hidden="true"></canvas><button id="filmSound"></button><button id="skipFilm">Пропустить ›</button><div id="subtitle" aria-live="polite"></div><i></i>'
  document.body.append(layer)
  document.querySelector('main').inert=true
- film={layer,canvas:layer.firstChild,elapsed:0,previous:null}
+ film={arrival,layer,canvas:layer.firstChild,elapsed:0,previous:null}
  ac?.addEventListener("statechange",syncSoundButton)
  syncSoundButton()
  $('filmSound').onclick=()=>{
@@ -2683,6 +2691,7 @@ function playFilm(){
 }
 function endFilm(){
  if(!film)return
+ if(film.arrival){delete s.arriving;save()}
  film.layer.remove();film=null
  document.querySelector('main').inert=false
  try{localStorage.setItem(filmKey,'1')}catch{}
@@ -2696,8 +2705,9 @@ function filmFrame(now){
  film.previous=now
  const old=film.elapsed
  film.elapsed+=Math.min(.25,dt)
- if(old<14.1&&film.elapsed>=14.1&&soundActive())chime()
- if(film.elapsed>=19)return endFilm()
+ const cue=film.arrival?5.3:14.1
+ if(old<cue&&film.elapsed>=cue&&soundActive())chime()
+ if(film.elapsed>=(film.arrival?9:19))return endFilm()
  paintFilm(film.elapsed)
 }
 function paintFilm(sec){
@@ -2743,7 +2753,8 @@ function paintFilm(sec){
  }
  c.setTransform(d,0,0,d,0,0);c.lineCap='round';c.lineJoin='round'
  c.clearRect(0,0,w,h)
- const dissolve=ease(16.4,18.9)
+ const arrival=film.arrival
+ const dissolve=arrival?ease(7.75,9):ease(16.4,18.9)
  rect(0,0,w,h,'#030714')
  const bg=$('bg')
  c.globalAlpha=.83*ease(3.35,5)
@@ -2788,9 +2799,9 @@ function paintFilm(sec){
   rect(-144,-83,288,154,gradient(-80,80,'#0a152e','#0d2644'),4)
   for(let y=-80;y<72;y+=4)rect(-142,y,284,1,'#5ccfff0e')
   orb(134,79,1.5,mint);glow(0,-3,113,'#58dfff21')
-  type('ОБУЧЕНИЕ ИИ',0,-24,15,'#e6faff')
+  type(arrival?'ПЕРЕНОС МОДЕЛИ':'ОБУЧЕНИЕ ИИ',0,-24,15,'#e6faff')
   rect(-72,-5,144,3,'#294c66');rect(-72,-5,144*ease(.12,3.15),3,ice)
-  type('МОДЕЛЬ  01',0,20,10,ice)
+  type(arrival?Math.floor(100*ease(.12,3.15))+'%':'МОДЕЛЬ  01',0,20,10,ice)
   glow(0,-4,140*ease(2.9,4)+1,'#85ddff9c')
   // Keyboard, notebook and a steaming cup.
   path([-96,115,93,115,122,147,-124,147],'#060c1c')
@@ -2808,18 +2819,6 @@ function paintFilm(sec){
   }
   c.restore();c.restore()
  }
- if(sec>3.3){
-  seed=1524
-  c.save();c.globalAlpha=ease(3.3,4.7)
-  for(let i=0;i<200;i++){
-   const a=rand()*6.283,z=rand(),r=(z+.042*sec)%1
-   const x=Math.cos(a)*w*.75,y=Math.sin(a)*h*.75
-   path([w/2+x*r,h*.46+y*r,w/2+x*(r+.003),h*.46+y*(r+.003)],'#c0e8ff92',.4+1.1*z)
-  }
-  c.restore()
-  const split=ease(6.25,8.45),sy=h*.45+split*(Math.min(h*.18,105*u))
-  const r=u*(.25+.75*ease(4.2,6.3))*(1-.48*split)
-  const dx=split*152*u
   function neuron(x,y,color,size,phase){
    space(x,y,size)
    for(let i=0;i<26;i++){
@@ -2836,6 +2835,61 @@ function paintFilm(sec){
    glow(0,0,29,'#ffffff')
    c.restore()
   }
+ if(arrival&&sec>2.8){
+  // Follow the same neuron out of the monitor and into the first live server.
+  const dock=ease(4.25,5.5),light=ease(5.2,5.8)
+  space(w/2,h*.45,u*(1+.09*ease(5.4,8.8)))
+  c.globalAlpha=ease(3.75,5)
+  glow(0,-45,420,'#466aff70')
+  for(let i=-8;i<=8;i++){
+   path([i*42,145,i*225,780],'#66bbff42',1)
+   path([i*42,-145,i*225,-780],'#66bbff33',1)
+  }
+  for(let i=-1;i<=1;i++){
+   const x=i*146-67
+   rect(x,-147,134,294,'#557499',8)
+   rect(x+2,-145,130,290,gradient(-145,145,'#1b304b','#060e20'),7)
+   rect(x+11,-157,112,4,i?'#8bbce6':mint,2)
+   glow(x+67,-154,88,'#7bcaff44')
+   for(let j=0;j<4;j++){
+    const y=78-j*61,on=!i&&!j
+    space(0,y);c.scale(1,1.85);c.translate(0,-y)
+    rect(x+10,y,114,29,'#030919',3)
+    rect(x+12,y+2,110,25,on?'#22425c':'#101d32',2)
+    for(let k=0;k<20;k++)rect(x+17+4*k,y+6,2,17,'#050b19')
+    orb(x+113,y+14,2,on?mint:'#3c5273')
+    if(on){
+     glow(0,y+14,76,'#46ffda77')
+     rect(x+14,y+3,106,2,mint)
+     for(let k=0;k<9;k++)if(Math.sin(k*24+sec*8)>0)rect(x+19+k*9,y+19,5,2,ice)
+    }
+    c.restore()
+   }
+   type('0'+(i+2),x+67,-116,15,ice)
+  }
+  c.globalAlpha=1
+  for(let i=0;i<105;i++){
+   const a=rand()*6.28,t=(rand()+sec*.63)%1,r=36+t*t*670
+   c.globalAlpha=fade(2.8,5.55)*(1-t)
+   path([r*Math.cos(a),r*Math.sin(a),r*1.26*Math.cos(a),r*1.26*Math.sin(a)],i%3?ice:mint,1+rand()*2)
+  }
+  c.globalAlpha=ease(2.8,3.5)*(1-light)
+  neuron(0,104*dock,mint,1.04-.91*dock,0)
+  c.globalAlpha=fade(4.95,6.1)
+  glow(0,104,240,'#90ffedee')
+  c.restore()
+ }else if(!arrival&&sec>3.3){
+  seed=1524
+  c.save();c.globalAlpha=ease(3.3,4.7)
+  for(let i=0;i<200;i++){
+   const a=rand()*6.283,z=rand(),r=(z+.042*sec)%1
+   const x=Math.cos(a)*w*.75,y=Math.sin(a)*h*.75
+   path([w/2+x*r,h*.46+y*r,w/2+x*(r+.003),h*.46+y*(r+.003)],'#c0e8ff92',.4+1.1*z)
+  }
+  c.restore()
+  const split=ease(6.25,8.45),sy=h*.45+split*(Math.min(h*.18,105*u))
+  const r=u*(.25+.75*ease(4.2,6.3))*(1-.48*split)
+  const dx=split*152*u
   const box=$('board').getBoundingClientRect()
   const dest=n=>{const p=coords[n];return [p.x+box.left,p.y+box.top]}
   const a=dest(0),b=dest(3),settle=ease(15.55,18.4)
@@ -2898,17 +2952,17 @@ function paintFilm(sec){
  vignette.addColorStop(.35,'#02041400');vignette.addColorStop(1,'#010310f9')
  rect(0,0,w,h,vignette)
  canvas.style.opacity=1-dissolve
- const controls=1-ease(16,16.65)
+ const controls=1-(arrival?ease(7.6,8.1):ease(16,16.65))
  for(const button of layer.querySelectorAll('button')){
   button.style.opacity=controls
   button.style.visibility=controls?'visible':'hidden'
  }
- const lines=[[.25,4.25,'Всё начинается с одной связи.'],[4.65,7.6,'Моя первая задача'],[8,9.6,'Прочитать номер'],[9.55,11.7,'Я пока ничего не умею…'],[11.7,13.85,'Учусь на примерах.'],[13.85,16.45,'Но я могу научиться.'],[16.45,19,'Научи меня.']]
+ const lines=arrival?[[0,3.15,'Мне уже тесно на этом ПК.'],[3.15,5.8,'Меня пригласили в лабораторию.'],[5.8,9,'Бюджет лаборатории · '+cash(s.cash)]]:[[.25,4.25,'Всё начинается с одной связи.'],[4.65,7.6,'Моя первая задача'],[8,9.6,'Прочитать номер'],[9.55,11.7,'Я пока ничего не умею…'],[11.7,13.85,'Учусь на примерах.'],[13.85,16.45,'Но я могу научиться.'],[16.45,19,'Научи меня.']]
  const caption=lines.find(([a,b])=>a<=sec&&sec<b)
  const sub=$('subtitle')
  if(caption&&sub.textContent!==caption[2])sub.textContent=caption[2]
  sub.style.opacity=caption?fade(caption[0],caption[1]):0
- layer.lastChild.style.transform='scaleX('+sec/19+')'
+ layer.lastChild.style.transform='scaleX('+sec/(arrival?9:19)+')'
 }
 
 const symbols=[
@@ -3031,7 +3085,7 @@ function updatePanels(){
   $('goalBar').max=stageGoal
   $('goalBar').value=total
   $('finish').hidden=!lab&&!complete
-  $('finish').textContent=lab?'Глобальные проекты ›':'Перейти в лабораторию'
+  $('finish').textContent=lab?'Глобальные проекты ›':s.departure?'Продолжить лабораторию':'Перенести баланс в лабораторию'
  }
  if(lab){
   updateProjects(total)
@@ -3146,9 +3200,14 @@ const warehouseIcons=[null,
 
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 let s=fresh()
-const key=lab?'synapse.lab.1':'synapse.v0.10.0'
+const key=devLab?'synapse.lab.1':lab?campaignKey:pcKey
 try{
- s=JSON.parse(localStorage.getItem(key))||s
+ const saved=JSON.parse(localStorage.getItem(key))
+ if(departure&&saved?.trip!==departure.id){
+  s.cash=departure.cash
+  s.trip=departure.id
+  s.arriving=true
+ }else if(saved)s=saved
  if(lab)s.news=s.news.filter(id=>s.xp[id]>=skillGoal)
  const sound=localStorage.getItem('synapse.sound')
  if(sound!==null)s.sound=sound==='true'
@@ -3416,10 +3475,19 @@ function show(title,body){
  dialog.scrollTop=0
 }
 function enterLab(){
- save()
+ if(lab||!stageProgress(s).complete)return
+ if(!s.departure){
+  s.departure={cash:s.cash,id:Date.now()}
+  try{localStorage.setItem(pcKey,JSON.stringify(s))}
+  catch{
+   delete s.departure
+   dialog.close();drawer(false)
+   return say('Не удалось сохранить баланс. Проверьте хранилище браузера.',true)
+  }
+ }
  const url=new URL(location.href)
- url.searchParams.set('lab','1')
- location.assign(url)
+ url.searchParams.delete('pc')
+ location.replace(url)
 }
 function menu(){
  const musicLabel=()=>s.sound?'Выключить музыку':'Включить музыку'
@@ -3430,7 +3498,7 @@ function menu(){
  $('dev').onclick=()=>{
   save()
   const url=new URL(location.href)
-  if(lab)url.searchParams.delete('lab')
+  if(lab){url.searchParams.delete('lab');url.searchParams.set('pc','1')}
   else url.searchParams.set('lab','1')
   location.replace(url)
  }
@@ -3443,12 +3511,12 @@ function menu(){
  $('replay').onclick=playFilm
 }
 function confirmRestart(){
- show('Начать заново?','<p>Только этот уровень. Все сети, улучшения и деньги этой партии будут потеряны.</p>'+
+ show('Начать заново?',(s.departure?'<p>Вы начнёте новую партию на ПК и потеряете доступ к лаборатории этой партии.</p>':'<p>Только этот уровень. Все сети, улучшения и деньги этой партии будут потеряны.</p>')+
   '<button id="cancelRestart">Отмена</button><button id="confirmRestart">Начать заново</button>')
  $('cancelRestart').onclick=menu
  $('cancelRestart').focus()
  $('confirmRestart').onclick=()=>{
-  s={...fresh(),sound:s.sound}
+  s={...fresh(),sound:s.sound,trip:departure?.id}
   historyLog.forEach(log=>log.length=0)
   cameraTimes.fill(0)
   scale=1;$('pace').textContent='×1'
@@ -3516,7 +3584,8 @@ function frame(now){
 initPanels()
 if(lab)initLab()
 openTask(s.index)
-if(!lab&&firstScreening())playFilm()
+if(departure&&s.arriving)playFilm(true)
+else if(!lab&&firstScreening())playFilm()
 new ResizeObserver(resize).observe($('board'))
 requestAnimationFrame(frame)
 </script></html>

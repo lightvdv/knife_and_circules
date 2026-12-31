@@ -1,5 +1,12 @@
 // Stage two shares the editor but has its own portfolio and research ledger.
-const lab=typeof location!=='undefined'&&new URLSearchParams(location.search).get('lab')==='1'
+const pcKey='synapse.v0.10.0',campaignKey='synapse.campaign.lab'
+const params=typeof location==='undefined'?null:new URLSearchParams(location.search)
+const devLab=params?.get('lab')==='1'
+function campaignTransfer(){
+ if(devLab||params?.get('pc')==='1')return
+ try{return JSON.parse(localStorage.getItem(pcKey))?.departure}catch{}
+}
+const departure=campaignTransfer(),lab=devLab||!!departure
 const skillGoal=500,forecastMinutes=30
 const traitIcons=['M12 2v20M12 5C7 0 3 6 5 9C0 11 3 18 6 18Q8 23 12 19M12 5C17 0 21 6 19 9C24 11 21 18 18 18Q16 23 12 19M5 9l3 2m11-2-3 2','M3 19v-2q0-5 5-5t5 5v2M5 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 1 0 5m0 2q6-1 6 5v1','M4 7h16v13H4zM12 7V3h3M8 11v3m8-3v3m-7 3h6','M10 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M3 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M11 7L6 16m1 2h10m1-2L13 7']
 const traits=[

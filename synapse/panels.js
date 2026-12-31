@@ -118,7 +118,7 @@ function updatePanels(){
   $('goalBar').max=stageGoal
   $('goalBar').value=total
   $('finish').hidden=!lab&&!complete
-  $('finish').textContent=lab?'Глобальные проекты ›':'Перейти в лабораторию'
+  $('finish').textContent=lab?'Глобальные проекты ›':s.departure?'Продолжить лабораторию':'Перенести баланс в лабораторию'
  }
  if(lab){
   updateProjects(total)
