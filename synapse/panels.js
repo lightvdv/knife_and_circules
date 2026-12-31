@@ -80,7 +80,7 @@ function placeRaise(){
  const el=$('raise')
  el.hidden=!selected||task.costs&&locked(project,selected)
  if(el.hidden)return
- const {x,y}=coords[selected],price=trialPrice(project,selected)
+ const {x,y}=coords[selected],price=trialPrice(s,selected)
  const r=$('n1').offsetWidth/2+24
  const options=[-.8,-2.34,0,Math.PI,.65,2.49].map(a=>{
   const left=Math.max(24,Math.min(W-24,x+r*Math.cos(a))),top=Math.max(band+24,Math.min(H-24,y+r*Math.sin(a)))
@@ -127,7 +127,6 @@ function updatePanels(){
   $('labStage').classList.toggle('overloaded',over)
   $('hardware').classList.toggle('busy',over)
   $('pcBtn').style.background=ring(trainingRates(simulation.flows))
-  if(task.costs)updateOffer()
   const routes=task.costs?networkPresets(project,task):[]
   $('auto').querySelector('small').textContent=task.costs?routes.filter(([,,edges])=>!missingNodes(project,edges).length).length+' из '+routes.length:'Собрать сеть'
   updatePathStatus()
@@ -219,7 +218,7 @@ const warehouseIcons=[null,
 
 function suggestTrial(){
  const active=[...flow.active].filter(i=>i)
- return active.sort((a,b)=>trialPrice(project,a)-trialPrice(project,b))[0]||1
+ return active.sort((a,b)=>trialPrice(s,a)-trialPrice(s,b))[0]||1
 }
 function trialText(r){
  const b=trialBonus(r)
@@ -227,7 +226,7 @@ function trialText(r){
  return '+'+b.speed+'% скорости'+(b.accuracy?' · +'+b.accuracy+' п. п. точности':'')+(b.reward?' · +'+cash(b.reward)+' за успех':'')+(b.trait>=0?'<small>✦ '+extra[b.trait]+'</small>':'')
 }
 function updateTrialPrice(){
- const btn=$('runTrial'),price=trialPrice(project,+btn.dataset.node)
+ const btn=$('runTrial'),price=trialPrice(s,+btn.dataset.node)
  btn.disabled=s.cash<price
  btn.textContent=btn.disabled?'Не хватает '+cash(price-s.cash):'Начать эксперимент · '+cash(price)
 }
@@ -237,26 +236,35 @@ function trialPanel(i){
   if(pending.index!==s.index)openTask(pending.index)
   i=pending.i
  }
+ const creating=lab&&locked(project,i)
  const current=project.results?.[i],meter=s.breakMeter||0
  const summary=current?'<b style="color:'+spectra[current.grade]+'">'+grades[current.grade]+'</b> · '+trialText(current):'Базовая версия'
  const choices=pending?pending.choices.map((r,n)=>{
-  const copy=structuredClone(s)
-  finishTrial(copy,n)
-  const after=simulate(copy)
-  return '<button data-pick="'+n+'" style="--q:'+spectra[r.grade]+';--delay:'+n*.13+'s"><b>'+grades[r.grade]+'</b><em>'+(flow.running&&flow.active.has(i)?delta(after.income-simulation.income):'Вне сети')+'</em><span>'+trialText(r)+'</span></button>'
+  let forecast=''
+  if(!creating){
+   const copy=structuredClone(s)
+   finishTrial(copy,n)
+   forecast=flow.running&&flow.active.has(i)?delta(simulate(copy).income-simulation.income):'Вне сети'
+  }
+  return '<button data-pick="'+n+'" style="--q:'+spectra[r.grade]+';--delay:'+n*.13+'s"><b>'+grades[r.grade]+'</b><em>'+forecast+'</em><span>'+trialText(r)+'</span></button>'
  }).join(''):''
  const guaranteed=pending&&!meter
- show(pending?guaranteed?'Научный прорыв':'Выберите результат':'Эксперимент',`<section id="trial" class="${pending?'choosing':''}">
+ show(pending?guaranteed?'Научный прорыв':creating?'Выберите нейрон':'Выберите результат':creating?'Новый нейрон':'Эксперимент',`<section id="trial" class="${pending?'choosing':''}">
  <div class="specimen" style="--q:${current?spectra[current.grade]:'#87eefa'}"><i>✦</i><div><strong>${names(i)}</strong><small>${task.title}</small></div></div>
- <div class="installed">Сейчас · ${summary}</div><div class="options">
- ${pending?choices+'<button id="keepTrial">Оставить как есть</button>':`<p>Выберите один из трёх результатов или оставьте текущий. Оплата за эксперимент не возвращается.</p>
+ <div class="installed">${creating?nodeDescription(i):'Сейчас · '+summary}</div><div class="options">
+ ${pending?choices+(creating?'':'<button id="keepTrial">Оставить как есть</button>'):`<p>${creating?'Эксперимент создаст три варианта этого нейрона. Выберите один и подключите его к сети.':'Выберите один из трёх результатов или оставьте текущий. Оплата за эксперимент не возвращается.'}</p>
  <div class="odds">${grades.map((g,k)=>'<span style="color:'+spectra[k]+'">'+g+' '+[40,30,20,8,2][k]+'%</span>').join('')}</div>
  <button id="runTrial" data-node="${i}"></button>`}
  </div><div class="breakBar">Прорыв · ${guaranteed?breakthrough:meter} / ${breakthrough}<progress value="${guaranteed?breakthrough:meter}" max="${breakthrough}"></progress></div>
- <small>Каждый восьмой эксперимент даёт минимум один эпический или легендарный вариант.</small></section>`)
+ <small>Каждый 8-й опыт — эпический или легендарный вариант.</small></section>`)
  if(!pending){
   updateTrialPrice()
-  $('runTrial').onclick=()=>{
+  // A pointer released on a locked node must not also pay for the trial.
+  let pressed=false
+  $('runTrial').onpointerdown=()=>pressed=true
+  $('runTrial').onpointercancel=()=>pressed=false
+  $('runTrial').onclick=e=>{
+   if(e.detail&&!pressed)return
    if(!startTrial(s,i))return
    save();refresh();trialPanel(i);chime()
    const options=$('trial').querySelector('.options')
@@ -271,8 +279,12 @@ function trialPanel(i){
   dialog.close();selected=null;refresh();save()
   if(n<0)return say('Нейрон сохранён без изменений')
   $('n'+i).animate([{filter:'brightness(3)'},{filter:'none'}],850)
+  if(creating){
+   $('n'+i).querySelector('.core').animate([{transform:'scale(.25)'},{transform:'scale(1.2)',offset:.65},{transform:'scale(1)'}],620)
+   return say('Открыт · '+names(i)+' · '+grades[project.results[i].grade])
+  }
   say(grades[project.results[i].grade]+' · '+delta(simulation.income-old))
  }
- $('keepTrial').onclick=()=>pick(-1)
+ if(!creating)$('keepTrial').onclick=()=>pick(-1)
  for(const btn of $('trial').querySelectorAll('[data-pick]'))btn.onclick=()=>pick(+btn.dataset.pick)
 }

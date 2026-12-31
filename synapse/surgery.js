@@ -42,21 +42,7 @@ function locked(p,i){
 function missingNodes(p,edges){
  return [...new Set(edges.join('').split('').map(Number))].filter(i=>locked(p,i))
 }
-function buyNode(state,i){
- const p=state.projects[state.index],cost=research[state.index].costs?.[i]
- if(!cost||!locked(p,i)||state.cash<cost)return false
- state.cash-=cost
- p.purchases.push(i)
- return true
-}
-function updateOffer(){
- const button=$('purchase')
- if(!dialog.open||!button)return
- const cost=task.costs[button.dataset.id]
- button.disabled=s.cash<cost
- $('balance').textContent='На счету '+cash(s.cash)+(button.disabled?' · Не хватает '+cash(cost-s.cash):'')
-}
-function offerNode(i){
+function nodeDescription(i){
  const details=task.details||{
   4:'Уточняет ход операции и даёт до +10 п. п. точности. Соедините контур с планом, а план — с врачом или роботом.',
   5:'Прибавка к точности — до 6 процентных пунктов. Скорость сохраняется. Подключите пульс к врачу или роботу.',
@@ -64,18 +50,7 @@ function offerNode(i){
   7:'Ускоряет сеть на 25% и развивает интеллект. Проведите связь от врача или робота к этому нейрону.'
  }
  const trait=traits[nodeSkill(task,i)]
- show(names(i),(trait?'<b style="color:'+trait[1]+'">'+trait[0]+'</b>':'')+'<p>'+details[i]+'</p><p id="balance"></p><button id="purchase" data-id="'+i+'">Купить за '+cash(task.costs[i])+'</button>')
- updateOffer()
- // A touch ending on the board can generate a click over the new dialog.
- let pressed=false
- $('purchase').onpointerdown=()=>pressed=true
- $('purchase').onpointercancel=()=>pressed=false
- $('purchase').onclick=e=>{
-  if(e.detail&&!pressed)return
-  if(!buyNode(s,i))return
-  dialog.close();selected=null;refresh();save();chime()
-  say(names(i)+' · куплено')
- }
+ return (trait?'<b style="color:'+trait[1]+'">'+trait[0]+'</b> · ':'')+details[i]
 }
 function networkWire(edges,a,b){
  if([...surgery.good,'13','16','26'].includes(''+b+a))[a,b]=[b,a]
@@ -157,13 +132,17 @@ function networkPicker(){
  show(task.title,'<p id="pathStatus"></p>'+options.map(([name,desc,edges],i)=>{
   const current=sameWires(project.edges,edges)
   const missing=missingNodes(project,edges)
-  if(missing.length)return '<button id="path'+i+'" disabled>'+name+'<small>Купить на поле · '+missing.map(i=>names(i)+' '+cash(task.costs[i])).join(', ')+'</small></button>'
+  if(missing.length)return '<button id="path'+i+'">'+name+'<small>✦ Исследовать · '+missing.map(i=>names(i)+' '+cash(task.costs[i])).join(', ')+'</small></button>'
   const f=simulate(s,edges).flows[s.index]
   const score=f.accuracy+'% · '+Math.round(f.speed)+ (task.warehouse?' зак./мин':' оп./мин')+' · '+cash(f.income)+'/мин'
   return '<button id="path'+i+'" '+(current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
- }).join('')+'<p>Опыт и покупки сохраняются. Координация ускоряет расширение сети.</p>')
+ }).join('')+'<p>Опыт и открытые нейроны сохраняются. Координация ускоряет расширение сети.</p>')
  updatePathStatus()
- options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{dialog.close();edit(edges)})
+ options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{
+  const [missing]=missingNodes(project,edges)
+  if(missing)return trialPanel(missing)
+  dialog.close();edit(edges)
+ })
 }
 function networkTargets(p,node,f,edges){
  const plan=!locked(p,4),operators=locked(p,6)?[3]:[3,6]

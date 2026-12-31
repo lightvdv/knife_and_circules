@@ -2,6 +2,16 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('nod
 const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
 const bundle=read('index.html')
 for(const f of ['projects.js','planet.js','world.js','surgery.js','lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
+function discoverNode(state,id){
+ const p=state.projects[state.index]
+ if(!locked(p,id)||!startTrial(state,id,()=>.1))return false
+ assert.ok(locked(p,id))
+ assert.ok(!finishTrial(state,-1))
+ assert.ok(finishTrial(state,0))
+ assert.ok(!locked(p,id))
+ assert.equal(p.results[id].kind,0)
+ return true
+}
 function test(){
  const state=fresh()
  assert.equal(cases.length,6)
@@ -87,7 +97,7 @@ function testLab(){
  assert.equal(state.news.length,1)
  p.experience=100
  state.cash=900
- assert.ok(buyNode(state,6))
+ assert.ok(discoverNode(state,6))
  researchHits(state,0,evaluate(cases[0],p,['01','12','23','26']),8)
  assert.equal(state.xp[2],4)
  assert.equal(state.xp[1],skillGoal+4)
@@ -95,14 +105,14 @@ function testLab(){
  researchHits(state,0,networkFlow(p,['01','16']),skillGoal)
  assert.ok(labStatus(state).fear>5)
 }
-vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n'+discoverNode+'\n('+testLab+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testLabRewire(){
  const state=fresh()
  for(const [index,task] of cases.entries()){
   state.index=index
   const p=state.projects[index]
   state.cash=20000
-  for(const id of [4,5,6,7])assert.ok(buyNode(state,id))
+  for(const id of [4,5,6,7])assert.ok(discoverNode(state,id))
   p.levels[1]=2
   for(const [,,edges] of networkPresets(p,task)){
    setLabEdges(state,edges)
@@ -121,7 +131,7 @@ function testLabRewire(){
   }
  }
 }
-vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testLabRewire+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n'+discoverNode+'\n('+testLabRewire+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testSurgery(){
  const state=fresh(),p=state.projects[0],flow=()=>simulate(state).flows[0]
  const wire=(a,b)=>setLabEdges(state,labWire(surgery,p.edges,a,b))
@@ -132,14 +142,14 @@ function testSurgery(){
  assert.equal(networkPresets(p).filter(([,,e])=>!missingNodes(p,e).length).length,2)
  setLabEdges(state,['01','16'])
  assert.deepEqual(p.edges,[])
- assert.equal(buyNode(state,6),false)
+ assert.equal(discoverNode(state,6),false)
  assert.equal(state.cash,200)
- assert.ok(buyNode(state,4))
- assert.equal(buyNode(state,4),false)
- assert.equal(buyNode(state,1),false)
+ assert.ok(discoverNode(state,4))
+ assert.equal(discoverNode(state,4),false)
+ assert.equal(discoverNode(state,1),false)
  assert.equal(state.cash,50)
  state.cash=2650
- for(const id of [7,6,5])assert.ok(buyNode(state,id))
+ for(const id of [7,6,5])assert.ok(discoverNode(state,id))
  assert.equal(state.cash,0)
  assert.deepEqual(JSON.parse(JSON.stringify(p)).purchases.join(','),'4,7,6,5')
  assert.deepEqual(networkTargets(p,null,flow(),[]),[1,2])
@@ -165,13 +175,13 @@ function testSurgery(){
  assert.equal(guarded.speed,doctor.speed)
  assert.equal(doctor.income,502)
  assert.equal(guarded.income,535)
- // Compare forecasts and actual payouts over 100 attempts at the same speed.
+ // Compare forecasts and actual payouts over 100 attempts with the new monitor bonus.
  for(const id of [3,6]){
   for(const input of [1,2,4]){
    const route=['01',...(input>=2?['12']:[]),...(input===4?['24']:[]),''+input+id]
    const base=simulate(state,route).flows[0]
    const monitored=simulate(state,networkWire(route,5,id)).flows[0]
-   assert.equal(monitored.speed,base.speed)
+   assert.ok(Math.abs(monitored.speed-base.speed-networkFlow(p,route).speed*.36*.03)<1e-8)
    assert.ok(monitored.income>base.income)
    const payout=f=>{
     let n=0
@@ -202,7 +212,7 @@ function testSurgery(){
  assert.equal(flow().accuracy,safe.accuracy)
  assert.ok(!p.edges.includes('16'))
 }
-vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testSurgery+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n'+discoverNode+'\n('+testSurgery+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testWorld(){
  const state=fresh(),w=state.world
  setLabEdges(state,surgery.auto)
@@ -260,9 +270,9 @@ function testWarehouse(){
  assert.deepEqual(current().skills,[1])
  wire(8,3)
  assert.deepEqual(current().skills,[1,3])
- assert.equal(buyNode(state,8),false)
- assert.equal(buyNode(state,6),false)
- assert.ok(buyNode(state,4))
+ assert.equal(discoverNode(state,8),false)
+ assert.equal(discoverNode(state,6),false)
+ assert.ok(discoverNode(state,4))
  assert.equal(state.cash,40)
  assert.deepEqual(state.projects[0].purchases,[])
  researchHits(state,1,current(),20)
@@ -277,7 +287,7 @@ function testWarehouse(){
  wire(2,4);wire(4,3)
  assert.ok(current().planned&&current().speed>simple.speed)
  state.cash=5000
- for(const i of [5,6,7])assert.ok(buyNode(state,i))
+ for(const i of [5,6,7])assert.ok(discoverNode(state,i))
  wire(5,3)
  assert.equal(current().accuracy,99)
  for(const [,,edges] of networkPresets(p,warehouse)){
@@ -307,7 +317,7 @@ function testWarehouse(){
  assert.equal(old.world.stock.sites,1)
  assert.ok(simulate(old).flows.slice(0,2).every(f=>f.coordinated))
 }
-vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n('+testWarehouse+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
+vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n'+discoverNode+'\n('+testWarehouse+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
 function testCivilization(){
  const state=fresh(),w=state.world
  assert.deepEqual(society(state),beforeAI)
@@ -514,7 +524,7 @@ function testTrials(){
  assert.ok(!startTrial(s,1))
  s.cash=100000
  for(let n=1;n<=8;n++){
-  const price=trialPrice(p,1),before=s.cash
+  const price=trialPrice(s,1),before=s.cash
   assert.ok(startTrial(s,1,()=>.1))
   assert.ok(!startTrial(s,1))
   assert.equal(s.cash,before-price)
@@ -532,7 +542,15 @@ function testTrials(){
  if(lab){
   assert.ok(finishTrial(s,1))
   assert.equal(simulate(s).load,32)
+  const cash=s.cash
+  assert.ok(startTrial(s,6,()=>.99))
+  assert.equal(s.cash,cash-900)
   assert.ok(!startTrial(s,6))
+  const resume=JSON.parse(JSON.stringify(s))
+  assert.ok(finishTrial(resume,2))
+  assert.equal(resume.projects[0].results[6].grade,4)
+  assert.equal(trialPrice(resume,6),180)
+  assert.ok(!finishTrial(resume,1))
   s.xp.fill(1000)
   const before=s.cash
   advanceProjects(s)

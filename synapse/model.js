@@ -158,7 +158,9 @@ function sampleText(i,n){
 const grades=['Обычный','Улучшенный','Редкий','Эпический','Легендарный']
 const spectra=['#d4deef','#70f7ae','#64caff','#dd92ff','#ffda69']
 const breakthrough=8
-function trialPrice(p,i){
+function trialPrice(state,i){
+ const index=state.index,p=state.projects[index]
+ if(lab&&locked(p,i))return cases[index].costs[i]
  const n=(p.trials?.[i]||0)+p.levels[i]-1
  return (lab?[180,390,650,950]:[45,95,180,310])[Math.min(n,3)]
 }
@@ -188,8 +190,9 @@ function applyTrials(f,p){
  if(lab)f.load=Math.ceil(f.load*Math.max(.2,1-saving/100))
 }
 function startTrial(state,i,random=Math.random){
- const p=state.projects[state.index],price=trialPrice(p,i)
- if(!i||!p.levels[i]||!price||state.pendingTrial||state.cash<price||lab&&locked(p,i))return false
+ const p=state.projects[state.index],price=trialPrice(state,i)
+ if(!Number.isInteger(i)||!i||!p.levels[i]||!price||state.pendingTrial||state.cash<price)return false
+ const creating=lab&&locked(p,i)
  const count=(state.breakMeter||0)+1
  const choices=[0,1,2].map(kind=>{
   const roll=random()
@@ -198,15 +201,21 @@ function startTrial(state,i,random=Math.random){
  if(count===breakthrough&&!choices.some(c=>c.grade>=3))choices[Math.floor(random()*3)].grade=3
  state.breakMeter=count%breakthrough
  state.cash-=price
- p.trials??={}
- p.trials[i]=(p.trials[i]||0)+1
- state.pendingTrial={index:state.index,i,choices}
+ if(!creating){
+  p.trials??={}
+  p.trials[i]=(p.trials[i]||0)+1
+ }
+ state.pendingTrial={index:state.index,i,choices,creating}
  return true
 }
 function finishTrial(state,choice){
  const pending=state.pendingTrial
  if(!pending||choice!==-1&&!pending.choices[choice])return false
  const p=state.projects[pending.index]
+ if(pending.creating){
+  if(choice===-1||!locked(p,pending.i))return false
+  p.purchases.push(pending.i)
+ }
  if(choice!==-1){
   p.results??={}
   p.results[pending.i]={...pending.choices[choice],since:p.experience||0}

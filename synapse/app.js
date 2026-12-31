@@ -146,7 +146,7 @@ function refresh(){
   const unpaid=task.costs&&locked(project,i)
   b.classList.toggle('unpaid',!!unpaid)
   const trait=lab&&traits[nodeSkill(task,i)]
-  b.setAttribute('aria-label',names(i)+(trait?' · '+trait[0]:'')+(unpaid?' · Купить за '+cash(task.costs[i]):''))
+  b.setAttribute('aria-label',names(i)+(trait?' · '+trait[0]:'')+(unpaid?' · Эксперимент за '+cash(task.costs[i]):''))
   const result=project.results?.[i]
   if(result){
    b.dataset.quality=result.grade
@@ -154,7 +154,7 @@ function refresh(){
    b.setAttribute('aria-label',b.getAttribute('aria-label')+' · '+grades[result.grade])
   }else delete b.dataset.quality
   b.dataset.level=project.levels[i]
-  b.querySelector('.rank').textContent=unpaid?cash(task.costs[i]):result?'✦'.repeat(result.grade+1):project.levels[i]>1?'★'.repeat(project.levels[i]):''
+  b.querySelector('.rank').textContent=unpaid?(s.pendingTrial?.index===s.index&&s.pendingTrial.i===i?'Выбор':'✦ '+cash(task.costs[i])):result?'✦'.repeat(result.grade+1):project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
  $('undo').disabled=!historyLog[s.index].length;$('clear').disabled=!project.edges.length
  drawLines();stats();hint()
@@ -198,7 +198,7 @@ function connect(a,b){
  return lab?labWire(task,project.edges,a,b):withWire(project.edges,a,b)
 }
 function choose(i){
- if(task.costs&&locked(project,i))return offerNode(i)
+ if(task.costs&&locked(project,i))return trialPanel(i)
  if(selected===null||selected===i){selected=selected===i?null:i;refresh();return}
  if(!i)return say('Отсюда данные поступают в сеть',true)
  edit(connect(selected,i))
@@ -263,7 +263,7 @@ $('board').onpointerup=e=>{
   $('note').hidden=true
   if(task.costs){
    const unavailable=[i,j].find(n=>locked(project,n))
-   if(unavailable)return offerNode(unavailable)
+   if(unavailable)return trialPanel(unavailable)
   }
   if(j>0&&j!==i)edit(connect(i,j))
   else if(j===0)say('Начните с источника данных',true)

@@ -155,7 +155,7 @@ function updateProjects(total){
  if($('techDetail')){
   const t=innovations[+$('techDetail').dataset.id],r=readiness(s,t)
   const rates=trainingRates(simulation.flows)
-  const tips=['Подключите к исполнителю фиолетовый узел обучения.','Передайте решение зелёному узлу с участием человека.','Купите и подключите оранжевый узел автоматизации.','Подключите к исполнителю голубой узел координации.']
+  const tips=['Подключите к исполнителю фиолетовый узел обучения.','Передайте решение зелёному узлу с участием человека.','Исследуйте и подключите оранжевый узел автоматизации.','Подключите к исполнителю голубой узел координации.']
   for(const [k,n] of t.needs){
    $('how'+k).textContent=s.xp[k]>=n?'Готово':rates[k]?'+'+experienceText(rates[k])+' / мин · осталось ≈ '+Math.ceil((n-s.xp[k])/rates[k])+' мин':tips[k]
    $('need'+k).textContent=experienceText(s.xp[k])+' / '+n
