@@ -46,7 +46,7 @@ const otherProjects=[
   'Позволяет '+effects[3]+'. Подключите к исполнителю.',
   'Позволяет '+effects[4]+'. Подключите к исполнителю.']
  return {title,source,price,power,failure,roles,need:0,ops:labels.map((name,i)=>[name,icons[i]]),
-  costs:[0,0,0,0,200+index*50,400+index*100,1000+index*200,1500+index*300,0],
+  costs:[200+index*50,400+index*100,1000+index*200,1500+index*300],
   details:{4:roles[4]+' До +10 п. п. точности.',5:roles[5]+' До +6 п. п. точности.',
    6:roles[6]+' Быстрее человека, но точность ниже на 3 п. п.',7:roles[7]+' Ускоряет сеть на 25%.'},
   auto:[...surgery.auto],good:[...surgery.good]}

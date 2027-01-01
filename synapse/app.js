@@ -116,7 +116,7 @@ function curve(a,b){
     const x=A.x+dx*f-dy*offset,y=A.y+dy*f+dx*offset
     if(x<6||x>W-6||y<band||y>H-6)cost+=100
     coords.forEach((p,i)=>{
-     if(i!==a&&i!==b)cost+=Math.max(0,radius+12-Math.hypot(p.x-x,p.y-y))
+     if(i!==a&&i!==b&&(!lab||!locked(project,i)))cost+=Math.max(0,radius+12-Math.hypot(p.x-x,p.y-y))
     })
    }
    if(cost<best){best=cost;bend=curve}
@@ -143,10 +143,10 @@ function refresh(){
   b.classList.toggle('selected',selected===i)
   b.classList.toggle('suggested',suggested.includes(i))
   if(!i)return
-  const unpaid=task.costs&&locked(project,i)
-  b.classList.toggle('unpaid',!!unpaid)
+  b.hidden=lab&&locked(project,i)
+  if(b.hidden)return
   const trait=lab&&traits[nodeSkill(task,i)]
-  b.setAttribute('aria-label',names(i)+(trait?' · '+trait[0]:'')+(unpaid?' · Эксперимент за '+cash(task.costs[i]):''))
+  b.setAttribute('aria-label',names(i)+(trait?' · '+trait[0]:''))
   const result=project.results?.[i]
   if(result){
    b.dataset.quality=result.grade
@@ -154,7 +154,7 @@ function refresh(){
    b.setAttribute('aria-label',b.getAttribute('aria-label')+' · '+grades[result.grade])
   }else delete b.dataset.quality
   b.dataset.level=project.levels[i]
-  b.querySelector('.rank').textContent=unpaid?(s.pendingTrial?.index===s.index&&s.pendingTrial.i===i?'Выбор':'✦ '+cash(task.costs[i])):result?'✦'.repeat(result.grade+1):project.levels[i]>1?'★'.repeat(project.levels[i]):''
+  b.querySelector('.rank').textContent=result?'✦'.repeat(result.grade+1):project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
  $('undo').disabled=!historyLog[s.index].length;$('clear').disabled=!project.edges.length
  drawLines();stats();hint()
@@ -169,7 +169,7 @@ function hint(){
  if(selected!==null){
   if(task.costs){
    const trait=traits[nodeSkill(task,selected)]
-   el.textContent=task===surgery&&selected===2&&locked(project,4)?'Контур показывает, что удалить. Передайте его врачу'+(locked(project,6)?'.':' или роботу.'):(trait?trait[0]+' · ':'')+task.roles[selected]
+   el.textContent=selected===2&&locked(project,4)?'Передайте результат в «'+names(3)+'»'+(locked(project,6)?'.':' или «'+names(6)+'».'):(trait?trait[0]+' · ':'')+task.roles[selected]
    return
   }
   if(!selected){el.textContent='Теперь коснитесь нужной операции.';return}
@@ -198,7 +198,7 @@ function connect(a,b){
  return lab?labWire(task,project.edges,a,b):withWire(project.edges,a,b)
 }
 function choose(i){
- if(task.costs&&locked(project,i))return trialPanel(i)
+ if(lab&&locked(project,i))return
  if(selected===null||selected===i){selected=selected===i?null:i;refresh();return}
  if(!i)return say('Отсюда данные поступают в сеть',true)
  edit(connect(selected,i))
@@ -210,6 +210,7 @@ function point(e){
 function hit(p){
  return coords.findIndex(({x,y},i)=>{
   const el=$('n'+i)
+  if(el.hidden)return false
   if(!i)return Math.abs(x-p.x)<=el.offsetWidth/2+4&&Math.abs(y-p.y)<=Math.max(23,el.offsetHeight/2+4)
   return Math.hypot(x-p.x,y-p.y)<=Math.max(27,el.offsetWidth/2+5)
  })
@@ -231,7 +232,7 @@ function tapLine(p){
 }
 $('board').onpointerdown=e=>{
  if(!e.isPrimary||e.target.closest('#raise'))return
- const p=point(e),i=e.target.closest('.unpaid')?Number(e.target.closest('.unpaid').id.slice(1)):hit(p)
+ const p=point(e),i=hit(p)
  drag={start:p,p,i,move:false}
  $('board').setPointerCapture(e.pointerId)
 }
@@ -243,10 +244,6 @@ $('board').onpointermove=e=>{
  $('dragLine').setAttribute('d',curve(drag.i,-1))
  const i=hit(p)
  if(i>0&&i!==drag.i){
-  if(task.costs){
-   const unavailable=[drag.i,i].find(n=>locked(project,n))
-   if(unavailable)return say(names(unavailable)+' · '+cash(task.costs[unavailable]))
-  }
   const forecast=simulate(s,connect(drag.i,i)),after=forecast.flows[s.index]
   if(task.costs){
    say(after.running?after.accuracy+'% · '+delta(forecast.income-simulation.income):names(i))
@@ -261,10 +258,6 @@ $('board').onpointerup=e=>{
  const p=point(e),j=hit(p)
  if(move||(i>=0&&j>=0&&i!==j)){
   $('note').hidden=true
-  if(task.costs){
-   const unavailable=[i,j].find(n=>locked(project,n))
-   if(unavailable)return trialPanel(unavailable)
-  }
   if(j>0&&j!==i)edit(connect(i,j))
   else if(j===0)say('Начните с источника данных',true)
  }else if(i>=0)choose(i)

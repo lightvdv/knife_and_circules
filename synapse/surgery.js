@@ -1,8 +1,8 @@
-// Shared editor for clinics and warehouses. All nodes are visible. Optional nodes are bought once per run.
+// Shared laboratory editor. Optional nodes appear after discovery.
 const surgery={
  title:'Удалить опухоль',source:'Снимок пациента',price:18,need:0,
  ops:[['Поиск опухоли',6],['Контур опухоли',8],['Помощь врачу',10],['План операции',7],['Пульс пациента',1],['Робот-хирург',3],['Разбор исхода',5],['Сеть клиник',5]],
- costs:[0,0,0,0,150,350,900,1400,0],
+ costs:[150,350,900,1400],
  auto:['01','12','23'],good:['01','12','23','24','43','05','53','46','56','37','67','38','68'],
  roles:['Снимок поступит в «Поиск опухоли» автоматически.',
  'Находит опухоль на снимке. Следующий шаг — «Контур опухоли».',
@@ -17,7 +17,7 @@ const surgery={
 const warehouse={
  title:'Умный склад',source:'Лента заказов',price:16,need:0,warehouse:true,
  ops:[['Сканер товара',8],['Сверка заказа',2],['Сборщик',10],['Маршрут',3],['Контроль веса',1],['Погрузчик',7],['Прогноз спроса',7],['Сеть складов',5]],
- costs:[0,0,0,0,160,300,800,1200,0],
+ costs:[160,300,800,1200],
  auto:[...surgery.auto],good:[...surgery.good],
  roles:['Сканер получает кадры с конвейера автоматически.',
  'Читает код коробки. Следующий шаг — «Сверка заказа».',
@@ -132,7 +132,7 @@ function networkPicker(){
  show(task.title,'<p id="pathStatus"></p>'+options.map(([name,desc,edges],i)=>{
   const current=sameWires(project.edges,edges)
   const missing=missingNodes(project,edges)
-  if(missing.length)return '<button id="path'+i+'">'+name+'<small>✦ Исследовать · '+missing.map(i=>names(i)+' '+cash(task.costs[i])).join(', ')+'</small></button>'
+  if(missing.length)return '<button id="path'+i+'">'+name+'<small>Не хватает · '+missing.map(names).join(', ')+' · Случайный опыт</small></button>'
   const f=simulate(s,edges).flows[s.index]
   const score=f.accuracy+'% · '+Math.round(f.speed)+ (task.warehouse?' зак./мин':' оп./мин')+' · '+cash(f.income)+'/мин'
   return '<button id="path'+i+'" '+(current?'disabled':'')+(current?' class="current"':'')+'>'+name+(current?' ✓':'')+'<small>'+desc+'</small><small>'+score+'</small></button>'
@@ -140,7 +140,7 @@ function networkPicker(){
  updatePathStatus()
  options.forEach(([, ,edges],i)=>$('path'+i).onclick=()=>{
   const [missing]=missingNodes(project,edges)
-  if(missing)return trialPanel(missing)
+  if(missing)return trialPanel(0)
   dialog.close();edit(edges)
  })
 }
@@ -186,5 +186,16 @@ function warehouseHint(){
 function networkLayout(wide){
  const horizontal=[[.12,.28],[.35,.28],[.83,.28],[.59,.28],[.39,.69],[.69,.69],[.89,.69],[.13,.69]]
  const vertical=[[.25,.13],[.25,.365],[.25,.62],[.75,.365],[.75,.13],[.75,.62],[.75,.83],[.25,.83]]
+ // Close empty lanes while preserving the direction of processing.
+ if(wide){
+  for(const row of [[1,2,4,3],[8,5,6,7]]){
+   const shown=row.filter(i=>!locked(project,i))
+   shown.forEach((i,k)=>horizontal[i-1][0]=(k+.5)/shown.length)
+  }
+ }else{
+  for(const [i,j] of [[1,5],[2,4],[3,6],[8,7]]){
+   if(locked(project,j))vertical[i-1][0]=i===1||i===3?.39:.61
+  }
+ }
  return wide?horizontal:vertical
 }

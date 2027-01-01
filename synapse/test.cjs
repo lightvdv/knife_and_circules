@@ -4,7 +4,19 @@ const bundle=read('index.html')
 for(const f of ['projects.js','planet.js','world.js','surgery.js','lab.js','computer.js','style.css','app.js','model.js','panels.js','scenes.js','intro.js'])assert.ok(bundle.includes(read(f)))
 function discoverNode(state,id){
  const p=state.projects[state.index]
- if(!locked(p,id)||!startTrial(state,id,()=>.1))return false
+ const pool=undiscovered(p)
+ let first=true
+ const random=()=>{
+  if(!first)return .1
+  first=false
+  return (pool.indexOf(id)+.5)/pool.length
+ }
+ if(!locked(p,id)||!startTrial(state,0,random))return false
+ const nodes=state.pendingTrial.nodes
+ assert.equal(nodes.length,3)
+ assert.equal(nodes[0],id)
+ assert.equal(new Set(nodes).size,Math.min(3,pool.length))
+ assert.ok(nodes.every(i=>pool.includes(i)))
  assert.ok(locked(p,id))
  assert.ok(!finishTrial(state,-1))
  assert.ok(finishTrial(state,0))
@@ -113,6 +125,7 @@ function testLabRewire(){
   const p=state.projects[index]
   state.cash=20000
   for(const id of [4,5,6,7])assert.ok(discoverNode(state,id))
+  assert.ok(!startTrial(state,0))
   p.levels[1]=2
   for(const [,,edges] of networkPresets(p,task)){
    setLabEdges(state,edges)
@@ -142,7 +155,7 @@ function testSurgery(){
  assert.equal(networkPresets(p).filter(([,,e])=>!missingNodes(p,e).length).length,2)
  setLabEdges(state,['01','16'])
  assert.deepEqual(p.edges,[])
- assert.equal(discoverNode(state,6),false)
+ assert.ok(!startTrial(state,6))
  assert.equal(state.cash,200)
  assert.ok(discoverNode(state,4))
  assert.equal(discoverNode(state,4),false)
@@ -271,7 +284,7 @@ function testWarehouse(){
  wire(8,3)
  assert.deepEqual(current().skills,[1,3])
  assert.equal(discoverNode(state,8),false)
- assert.equal(discoverNode(state,6),false)
+ assert.ok(!startTrial(state,6))
  assert.ok(discoverNode(state,4))
  assert.equal(state.cash,40)
  assert.deepEqual(state.projects[0].purchases,[])
@@ -543,14 +556,19 @@ function testTrials(){
   assert.ok(finishTrial(s,1))
   assert.equal(simulate(s).load,32)
   const cash=s.cash
-  assert.ok(startTrial(s,6,()=>.99))
-  assert.equal(s.cash,cash-900)
-  assert.ok(!startTrial(s,6))
+  assert.ok(startTrial(s,0,()=>.99))
+  assert.equal(s.cash,cash-150)
+  assert.ok(!startTrial(s,0))
   const resume=JSON.parse(JSON.stringify(s))
-  assert.ok(finishTrial(resume,2))
+  assert.ok(finishTrial(resume,1))
   assert.equal(resume.projects[0].results[6].grade,4)
   assert.equal(trialPrice(resume,6),180)
   assert.ok(!finishTrial(resume,1))
+  const legacy=fresh()
+  legacy.pendingTrial={i:7,index:0,creating:true,choices:s.pendingTrial.choices}
+  assert.ok(finishTrial(legacy,1))
+  assert.deepEqual(legacy.projects[0].purchases,[7])
+  assert.equal(legacy.cash,200)
   s.xp.fill(1000)
   const before=s.cash
   advanceProjects(s)

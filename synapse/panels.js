@@ -67,7 +67,7 @@ function initPanels(){
   },{passive:false})
  }
  $('pcBtn').onclick=()=>shop()
- $('boost').onclick=()=>trialPanel(s.pendingTrial?.i||selected||suggestTrial())
+ $('boost').onclick=()=>trialPanel(lab&&undiscovered(project).length?0:selected||suggestTrial())
  let pressed=null
  $('raise').onpointerdown=()=>pressed=selected
  $('raise').onclick=e=>{
@@ -84,7 +84,7 @@ function placeRaise(){
  const r=$('n1').offsetWidth/2+24
  const options=[-.8,-2.34,0,Math.PI,.65,2.49].map(a=>{
   const left=Math.max(24,Math.min(W-24,x+r*Math.cos(a))),top=Math.max(band+24,Math.min(H-24,y+r*Math.sin(a)))
-  const distance=Math.min(...coords.map(p=>Math.hypot(p.x-left,p.y-top)))
+  const distance=Math.min(...coords.map((p,i)=>lab&&locked(project,i)?Infinity:Math.hypot(p.x-left,p.y-top)))
   return {left,top,score:distance-Math.abs(top-y+r*.7)*.04}
  })
  const best=options.sort((a,b)=>b.score-a.score)[0]
@@ -133,7 +133,7 @@ function updatePanels(){
   if(selected===null)$('tip').textContent=labHint()
   if(dialog.open&&$('profile'))updateProfile()
  }
- $('boostCost').textContent=s.pendingTrial?'Выбор':(s.breakMeter||0)+' / '+breakthrough
+ $('boostCost').textContent=s.pendingTrial?'Выбор':lab&&undiscovered(project).length?'Новый':(s.breakMeter||0)+' / '+breakthrough
  if(dialog.open&&$('runTrial'))updateTrialPrice()
  simulation.flows.forEach((f,i)=>{
   const job=$('job'+i),p=s.projects[i],card=$('card'+i)
@@ -236,10 +236,17 @@ function trialPanel(i){
   if(pending.index!==s.index)openTask(pending.index)
   i=pending.i
  }
- const creating=lab&&locked(project,i)
+ const creating=pending?pending.creating:i===0
+ const pool=creating?undiscovered(project):[]
+ const randomDraw=creating&&i===0
  const current=project.results?.[i],meter=s.breakMeter||0
  const summary=current?'<b style="color:'+spectra[current.grade]+'">'+grades[current.grade]+'</b> · '+trialText(current):'Базовая версия'
  const choices=pending?pending.choices.map((r,n)=>{
+  if(randomDraw){
+   const id=pending.nodes[n]
+   const role=['Планирование','Проверка','Автономность','Интеллект'][id-4]
+   return `<button data-pick="${n}" style="--q:${spectra[r.grade]};--delay:${n*.13}s"><b>${names(id)}</b><em>${grades[r.grade]}</em><small>${role} · ${trialText(r)}</small></button>`
+  }
   let forecast=''
   if(!creating){
    const copy=structuredClone(s)
@@ -250,16 +257,16 @@ function trialPanel(i){
  }).join(''):''
  const guaranteed=pending&&!meter
  show(pending?guaranteed?'Научный прорыв':creating?'Выберите нейрон':'Выберите результат':creating?'Новый нейрон':'Эксперимент',`<section id="trial" class="${pending?'choosing':''}">
- <div class="specimen" style="--q:${current?spectra[current.grade]:'#87eefa'}"><i>✦</i><div><strong>${names(i)}</strong><small>${task.title}</small></div></div>
- <div class="installed">${creating?nodeDescription(i):'Сейчас · '+summary}</div><div class="options">
- ${pending?choices+(creating?'':'<button id="keepTrial">Оставить как есть</button>'):`<p>${creating?'Эксперимент создаст три варианта этого нейрона. Выберите один и подключите его к сети.':'Выберите один из трёх результатов или оставьте текущий. Оплата за эксперимент не возвращается.'}</p>
+ <div class="specimen" style="--q:${current?spectra[current.grade]:'#87eefa'}"><i>✦</i><div><strong>${randomDraw?task.title:names(i)}</strong><small>${randomDraw?'Открыто нейронов · '+(8-pool.length)+' / 8':task.title}</small></div></div>
+ <div class="installed">${randomDraw?(pending?'Выберите один вариант. Новый нейрон появится на поле.':'Возможные открытия · '+pool.map(names).join(' · ')):creating?nodeDescription(i):'Сейчас · '+summary}</div><div class="options">
+ ${pending?choices+(creating?'':'<button id="keepTrial">Оставить как есть</button>'):`<p>${creating?(pool.length===1?'Остался один нейрон. Выберите один из трёх наборов бонусов.':pool.length===2?'Выпадут обе функции. Одна из них получит два варианта бонусов. Выберите один нейрон.':'Из оставшихся нейронов случайно выпадут три разных. Выберите один для своей сети.'):'Выберите один из трёх результатов или оставьте текущий. Оплата за эксперимент не возвращается.'}</p>
  <div class="odds">${grades.map((g,k)=>'<span style="color:'+spectra[k]+'">'+g+' '+[40,30,20,8,2][k]+'%</span>').join('')}</div>
  <button id="runTrial" data-node="${i}"></button>`}
  </div><div class="breakBar">Прорыв · ${guaranteed?breakthrough:meter} / ${breakthrough}<progress value="${guaranteed?breakthrough:meter}" max="${breakthrough}"></progress></div>
  <small>Каждый 8-й опыт — эпический или легендарный вариант.</small></section>`)
  if(!pending){
   updateTrialPrice()
-  // A pointer released on a locked node must not also pay for the trial.
+  // Require a separate tap to pay.
   let pressed=false
   $('runTrial').onpointerdown=()=>pressed=true
   $('runTrial').onpointercancel=()=>pressed=false
@@ -276,7 +283,10 @@ function trialPanel(i){
  function pick(n){
   if(s.pendingTrial!==pending||!finishTrial(s,n))return
   const old=simulation.income
-  dialog.close();selected=null;refresh();save()
+  if(creating)i=pending.nodes?.[n]??pending.i
+  dialog.close();selected=null
+  if(creating)resize()
+  refresh();save()
   if(n<0)return say('Нейрон сохранён без изменений')
   $('n'+i).animate([{filter:'brightness(3)'},{filter:'none'}],850)
   if(creating){

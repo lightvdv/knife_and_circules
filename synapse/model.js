@@ -158,9 +158,23 @@ function sampleText(i,n){
 const grades=['Обычный','Улучшенный','Редкий','Эпический','Легендарный']
 const spectra=['#d4deef','#70f7ae','#64caff','#dd92ff','#ffda69']
 const breakthrough=8
+// Index zero is the data source and cannot be upgraded. Use it for discovery.
+function undiscovered(p){
+ return [4,5,6,7].filter(i=>locked(p,i))
+}
+function drawNodes(p,random){
+ const pool=undiscovered(p),nodes=[]
+ let bag=[]
+ while(nodes.length<3&&pool.length){
+  if(!bag.length)bag=pool.slice()
+  nodes.push(bag.splice(Math.floor(random()*bag.length),1)[0])
+ }
+ return nodes
+}
 function trialPrice(state,i){
  const index=state.index,p=state.projects[index]
- if(lab&&locked(p,i))return cases[index].costs[i]
+ if(i===0)return lab?cases[index].costs[4-undiscovered(p).length]:0
+ if(lab&&locked(p,i))return 0
  const n=(p.trials?.[i]||0)+p.levels[i]-1
  return (lab?[180,390,650,950]:[45,95,180,310])[Math.min(n,3)]
 }
@@ -191,8 +205,9 @@ function applyTrials(f,p){
 }
 function startTrial(state,i,random=Math.random){
  const p=state.projects[state.index],price=trialPrice(state,i)
- if(!Number.isInteger(i)||!i||!p.levels[i]||!price||state.pendingTrial||state.cash<price)return false
- const creating=lab&&locked(p,i)
+ if(!Number.isInteger(i)||(i!==0&&!p.levels[i])||!price||state.pendingTrial||state.cash<price)return false
+ const creating=i===0
+ const nodes=creating?drawNodes(p,random):undefined
  const count=(state.breakMeter||0)+1
  const choices=[0,1,2].map(kind=>{
   const roll=random()
@@ -205,20 +220,22 @@ function startTrial(state,i,random=Math.random){
   p.trials??={}
   p.trials[i]=(p.trials[i]||0)+1
  }
- state.pendingTrial={index:state.index,i,choices,creating}
+ state.pendingTrial={index:state.index,i,choices,creating,nodes}
  return true
 }
 function finishTrial(state,choice){
  const pending=state.pendingTrial
  if(!pending||choice!==-1&&!pending.choices[choice])return false
  const p=state.projects[pending.index]
+ // Existing paid trials from v0.27 still target a specific neuron.
+ const i=pending.nodes?.[choice]??pending.i
  if(pending.creating){
-  if(choice===-1||!locked(p,pending.i))return false
-  p.purchases.push(pending.i)
+  if(choice===-1||!locked(p,i))return false
+  p.purchases.push(i)
  }
  if(choice!==-1){
   p.results??={}
-  p.results[pending.i]={...pending.choices[choice],since:p.experience||0}
+  p.results[i]={...pending.choices[choice],since:p.experience||0}
  }
  delete state.pendingTrial
  return true
