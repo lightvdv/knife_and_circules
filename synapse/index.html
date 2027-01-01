@@ -539,7 +539,7 @@ dialog:has(#trial){background:radial-gradient(ellipse at 12% 0,#273962,transpare
 <main>
 <header><button id="menu" aria-label="Меню">☰</button><div id="heading"><h1 id="title"></h1></div><div id="money"><b id="cash"></b><small id="income"></small></div><button id="pcBtn" aria-label="Улучшения ПК">↑ ПК</button><button id="pace">×1</button></header>
 
-<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.28.0</small><button id="raise" hidden></button></section>
+<div id="stage"><output id="note" hidden></output><section id="board"><canvas id="bg"></canvas><svg id="lines" aria-hidden="true"></svg><canvas id="signals" aria-hidden="true"></canvas><div id="nodes"></div><small id="version">Синапс · v0.29.0</small><button id="raise" hidden></button></section>
 <aside id="rail"><button id="expand" aria-label="Развернуть задания">«</button><div id="shortcuts"></div></aside></div>
 <button id="shade" hidden aria-label="Закрыть задания"></button>
 <aside id="drawer" hidden><div class="drawerTitle"><strong>Задания</strong><button id="fold" aria-label="Свернуть задания">»</button></div><section id="goal"><b id="goalTitle"></b><small id="goalDetail"></small><progress id="goalBar"></progress><button id="finish" hidden></button></section><div id="cards"></div>
@@ -1059,6 +1059,8 @@ function worldOutcome(state,f,total,success,i=0){
   if(w.successes>=1000&&w.successes-success<1000)log(i?'Магазины переходят на ежедневные поставки. На полках реже заканчиваются продукты.':'Тысяча пациентов прошла лечение с ИИ. Больницы открывают бесплатные консультации.')
  }
  w.reputation=Math.max(-25,Math.min(25,w.reputation+.2*success-.8*(total-success)))
+ // A pilot that hasn't expanded yet cannot be suspended for poor deployment.
+ if(w.sites===1&&!w.review)w.reputation=Math.max(0,w.reputation)
  if(!w.review&&w.reputation<=-6){
   w.review=true;w.recovery=0
   if(i>=2)log('Проект «'+research[i].title+'» приостановил расширение после жалоб жителей.',i+2)
@@ -1637,7 +1639,10 @@ function networkFlow(p,edges,task=surgery){
  const planned=running&&operators.every(o=>o.input===4)
  const watched=running&&operators.every(o=>o.watched)
  const extra=edges.length-valid.length-operators.filter(o=>o.input===1).length
- const accuracy=stock&&running?Math.max(25,Math.min(99,(precise?86:48)+(planned?4:0)+(watched?9:0)+(doctor&&robot?4:0)-(robot&&!doctor?5:0)-extra*3)):running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
+ const base=precise?(stock?59:56):(stock?34:37)
+ const checks=(planned?(stock?4:10):0)+(watched?(stock?9:6):0)
+ const operator=doctor&&robot?4:robot?-(stock?5:3):0
+ const accuracy=running?Math.max(20,Math.min(72,base+checks+operator-extra*3)):0
  const levels=[...active].reduce((v,i)=>v+(i?p.levels[i]-1:0),0)
  const speed=stock&&running?((robot&&!doctor?50:32)+4*levels)*(planned?1.25:1)*(learning?1.15:1)*.95**extra:running?((robot&&!doctor?46:30)+4*levels)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
  const reason=task.failure?task.failure:stock?(!precise?'Товар не сверили с заказом':!watched?'В посылке лишний товар':'Повреждена упаковка'):!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
@@ -2013,7 +2018,7 @@ function evaluate(task,project,edges=project.edges){
  const running=active.has(3)
  const excess=edges.filter(e=>!valid.includes(e)&&e[1]!=='3').length
  const quality=valid.length/task.good.length
- const accuracy=running?Math.max(20,Math.round(56+43*quality-4*excess)):0
+ const accuracy=running?Math.max(20,Math.round(38+34*quality-4*excess)):0
  const levels=[...active].filter(i=>i!==0).reduce((v,i)=>v+project.levels[i]-1,0)
  const speed=running?(15+quality*14+levels*4)*.95**(edges.length-valid.length):0
  const income=Math.round(speed*accuracy*task.price/100)
@@ -2077,15 +2082,21 @@ function migrateHardware(state){
  delete state.gpu;delete state.cpu;delete state.ram
  state.keepOpen=Math.max(1,state.index+1,state.projects.findLastIndex(p=>p.edges.length||p.purchases.length||p.experience||p.levels.some(v=>v>1))+1)
 }
+const hardwareLimit=10,trialLimit=23
+function hardwareAccuracy(state){
+ const steps=lab?state.racks.flat().reduce((total,level)=>total+level,0)-1:state.cpu+state.ram+state.gpu
+ return Math.min(hardwareLimit,steps)
+}
 function simulate(state,edges=state.projects[state.index].edges){
  const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
+ const hardware=hardwareAccuracy(state)
  const count=flows.filter(f=>f.running).length
  const {bonus,capacity}=equipment(state)
  const factor=(lab ? .36 : .55)*(1+bonus/100)
  for(const [i,f] of flows.entries()){
   f.load=lab&&f.running?research[i].power:0
   f.reward=lab?contract(state,i,f.coordinated):cases[i].price
-  applyTrials(f,state.projects[i])
+  applyTrials(f,state.projects[i],hardware)
  }
  const load=flows.reduce((sum,f)=>sum+f.load,0)
  const efficiency=load>capacity?capacity/load:1
@@ -2094,7 +2105,7 @@ function simulate(state,edges=state.projects[state.index].edges){
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
  }
- return {flows,count,capacity,load,efficiency,bonus,income:flows.reduce((sum,f)=>sum+f.income,0)}
+ return {flows,count,capacity,load,efficiency,bonus,hardware,income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
 function withWire(edges,a,b){
  if(a===b||!b)return edges
@@ -2157,10 +2168,10 @@ function trialPrice(state,i){
 function trialBonus(result){
  const {kind,grade:g}=result
  const speed=[3,7,12,20,35][g]
- return {speed:kind===0?speed:Math.ceil(speed/3),accuracy:kind===1?[2,4,7,11,16][g]:0,
+ return {speed:kind===0?speed:Math.ceil(speed/3),accuracy:kind===1?[2,4,6,8,10][g]:g+1,
   reward:kind===2?[1,2,3,5,8][g]:0,trait:lab&&g>=2?kind:-1}
 }
-function applyTrials(f,p){
+function applyTrials(f,p,hardware){
  if(!f.running)return
  let speed=0,saving=0,reward=0,accuracy=0
  for(const i of f.active){
@@ -2175,7 +2186,10 @@ function applyTrials(f,p){
   if(b.trait===2)speed+=Math.min(20,Math.floor((p.experience-result.since)/10))
  }
  f.speed*=1+speed/100
- f.accuracy=Math.min(100,f.accuracy+accuracy)
+ // Only connected neurons contribute. Keep wiring, trials and hardware distinct in previews.
+ f.wiring=f.accuracy
+ f.training=Math.min(trialLimit,accuracy)
+ f.accuracy=Math.min(100,f.wiring+f.training+hardware)
  f.reward+=reward
  if(lab)f.load=Math.ceil(f.load*Math.max(.2,1-saving/100))
 }
@@ -3230,6 +3244,11 @@ function updateShop(){
  $('buyPart').disabled=!price||s.cash<price
  $('buyPart').textContent=!price?'Максимальный уровень':(s.cash<price?'Нужно ':pc.dataset.action+' · ')+cash(price)
 }
+function accuracyPreview(next){
+ const active=flow.running
+ const value=sim=>active?sim.flows[s.index].accuracy+'%':'+'+sim.hardware+' п. п.'
+ return (active?'Точность сети':'Бонус точности')+'<b>'+value(simulation)+(next&&value(next)!==value(simulation)?' → '+value(next):'')+'</b>'
+}
 function shop(k='gpu'){
  if(lab){
   const r=s.racks.findIndex(row=>row.length<unitLimit)
@@ -3241,7 +3260,7 @@ function shop(k='gpu'){
  <div class="pcVisual">${computerArt()}${Object.keys(parts).map(id=>'<button data-id="'+id+'" class="partSelect '+id+'" aria-label="'+parts[id].title+'" aria-pressed="'+(k===id)+'"></button>').join('')}</div>
  <div class="pcOptions"><div class="partTabs">${Object.keys(parts).map(id=>'<button data-id="'+id+'" aria-pressed="'+(k===id)+'">'+parts[id].title+'<b>'+spec[id]+'</b></button>').join('')}</div>
  <div class="pcDelta">Скорость сетей<b>${100+simulation.bonus}%${future?' → '+(100+future.bonus)+'%':''}</b></div>
- <div class="pcDelta">Доход в минуту<b>${cash(simulation.income)}${future?' → '+cash(future.income):''}</b></div>
+ <div class="pcDelta">${accuracyPreview(future)}</div>
  <button id="buyPart"></button></div></section>`)
  $('pc').querySelectorAll('[data-id]').forEach(el=>el.onclick=()=>shop(el.dataset.id))
  $('buyPart').onclick=()=>{
@@ -3260,7 +3279,7 @@ function rackShop(r,u){
  <div class="pcDelta">Мощность<b>${simulation.capacity}${next&&next.capacity!==simulation.capacity?' → '+next.capacity:''}</b></div>
  <div class="pcDelta">Скорость сетей<b>${speed(simulation)}${next?' → '+speed(next):''}</b></div>
  <button id="buyPart"></button>
- <small>Коснитесь юнита для улучшения или «＋» для установки.</small></div></section>`)
+ <small>Бонус точности · +${simulation.hardware}${next&&next.hardware!==simulation.hardware?' → +'+next.hardware:''} из ${hardwareLimit} п. п.</small></div></section>`)
  $('racks').querySelectorAll('button').forEach(b=>b.onclick=()=>rackShop(+b.dataset.r,+b.dataset.u))
  $('buyPart').onclick=()=>{
   if(!installHardware(s,r,u))return
@@ -3313,14 +3332,16 @@ function trialPanel(i){
   if(!creating){
    const copy=structuredClone(s)
    finishTrial(copy,n)
-   forecast=flow.running&&flow.active.has(i)?delta(simulate(copy).income-simulation.income):'Вне сети'
+   const after=simulate(copy)
+   forecast=flow.running&&flow.active.has(i)?flow.accuracy+'% → '+after.flows[s.index].accuracy+'% · '+delta(after.income-simulation.income):'Вне сети'
   }
   return '<button data-pick="'+n+'" style="--q:'+spectra[r.grade]+';--delay:'+n*.13+'s"><b>'+grades[r.grade]+'</b><em>'+forecast+'</em><span>'+trialText(r)+'</span></button>'
  }).join(''):''
  const guaranteed=pending&&!meter
+ const breakdown=flow.running?`<small class="qualitySum">Точность ${flow.accuracy}% · Связи ${flow.wiring} · Опыты +${flow.training}/${trialLimit} · Техника +${simulation.hardware}/${hardwareLimit}</small>`:''
  show(pending?guaranteed?'Научный прорыв':creating?'Выберите нейрон':'Выберите результат':creating?'Новый нейрон':'Эксперимент',`<section id="trial" class="${pending?'choosing':''}">
  <div class="specimen" style="--q:${current?spectra[current.grade]:'#87eefa'}"><i>✦</i><div><strong>${randomDraw?task.title:names(i)}</strong><small>${randomDraw?'Открыто нейронов · '+(8-pool.length)+' / 8':task.title}</small></div></div>
- <div class="installed">${randomDraw?(pending?'Выберите один вариант. Новый нейрон появится на поле.':'Возможные открытия · '+pool.map(names).join(' · ')):creating?nodeDescription(i):'Сейчас · '+summary}</div><div class="options">
+ <div class="installed">${randomDraw?(pending?'Выберите один вариант. Новый нейрон появится на поле.':'Возможные открытия · '+pool.map(names).join(' · ')):creating?nodeDescription(i):'Сейчас · '+summary}${breakdown}</div><div class="options">
  ${pending?choices+(creating?'':'<button id="keepTrial">Оставить как есть</button>'):`<p>${creating?(pool.length===1?'Остался один нейрон. Выберите один из трёх наборов бонусов.':pool.length===2?'Выпадут обе функции. Одна из них получит два варианта бонусов. Выберите один нейрон.':'Из оставшихся нейронов случайно выпадут три разных. Выберите один для своей сети.'):'Выберите один из трёх результатов или оставьте текущий. Оплата за эксперимент не возвращается.'}</p>
  <div class="odds">${grades.map((g,k)=>'<span style="color:'+spectra[k]+'">'+g+' '+[40,30,20,8,2][k]+'%</span>').join('')}</div>
  <button id="runTrial" data-node="${i}"></button>`}
@@ -3344,7 +3365,7 @@ function trialPanel(i){
  }
  function pick(n){
   if(s.pendingTrial!==pending||!finishTrial(s,n))return
-  const old=simulation.income
+  const old=simulation.income,before=flow.accuracy
   if(creating)i=pending.nodes?.[n]??pending.i
   dialog.close();selected=null
   if(creating)resize()
@@ -3355,7 +3376,7 @@ function trialPanel(i){
    $('n'+i).querySelector('.core').animate([{transform:'scale(.25)'},{transform:'scale(1.2)',offset:.65},{transform:'scale(1)'}],620)
    return say('Открыт · '+names(i)+' · '+grades[project.results[i].grade])
   }
-  say(grades[project.results[i].grade]+' · '+delta(simulation.income-old))
+  say((flow.running?before+'% → '+flow.accuracy+'%':grades[project.results[i].grade])+' · '+delta(simulation.income-old))
  }
  if(!creating)$('keepTrial').onclick=()=>pick(-1)
  for(const btn of $('trial').querySelectorAll('[data-pick]'))btn.onclick=()=>pick(+btn.dataset.pick)

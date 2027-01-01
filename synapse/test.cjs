@@ -51,7 +51,7 @@ function test(){
   assert.ok(p.correct)
   p.edges=[...c.good]
   const best=evaluate(c,p)
-  assert.equal(best.accuracy,99)
+  assert.equal(best.accuracy,72)
   assert.ok(best.income>auto.income)
   tick(p,c,best,10,()=>0)
   assert.ok(p.hits>0)
@@ -177,17 +177,17 @@ function testSurgery(){
  wire(1,2)
  assert.equal(flow().running,false)
  wire(2,3)
- assert.equal(flow().accuracy,83)
+ assert.equal(flow().accuracy,56)
  assert.deepEqual(flow().skills,[1])
  const initial=labStatus(state)
  researchHits(state,0,flow(),19)
  assert.equal(labStatus(state).trust,initial.trust)
  const [doctor,guarded,robot,safe,learn]=networkPresets(p).map(([,,e])=>networkFlow(p,e))
- assert.ok(doctor.accuracy>83&&guarded.accuracy>doctor.accuracy)
+ assert.ok(doctor.accuracy>56&&guarded.accuracy>doctor.accuracy)
  assert.ok(robot.speed>doctor.speed&&safe.speed===robot.speed&&safe.accuracy>robot.accuracy)
  assert.equal(guarded.speed,doctor.speed)
- assert.equal(doctor.income,502)
- assert.equal(guarded.income,535)
+ assert.equal(doctor.income,356)
+ assert.equal(guarded.income,389)
  // Compare forecasts and actual payouts over 100 attempts with the new monitor bonus.
  for(const id of [3,6]){
   for(const input of [1,2,4]){
@@ -200,7 +200,7 @@ function testSurgery(){
     let n=0
     return tick(newNetwork(),surgery,f,6000/f.speed,()=> (n++ + .5)/100)
    }
-   assert.equal(payout(monitored)-payout(base),6*surgery.price)
+   assert.equal(payout(monitored)-payout(base),7*surgery.price)
   }
  }
  assert.ok(learn.speed>safe.speed)
@@ -217,12 +217,12 @@ function testSurgery(){
  assert.equal(p.experience,19)
  assert.equal(p.levels[1],2)
  wire(6,1)
- assert.equal(flow().accuracy,48)
+ assert.equal(flow().accuracy,35)
  assert.match(flow().reason,/Контур/)
  researchHits(state,0,flow(),10)
  assert.equal(labStatus(state).fear,initial.fear)
  wire(1,2);wire(2,4);wire(4,6);wire(5,6)
- assert.equal(flow().accuracy,safe.accuracy)
+ assert.equal(flow().accuracy,safe.accuracy+3)
  assert.ok(!p.edges.includes('16'))
 }
 vm.runInNewContext(read('projects.js')+'\n'+read('world.js')+'\n'+read('surgery.js')+'\n'+read('lab.js')+'\n'+read('model.js')+'\n'+discoverNode+'\n('+testSurgery+')()',{assert,location:{search:'?lab=1'},URLSearchParams})
@@ -237,11 +237,15 @@ function testWorld(){
  researchHits(state,0,run(),20)
  assert.deepEqual(state.xp,[0,10,0,10])
  worldOutcome(state,run(),20,20)
+ assert.equal(w.sites,1)
+ state.projects[0].results={1:{kind:1,grade:4},2:{kind:1,grade:4},3:{kind:1,grade:4}}
+ state.racks=[[2]]
+ worldOutcome(state,run(),20,20)
  assert.equal(w.sites,2)
- assert.equal(w.successes,20)
+ assert.equal(w.successes,40)
  const linked=run()
  assert.equal(linked.reward,20)
- assert.equal(linked.income,179)
+ assert.equal(linked.income,247)
  assert.equal(tick(newNetwork(),surgery,linked,6,()=>0),20)
  setLabEdges(state,surgery.auto)
  assert.equal(run().reward,19)
@@ -252,6 +256,7 @@ function testWorld(){
  worldOutcome(state,run(),15,15)
  assert.ok(w.review&&sites===w.sites)
  state.projects[0].purchases=[4,6]
+ state.racks=[[3,3,2]]
  setLabEdges(state,['01','12','24','46','68'])
  worldOutcome(state,run(),10,10)
  assert.ok(!w.review)
@@ -279,7 +284,7 @@ function testWarehouse(){
  const wire=(a,b)=>setLabEdges(state,labWire(warehouse,p.edges,a,b))
  wire(1,2);wire(2,3)
  assert.equal(current().reward,16)
- assert.equal(current().accuracy,86)
+ assert.equal(current().accuracy,59)
  assert.deepEqual(current().skills,[1])
  wire(8,3)
  assert.deepEqual(current().skills,[1,3])
@@ -289,7 +294,9 @@ function testWarehouse(){
  assert.equal(state.cash,40)
  assert.deepEqual(state.projects[0].purchases,[])
  researchHits(state,1,current(),20)
+ p.results[1]={kind:1,grade:4};p.results[2]={kind:1,grade:4};p.results[3]={kind:0,grade:0}
  worldOutcome(state,current(),20,20,1)
+ delete p.results[1];delete p.results[2];delete p.results[3]
  assert.equal(stock.sites,2)
  assert.equal(state.world.sites,1)
  assert.equal(stock.successes,20)
@@ -302,7 +309,7 @@ function testWarehouse(){
  state.cash=5000
  for(const i of [5,6,7])assert.ok(discoverNode(state,i))
  wire(5,3)
- assert.equal(current().accuracy,99)
+ assert.equal(current().accuracy,74)
  for(const [,,edges] of networkPresets(p,warehouse)){
   setLabEdges(state,edges)
   assert.ok(current().running)
@@ -377,7 +384,7 @@ function testTraining(){
  setLabEdges(state,[...warehouse.auto,'38'])
  const sim=simulate(state),f=sim.flows[1]
  assert.equal(trainingShare(f),.5)
- assert.deepEqual(trainingRates(sim.flows),[0,32*.36*86/200,0,32*.36*86/200])
+ assert.deepEqual(trainingRates(sim.flows),[0,32*.36*59/200,0,32*.36*59/200])
  researchHits(state,1,f,1)
  assert.equal(state.projects[0].experience,0)
  assert.equal(state.projects[1].experience,1)
@@ -578,3 +585,35 @@ function testTrials(){
  }
 }
 for(const search of ['','?lab=1'])vm.runInNewContext(['projects.js','world.js','surgery.js','lab.js','model.js'].map(read).join('\n')+'\n('+testTrials+')()',{assert,location:{search},URLSearchParams})
+
+function testAccuracy(){
+ const state=fresh()
+ const readFlow=()=>simulate(state).flows[state.index]
+ for(const [i,c] of cases.entries()){
+  const p=state.projects[i]
+  state.index=i
+  if(lab)p.purchases=[4,5,6,7]
+  p.edges=lab?['01','12','24','43','05','53']:c.good
+  assert.equal(readFlow().accuracy,72)
+  p.results={1:{grade:4,kind:1}}
+  assert.equal(readFlow().accuracy,82)
+  p.results[2]={grade:4,kind:1}
+  p.results[3]={grade:3,kind:1}
+  assert.equal(readFlow().accuracy,95)
+ }
+ if(lab)state.racks=[[3,3]]
+ else state.gpu=5
+ for(const [i,c] of cases.entries()){
+  state.index=i
+  assert.equal(readFlow().accuracy,100)
+  const p=state.projects[i]
+  p.results={}
+  assert.equal(readFlow().accuracy,77)
+  p.edges=[]
+  assert.equal(readFlow().accuracy,0)
+ }
+ if(lab)state.racks=[[3,3,3,3]]
+ else Object.assign(state,{gpu:6,cpu:5,ram:4})
+ assert.equal(simulate(state).hardware,10)
+}
+for(const search of ['','?lab=1'])vm.runInNewContext(['projects.js','world.js','surgery.js','lab.js','model.js'].map(read).join('\n')+'\n('+testAccuracy+')()',{assert,location:{search},URLSearchParams})

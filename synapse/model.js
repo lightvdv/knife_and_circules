@@ -37,7 +37,7 @@ function evaluate(task,project,edges=project.edges){
  const running=active.has(3)
  const excess=edges.filter(e=>!valid.includes(e)&&e[1]!=='3').length
  const quality=valid.length/task.good.length
- const accuracy=running?Math.max(20,Math.round(56+43*quality-4*excess)):0
+ const accuracy=running?Math.max(20,Math.round(38+34*quality-4*excess)):0
  const levels=[...active].filter(i=>i!==0).reduce((v,i)=>v+project.levels[i]-1,0)
  const speed=running?(15+quality*14+levels*4)*.95**(edges.length-valid.length):0
  const income=Math.round(speed*accuracy*task.price/100)
@@ -101,15 +101,21 @@ function migrateHardware(state){
  delete state.gpu;delete state.cpu;delete state.ram
  state.keepOpen=Math.max(1,state.index+1,state.projects.findLastIndex(p=>p.edges.length||p.purchases.length||p.experience||p.levels.some(v=>v>1))+1)
 }
+const hardwareLimit=10,trialLimit=23
+function hardwareAccuracy(state){
+ const steps=lab?state.racks.flat().reduce((total,level)=>total+level,0)-1:state.cpu+state.ram+state.gpu
+ return Math.min(hardwareLimit,steps)
+}
 function simulate(state,edges=state.projects[state.index].edges){
  const flows=cases.map((task,i)=>evaluate(task,state.projects[i],i===state.index?edges:state.projects[i].edges))
+ const hardware=hardwareAccuracy(state)
  const count=flows.filter(f=>f.running).length
  const {bonus,capacity}=equipment(state)
  const factor=(lab ? .36 : .55)*(1+bonus/100)
  for(const [i,f] of flows.entries()){
   f.load=lab&&f.running?research[i].power:0
   f.reward=lab?contract(state,i,f.coordinated):cases[i].price
-  applyTrials(f,state.projects[i])
+  applyTrials(f,state.projects[i],hardware)
  }
  const load=flows.reduce((sum,f)=>sum+f.load,0)
  const efficiency=load>capacity?capacity/load:1
@@ -118,7 +124,7 @@ function simulate(state,edges=state.projects[state.index].edges){
   if(f.skills?.length)f.speed*=1+.15*f.skills.filter(id=>state.xp[id]>=skillGoal).length/f.skills.length
   f.income=Math.round(f.speed*f.accuracy*(f.reward??cases[i].price)/100)
  }
- return {flows,count,capacity,load,efficiency,bonus,income:flows.reduce((sum,f)=>sum+f.income,0)}
+ return {flows,count,capacity,load,efficiency,bonus,hardware,income:flows.reduce((sum,f)=>sum+f.income,0)}
 }
 function withWire(edges,a,b){
  if(a===b||!b)return edges
@@ -181,10 +187,10 @@ function trialPrice(state,i){
 function trialBonus(result){
  const {kind,grade:g}=result
  const speed=[3,7,12,20,35][g]
- return {speed:kind===0?speed:Math.ceil(speed/3),accuracy:kind===1?[2,4,7,11,16][g]:0,
+ return {speed:kind===0?speed:Math.ceil(speed/3),accuracy:kind===1?[2,4,6,8,10][g]:g+1,
   reward:kind===2?[1,2,3,5,8][g]:0,trait:lab&&g>=2?kind:-1}
 }
-function applyTrials(f,p){
+function applyTrials(f,p,hardware){
  if(!f.running)return
  let speed=0,saving=0,reward=0,accuracy=0
  for(const i of f.active){
@@ -199,7 +205,10 @@ function applyTrials(f,p){
   if(b.trait===2)speed+=Math.min(20,Math.floor((p.experience-result.since)/10))
  }
  f.speed*=1+speed/100
- f.accuracy=Math.min(100,f.accuracy+accuracy)
+ // Only connected neurons contribute. Keep wiring, trials and hardware distinct in previews.
+ f.wiring=f.accuracy
+ f.training=Math.min(trialLimit,accuracy)
+ f.accuracy=Math.min(100,f.wiring+f.training+hardware)
  f.reward+=reward
  if(lab)f.load=Math.ceil(f.load*Math.max(.2,1-saving/100))
 }

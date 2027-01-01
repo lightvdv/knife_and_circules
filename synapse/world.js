@@ -145,6 +145,8 @@ function worldOutcome(state,f,total,success,i=0){
   if(w.successes>=1000&&w.successes-success<1000)log(i?'Магазины переходят на ежедневные поставки. На полках реже заканчиваются продукты.':'Тысяча пациентов прошла лечение с ИИ. Больницы открывают бесплатные консультации.')
  }
  w.reputation=Math.max(-25,Math.min(25,w.reputation+.2*success-.8*(total-success)))
+ // A pilot that hasn't expanded yet cannot be suspended for poor deployment.
+ if(w.sites===1&&!w.review)w.reputation=Math.max(0,w.reputation)
  if(!w.review&&w.reputation<=-6){
   w.review=true;w.recovery=0
   if(i>=2)log('Проект «'+research[i].title+'» приостановил расширение после жалоб жителей.',i+2)

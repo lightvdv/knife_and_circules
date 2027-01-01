@@ -87,7 +87,10 @@ function networkFlow(p,edges,task=surgery){
  const planned=running&&operators.every(o=>o.input===4)
  const watched=running&&operators.every(o=>o.watched)
  const extra=edges.length-valid.length-operators.filter(o=>o.input===1).length
- const accuracy=stock&&running?Math.max(25,Math.min(99,(precise?86:48)+(planned?4:0)+(watched?9:0)+(doctor&&robot?4:0)-(robot&&!doctor?5:0)-extra*3)):running?Math.min(99,Math.max(25,(precise?83:51)+(planned?10:0)+(watched?6:0)+(doctor&&robot?6:0)-(robot&&!doctor?3:0)-extra*3)):0
+ const base=precise?(stock?59:56):(stock?34:37)
+ const checks=(planned?(stock?4:10):0)+(watched?(stock?9:6):0)
+ const operator=doctor&&robot?4:robot?-(stock?5:3):0
+ const accuracy=running?Math.max(20,Math.min(72,base+checks+operator-extra*3)):0
  const levels=[...active].reduce((v,i)=>v+(i?p.levels[i]-1:0),0)
  const speed=stock&&running?((robot&&!doctor?50:32)+4*levels)*(planned?1.25:1)*(learning?1.15:1)*.95**extra:running?((robot&&!doctor?46:30)+4*levels)*(doctor&&robot?.88:1)*(learning?1.25:1)*.95**extra:0
  const reason=task.failure?task.failure:stock?(!precise?'Товар не сверили с заказом':!watched?'В посылке лишний товар':'Повреждена упаковка'):!precise?'Контур опухоли не уточнён':!planned?'Не хватило плана операции':!watched?'Изменение пульса осталось незамеченным':'Потребовалась повторная проверка'
