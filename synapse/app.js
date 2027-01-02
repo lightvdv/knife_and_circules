@@ -154,7 +154,7 @@ function refresh(){
    b.setAttribute('aria-label',b.getAttribute('aria-label')+' · '+grades[result.grade])
   }else delete b.dataset.quality
   b.dataset.level=project.levels[i]
-  b.querySelector('.rank').textContent=result?'✦'.repeat(result.grade+1):project.levels[i]>1?'★'.repeat(project.levels[i]):''
+  b.querySelector('.rank').textContent=result?result.grade===5?'✦ MAX':'✦'.repeat(result.grade+1):project.levels[i]>1?'★'.repeat(project.levels[i]):''
  })
  $('undo').disabled=!historyLog[s.index].length;$('clear').disabled=!project.edges.length
  drawLines();stats();hint()

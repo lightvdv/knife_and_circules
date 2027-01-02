@@ -12,11 +12,7 @@ function discoverNode(state,id){
   return (pool.indexOf(id)+.5)/pool.length
  }
  if(!locked(p,id)||!startTrial(state,0,random))return false
- const nodes=state.pendingTrial.nodes
- assert.equal(nodes.length,3)
- assert.equal(nodes[0],id)
- assert.equal(new Set(nodes).size,Math.min(3,pool.length))
- assert.ok(nodes.every(i=>pool.includes(i)))
+ assert.equal(state.pendingTrial.i,id)
  assert.ok(locked(p,id))
  assert.ok(!finishTrial(state,-1))
  assert.ok(finishTrial(state,0))
@@ -543,36 +539,46 @@ function testTrials(){
  s.cash=0
  assert.ok(!startTrial(s,1))
  s.cash=100000
- for(let n=1;n<=8;n++){
-  const price=trialPrice(s,1),before=s.cash
-  assert.ok(startTrial(s,1,()=>.1))
-  assert.ok(!startTrial(s,1))
-  assert.equal(s.cash,before-price)
-  assert.equal(s.pendingTrial.choices.length,3)
-  assert.equal(s.pendingTrial.choices[0].grade,n===8?3:0)
-  assert.ok(finishTrial(s,n===1?0:-1))
-  assert.equal(p.results[1].grade,0)
- }
- assert.equal(s.breakMeter,0)
+ assert.ok(startTrial(s,1,()=>.1))
+ assert.ok(!startTrial(s,1))
+ assert.equal(s.pendingTrial.result.grade,0)
+ assert.ok(finishTrial(s))
  assert.ok(simulate(s).income>early.income)
- assert.ok(startTrial(s,1,()=>.99))
- const copy=JSON.parse(JSON.stringify(s))
- assert.ok(finishTrial(copy,2))
- assert.equal(simulate(copy).flows[0].reward,early.flows[0].reward+8)
+ const prior=JSON.stringify(p.results)
+ for(const [grade,chance] of [95,80,60,35,15].entries()){
+  const price=trialPrice(s,1),before=s.cash
+  assert.ok(startTrial(s,1,()=>.5))
+  for(let j=0;j<grade;j++)assert.ok(pushTrial(s,()=>0))
+  assert.equal(s.pendingTrial.result.grade,grade)
+  const copy=JSON.parse(JSON.stringify(s))
+  assert.ok(pushTrial(copy,()=>(chance-.01)/100))
+  assert.equal(copy.pendingTrial.result.grade,grade+1)
+  assert.equal(pushTrial(s,()=>chance/100),false)
+  assert.equal(s.cash,before-price)
+  assert.equal(JSON.stringify(p.results),prior)
+  assert.ok(!s.pendingTrial&&!finishTrial(s))
+ }
+ assert.ok(startTrial(s,1,()=>.5))
+ for(let j=0;j<5;j++)assert.ok(pushTrial(s,()=>0))
+ assert.equal(pushTrial(s),undefined)
+ assert.ok(finishTrial(s))
+ assert.equal(p.results[1].grade,5)
+ assert.equal(simulate(s).flows[0].reward,early.flows[0].reward+10)
  if(lab){
-  assert.ok(finishTrial(s,1))
   assert.equal(simulate(s).load,32)
   const cash=s.cash
   assert.ok(startTrial(s,0,()=>.99))
   assert.equal(s.cash,cash-150)
   assert.ok(!startTrial(s,0))
   const resume=JSON.parse(JSON.stringify(s))
-  assert.ok(finishTrial(resume,1))
-  assert.equal(resume.projects[0].results[6].grade,4)
-  assert.equal(trialPrice(resume,6),180)
-  assert.ok(!finishTrial(resume,1))
+  assert.ok(finishTrial(resume))
+  assert.equal(resume.projects[0].results[7].grade,0)
+  assert.equal(trialPrice(resume,7),180)
+  assert.ok(!finishTrial(resume))
+  assert.equal(pushTrial(s,()=>.99),false)
+  assert.deepEqual(p.purchases,[])
   const legacy=fresh()
-  legacy.pendingTrial={i:7,index:0,creating:true,choices:s.pendingTrial.choices}
+  legacy.pendingTrial={i:7,index:0,creating:true,choices:[{kind:0,grade:1},{kind:2,grade:4}]}
   assert.ok(finishTrial(legacy,1))
   assert.deepEqual(legacy.projects[0].purchases,[7])
   assert.equal(legacy.cash,200)

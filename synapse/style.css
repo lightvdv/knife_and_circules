@@ -445,7 +445,7 @@ dialog:has(#worldFinale){background:radial-gradient(ellipse at top,#173252,#040b
 /* Experimental quality surrounds the skill colour. */
 #nodes [data-quality] .core:before{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--q);border-left-color:transparent;box-shadow:0 0 9px var(--q);animation:orbit 7s linear infinite}
 #nodes [data-quality] .rank{color:var(--q);letter-spacing:1px;font-size:9px;white-space:nowrap}
-#nodes :is([data-quality="3"],[data-quality="4"]) .core:after{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px dashed var(--q);animation:orbit 14s linear infinite reverse}
+#nodes :is([data-quality="3"],[data-quality="4"],[data-quality="5"]) .core:after{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px dashed var(--q);animation:orbit 14s linear infinite reverse}
 dialog:has(#trial){background:radial-gradient(ellipse at 12% 0,#273962,transparent 58%),#0c142d}
 #trial{clear:both;font-size:13px}
 .specimen{display:flex;align-items:center;gap:16px;padding:6px}
@@ -461,11 +461,7 @@ dialog:has(#trial){background:radial-gradient(ellipse at 12% 0,#273962,transpare
 #trial #runTrial,#trial #keepTrial{text-align:center}
 #trial #runTrial{background:linear-gradient(110deg,#8fffe0,#83d6ff);color:#091632}
 #trial #runTrial:disabled{opacity:.65}
-.breakBar{margin-top:10px;color:#ffdc82}
-.breakBar progress{display:block;width:100%;height:8px;margin:5px 0;accent-color:#ffd462}
 @keyframes revealTrial{from{transform:translateY(10px);filter:brightness(2);opacity:0}}
-.choosing .specimen i:after{content:'';position:absolute;width:54px;height:54px;border:2px dashed var(--q);border-radius:50%;animation:trialSpin .75s both}
-@keyframes trialSpin{from{transform:scale(.2)}to{transform:scale(1.5) rotate(160deg);opacity:0}}
 @media(orientation:landscape) and (max-height:540px){
  dialog:has(#trial){width:min(94vw,760px);padding:12px}
  dialog:has(#trial) h2{margin:3px 0 8px}
@@ -474,10 +470,27 @@ dialog:has(#trial){background:radial-gradient(ellipse at 12% 0,#273962,transpare
  #trial .specimen{gap:10px}
  #trial .specimen strong{font-size:14px}
  #trial .specimen i{width:32px;height:32px}
- #trial .installed,#trial .breakBar{margin:0}
+ #trial .installed{margin:0}
  #trial [data-pick],#trial #keepTrial{padding:6px 10px;margin:2px 0}
 }
 @media(prefers-reduced-motion:reduce){#trial *,#trial i:after,#nodes [data-quality] .core:before,#nodes [data-quality] .core:after{animation:none}}
 
 #trial [data-pick] em{float:none;display:inline-block;margin-left:8px;color:var(--q)}
 #trial [data-pick]>small{color:#e0efff}
+#trial .odds{margin:10px 0 16px;gap:7px}
+#trial.charging .specimen i{position:relative;animation:chargePulse var(--pulse) ease-in-out infinite}
+.charging .specimen i:after{content:'';position:absolute;inset:-6px;border-radius:50%;border:1px dashed var(--q);animation:orbit calc(2 * var(--pulse)) linear infinite}
+.riskCard{border:1px solid var(--q);padding:13px;border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--q) 15%,#07132b),#09132a);animation:revealTrial .38s backwards;margin:6px 0}
+.riskCard strong{font-size:16px;color:var(--q)}
+.riskSteps{display:flex;gap:5px;margin:10px 0}
+.riskSteps i{height:5px;border-radius:5px;flex:1}
+.riskForecast{font-weight:700;color:#88ffdc;margin-top:6px}
+#trial #bankTrial,#trial #riskTrial{text-align:center}
+#trial #bankTrial{background:linear-gradient(110deg,#8fffe0,#83d6ff);color:#091632}
+#trial #riskTrial{background:#362642;border:1px solid #ef9976;color:#ffbc92}
+#trial #riskTrial small{color:#fae5d6}
+#trial #riskTrial small small{display:none}
+#trial .riskWarning{color:#ffb9a3;text-align:center}
+#trial #keepTrial{color:#b6c8e6;background:transparent;font-size:12px}
+@keyframes chargePulse{50%{transform:scale(1.14);filter:brightness(1.6)}}
+@media(prefers-reduced-motion:reduce){#trial.charging .specimen i,#trial.charging .specimen i:after,.riskCard{animation:none}}

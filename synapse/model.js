@@ -161,21 +161,12 @@ function sampleText(i,n){
 }
 
 // One installed result per neuron. Previously purchased levels remain in base speed.
-const grades=['Обычный','Улучшенный','Редкий','Эпический','Легендарный']
-const spectra=['#d4deef','#70f7ae','#64caff','#dd92ff','#ffda69']
-const breakthrough=8
+const grades=['Обычный','Улучшенный','Редкий','Эпический','Легендарный','Прорыв']
+const spectra=['#d4deef','#70f7ae','#64caff','#dd92ff','#ffda69','#ff94cd']
+const riskChances=[95,80,60,35,15]
 // Index zero is the data source and cannot be upgraded. Use it for discovery.
 function undiscovered(p){
  return [4,5,6,7].filter(i=>locked(p,i))
-}
-function drawNodes(p,random){
- const pool=undiscovered(p),nodes=[]
- let bag=[]
- while(nodes.length<3&&pool.length){
-  if(!bag.length)bag=pool.slice()
-  nodes.push(bag.splice(Math.floor(random()*bag.length),1)[0])
- }
- return nodes
 }
 function trialPrice(state,i){
  const index=state.index,p=state.projects[index]
@@ -186,6 +177,7 @@ function trialPrice(state,i){
 }
 function trialBonus(result){
  const {kind,grade:g}=result
+ if(g===5)return {speed:50,accuracy:12,reward:10,trait:lab?kind:-1}
  const speed=[3,7,12,20,35][g]
  return {speed:kind===0?speed:Math.ceil(speed/3),accuracy:kind===1?[2,4,6,8,10][g]:g+1,
   reward:kind===2?[1,2,3,5,8][g]:0,trait:lab&&g>=2?kind:-1}
@@ -216,25 +208,34 @@ function startTrial(state,i,random=Math.random){
  const p=state.projects[state.index],price=trialPrice(state,i)
  if(!Number.isInteger(i)||(i!==0&&!p.levels[i])||!price||state.pendingTrial||state.cash<price)return false
  const creating=i===0
- const nodes=creating?drawNodes(p,random):undefined
- const count=(state.breakMeter||0)+1
- const choices=[0,1,2].map(kind=>{
-  const roll=random()
-  return {kind,grade:roll<.4?0:roll<.7?1:roll<.9?2:roll<.98?3:4}
- })
- if(count===breakthrough&&!choices.some(c=>c.grade>=3))choices[Math.floor(random()*3)].grade=3
- state.breakMeter=count%breakthrough
+ const pool=creating?undiscovered(p):[]
+ const id=creating?pool[Math.floor(random()*pool.length)]:i
+ const result={kind:Math.floor(random()*3),grade:0}
  state.cash-=price
  if(!creating){
   p.trials??={}
   p.trials[i]=(p.trials[i]||0)+1
  }
- state.pendingTrial={index:state.index,i,choices,creating,nodes}
+ state.pendingTrial={index:state.index,i:id,creating,result}
  return true
 }
-function finishTrial(state,choice){
+// A failed push consumes only the pending experiment. Never touch installed results here.
+function pushTrial(state,random=Math.random){
+ const result=state.pendingTrial?.result
+ if(!result||result.grade>=riskChances.length)return
+ if(random()*100>=riskChances[result.grade]){
+  delete state.pendingTrial
+  return false
+ }
+ result.grade++
+ return true
+}
+function finishTrial(state,choice=0){
  const pending=state.pendingTrial
- if(!pending||choice!==-1&&!pending.choices[choice])return false
+ if(!pending||!Number.isInteger(choice))return false
+ // Preserve already paid three-way choices from earlier releases.
+ const result=pending.result?(choice===0?pending.result:null):pending.choices[choice]
+ if(choice!==-1&&!result)return false
  const p=state.projects[pending.index]
  // Existing paid trials from v0.27 still target a specific neuron.
  const i=pending.nodes?.[choice]??pending.i
@@ -244,7 +245,7 @@ function finishTrial(state,choice){
  }
  if(choice!==-1){
   p.results??={}
-  p.results[i]={...pending.choices[choice],since:p.experience||0}
+  p.results[i]={...result,since:p.experience||0}
  }
  delete state.pendingTrial
  return true
